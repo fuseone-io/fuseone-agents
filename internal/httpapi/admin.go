@@ -22,6 +22,8 @@ type Curator interface {
 	// ceiling's withdrawal (NT-019).
 	OwnerOf(ctx context.Context, tool domain.ToolID) (admin.ToolOwner, error)
 	ClassifyAsOwner(ctx context.Context, owner admin.ToolOwner, ruling domain.ToolClassification) error
+	// ClassifyAll records a batch of rulings, all or none.
+	ClassifyAll(ctx context.Context, batch []admin.RulingWrite) error
 	Withdraw(ctx context.Context, by domain.UserID, scope domain.Scope, tool domain.ToolID) error
 	List(ctx context.Context, scope domain.Scope) ([]domain.ToolClassification, error)
 	Events(ctx context.Context, target, cursor string, limit int) ([]domain.AdminEvent, string, error)

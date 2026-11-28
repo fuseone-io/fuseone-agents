@@ -2267,6 +2267,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/tools/classifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record several rulings from one confirmation
+         * @description Bulk classification: each ruling is what `classifyTool` records for one
+         *     tool, authorized and checked against the definition the screen showed
+         *     exactly as it would be alone, at its own level. They are recorded all
+         *     or none: a refusal of any one records nothing, and names the tool it
+         *     was about in its detail. Each ruling is still its own act in the
+         *     administrative trail, attributed to the caller.
+         *
+         *     A batch names each tool once, and holds at most 200 rulings.
+         */
+        post: operations["classifyTools"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/budgets/alerts": {
         parameters: {
             query?: never;
@@ -4081,6 +4108,20 @@ export interface components {
             untrusted?: boolean;
             compensatedBy?: string;
             why: string;
+        };
+        /**
+         * @description One ruling of a batch: what `classifyTool` takes for one tool, without
+         *     the undo and the deduplication, which are each tool's own and set one
+         *     at a time.
+         */
+        BatchRuling: {
+            toolId: string;
+            effect: components["schemas"]["Effect"];
+            untrusted?: boolean;
+            reason?: string;
+            /** @description The definition being judged, as the screen showed it; see classifyTool. */
+            digest?: string;
+            level?: components["schemas"]["RulingLevel"];
         };
         /**
          * @description Whose word a ruling is (NT-019). `platform` is the ceiling, stored at
@@ -11167,6 +11208,46 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    classifyTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rulings: components["schemas"]["BatchRuling"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Every ruling is recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /**
+             * @description A tool's definition changed since the screen showed it, or, for an
+             *     owner's ruling, its server is no longer stored where it was. The
+             *     detail names the tool; nothing was recorded.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     listBudgetAlerts: {
