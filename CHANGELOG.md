@@ -30,6 +30,19 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools can be classified in bulk.** A server's tools panel opens a dialog that picks tools by
+  the name the server gave them, with `*` for anything (`get_*`, `*_delete`), or by what is
+  waiting for a ruling, and rules on them as one effect or by each tool's own suggestion. It
+  decides nothing for the person: no effect until one is chosen, the output untrusted until
+  somebody says otherwise, and a suggestion accepted whole, its undo and reason included. Each
+  button says how many tools it rules on, and as what, before it is pressed. Behind it,
+  `POST /admin/tools/classifications` takes up to 200 rulings. Each one is authorized and checked
+  against the definition the screen showed exactly as it would be alone, at its own level, and
+  each is its own act in the trail. They are recorded all or none, and a refusal names the tool
+  it was about. No migration.
+
 ### Changed
 
 - **The browser sign-in is one of the ways a server authenticates, wherever a server is
