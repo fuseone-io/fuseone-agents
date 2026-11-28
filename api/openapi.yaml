@@ -3501,6 +3501,47 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /admin/tools/classifications:
+    post:
+      tags: [admin]
+      operationId: classifyTools
+      summary: Record several rulings from one confirmation
+      description: |
+        Bulk classification: each ruling is what `classifyTool` records for one
+        tool, authorized and checked against the definition the screen showed
+        exactly as it would be alone, at its own level. They are recorded all
+        or none: a refusal of any one records nothing, and names the tool it
+        was about in its detail. Each ruling is still its own act in the
+        administrative trail, attributed to the caller.
+
+        A batch names each tool once, and holds at most 200 rulings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rulings]
+              properties:
+                rulings:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { $ref: '#/components/schemas/BatchRuling' }
+      responses:
+        '204': { description: Every ruling is recorded. }
+        '409':
+          description: |
+            A tool's definition changed since the screen showed it, or, for an
+            owner's ruling, its server is no longer stored where it was. The
+            detail names the tool; nothing was recorded.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /budgets/alerts:
     get:
       tags: [cost]
@@ -6869,6 +6910,28 @@ components:
         untrusted: { type: boolean }
         compensatedBy: { type: string }
         why: { type: string }
+
+    BatchRuling:
+      type: object
+      description: |
+        One ruling of a batch: what `classifyTool` takes for one tool, without
+        the deduplication, which is each tool's own and set one at a time. The
+        undo is taken so that accepting a suggestion in bulk keeps the one it
+        names.
+      required: [toolId, effect]
+      properties:
+        toolId: { type: string }
+        effect: { $ref: '#/components/schemas/Effect' }
+        untrusted: { type: boolean }
+        reason: { type: string }
+        compensatedBy:
+          type: string
+          description: The tool that takes an act by this one back; see classifyTool.
+        digest:
+          type: string
+          description: The definition being judged, as the screen showed it; see classifyTool.
+        level:
+          $ref: '#/components/schemas/RulingLevel'
 
     RulingLevel:
       type: string

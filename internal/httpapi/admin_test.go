@@ -1530,3 +1530,31 @@ func TestPutModelProvider_declaredAutoModels_reachTheStoreAndComeBack(t *testing
 			body.Providers, declared)
 	}
 }
+
+// A recipe names the undo by the server's own name for it, update_issue, but a
+// ruling names it by the catalogue's, which carries the server: the suggestion
+// the screen reads, and a ruling made from it, names github.update_issue.
+func TestListTools_aSuggestedUndo_namesTheCataloguedTool(t *testing.T) {
+	t.Parallel()
+	shipped, err := known.Load()
+	if err != nil {
+		t.Fatalf("known: %v", err)
+	}
+	s := NewServer(ledger.NewMemory(), "test").
+		WithAdministration(nil, &fakeTools{entries: []domain.ToolEntry{
+			{ID: "github.create_issue", Server: "github", Effect: domain.EffectUnknown},
+		}}, nil).
+		WithKnown(shipped)
+
+	resp, err := s.ListTools(everywhere(domain.RoleCurator), openapi.ListToolsRequestObject{})
+	if err != nil {
+		t.Fatalf("ListTools: %v", err)
+	}
+	page, ok := resp.(openapi.ListTools200JSONResponse)
+	if !ok || len(page.Items) != 1 || page.Items[0].Suggested == nil {
+		t.Fatalf("ListTools = %#v, want github.create_issue with a suggestion", resp)
+	}
+	if got := valueOr(page.Items[0].Suggested.CompensatedBy); got != "github.update_issue" {
+		t.Errorf("suggested undo = %q, want github.update_issue", got)
+	}
+}

@@ -30,6 +30,19 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools can be classified in bulk.** A server's tools panel opens a dialog that picks tools by
+  the name the server gave them, with `*` for anything (`get_*`, `*_delete`), or by what is
+  waiting for a ruling, and rules on them as one effect or by each tool's own suggestion. It
+  decides nothing for the person: no effect until one is chosen, the output untrusted until
+  somebody says otherwise, and a suggestion accepted whole, its undo and reason included. Each
+  button says how many tools it rules on, and as what, before it is pressed. Behind it,
+  `POST /admin/tools/classifications` takes up to 200 rulings. Each one is authorized and checked
+  against the definition the screen showed exactly as it would be alone, at its own level, and
+  each is its own act in the trail. They are recorded all or none, and a refusal names the tool
+  it was about. No migration.
+
 ### Changed
 
 - **The browser sign-in is one of the ways a server authenticates, wherever a server is
@@ -49,6 +62,13 @@ field" is a commit message.
 - **Each return from a sign-in leaves one line in the log**, with its outcome from a closed set
   and the server, as a warning when it was refused. Nothing the browser or the provider carried
   is written. No migration.
+
+### Fixed
+
+- **A suggested undo names the catalogued tool.** A recipe names the tool that takes another
+  back by the server's own name for it, such as `update_issue`, and the suggestion carried that
+  name as it was. A ruling made from it, alone or in bulk, recorded an undo naming no catalogued
+  tool. The suggestion now names it as the catalogue does, `github.update_issue`.
 
 ## [0.146.0] — 2026-11-27
 

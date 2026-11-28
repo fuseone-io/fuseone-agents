@@ -16,6 +16,7 @@ import { SurfacePicker } from "@/features/integrations/mcp/surface-picker";
 import { ConnectionPanel } from "@/features/integrations/mcp/connection-panel";
 import { RediscoveryPanel } from "@/features/integrations/mcp/rediscovery-panel";
 import { ClassifyDialog } from "@/features/admin/classify-dialog";
+import { BulkClassifyButton } from "@/features/admin/bulk-classify-button";
 import { classifyOffer } from "@/features/admin/classify-offer";
 import { useMe } from "@/features/session/api";
 import type { Tool } from "@/features/admin/api";
@@ -160,7 +161,15 @@ export function MCPServerPage() {
 
       <RediscoveryPanel server={server.name} enabled={server.enabled} />
 
-      <Panel title={t("mcp.surface")} action={<Counted chosen={chosen.size} of={tools.length} />}>
+      <Panel
+        title={t("mcp.surface")}
+        action={
+          <span className="flex items-center gap-3">
+            <Counted chosen={chosen.size} of={tools.length} />
+            <BulkClassifyButton tools={tools} offerOf={(tool) => classifyOffer(me, tool)} />
+          </span>
+        }
+      >
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">{t("mcp.surfaceIs")}</p>
           <SurfacePicker

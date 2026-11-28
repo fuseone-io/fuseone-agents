@@ -36,6 +36,10 @@ func (noOwnerRulings) ClassifyAsOwner(context.Context, admin.ToolOwner, domain.T
 	return admin.ErrNoOwnerScope
 }
 
+func (noOwnerRulings) ClassifyAll(context.Context, []admin.RulingWrite) error {
+	return admin.ErrNoOwnerScope
+}
+
 func (noOwnerRulings) Withdraw(context.Context, domain.UserID, domain.Scope, domain.ToolID) error {
 	return admin.ErrRulingUnknown
 }
