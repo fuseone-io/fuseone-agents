@@ -30,6 +30,7 @@ func discoveryWorld(t *testing.T) (*httptest.Server, string) {
 		case "/.well-known/oauth-protected-resource/mcp":
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"resource": srv.URL + "/mcp", "authorization_servers": []string{issuer},
+				"scopes_supported": []string{"openid", "mcp:tools"},
 			})
 		case "/realms/agents/.well-known/openid-configuration":
 			_ = json.NewEncoder(w).Encode(map[string]any{

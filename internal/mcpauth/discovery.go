@@ -72,13 +72,28 @@ func authorizationServer(ctx context.Context, hc *http.Client, serverURL, config
 	if err != nil || u.Host == "" {
 		return "", fmt.Errorf("%w: the server's address is not an address", ErrDiscovery)
 	}
+	prm := protectedResource(ctx, hc, u, configured, func(m *oauthex.ProtectedResourceMetadata) bool {
+		return len(m.AuthorizationServers) > 0
+	})
+	if prm == nil {
+		return "", fmt.Errorf("%w: the server publishes no protected resource metadata naming an authorization server", ErrDiscovery)
+	}
+	return prm.AuthorizationServers[0], nil
+}
+
+// protectedResource is the first of the server's protected resource metadata
+// documents that holds to its resource and says what is wanted of it, or nil.
+func protectedResource(
+	ctx context.Context, hc *http.Client, u *url.URL, configured string,
+	says func(*oauthex.ProtectedResourceMetadata) bool,
+) *oauthex.ProtectedResourceMetadata {
 	for _, c := range resourceDocuments(u, configured) {
 		prm, err := oauthex.GetProtectedResourceMetadata(ctx, c.metadata, c.resource, hc)
-		if err == nil && prm != nil && len(prm.AuthorizationServers) > 0 {
-			return prm.AuthorizationServers[0], nil
+		if err == nil && prm != nil && says(prm) {
+			return prm
 		}
 	}
-	return "", fmt.Errorf("%w: the server publishes no protected resource metadata naming an authorization server", ErrDiscovery)
+	return nil
 }
 
 // resourceDocument is where a protected resource's metadata may be, and the

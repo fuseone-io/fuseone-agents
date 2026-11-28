@@ -120,7 +120,7 @@ func (s *Server) beginSignIn(
 		return "", nil, err
 	}
 	return mcpauth.AuthorizeURL(endpoints.AuthorizeURL, mcpauth.Authorization{
-		ClientID: login.ClientID, Scopes: login.Scopes, RedirectURI: redirect,
+		ClientID: login.ClientID, Scopes: mcpauth.Scopes(ctx, cfg.Client(server), server.URL, login), RedirectURI: redirect,
 		State: state, Verifier: verifier, Resource: resource,
 	}), nil, nil
 }
