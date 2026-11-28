@@ -32,6 +32,12 @@ function section() {
   return screen.getByRole("region", { name: "Login pelo navegador" });
 }
 
+// The sign-in is one of the ways a connection authenticates: picked, its
+// configuration is what the panel shows.
+async function pickSignIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("radio", { name: /^Login pelo navegador/ }));
+}
+
 function sent() {
   return api.mutateAsync.mock.calls.at(-1)?.[0];
 }
@@ -44,14 +50,17 @@ describe("the browser sign-in on a server's page", () => {
     api.mutateAsync.mockResolvedValue(undefined);
   });
 
-  it("says where the provider must send people back to", () => {
+  it("says where the provider must send people back to", async () => {
+    const user = userEvent.setup();
     render(<ConnectionPanel server={remote()} />);
+    await pickSignIn(user);
     expect(within(section()).getByText(`${window.location.origin}/auth/mcp/callback`)).toBeInTheDocument();
   });
 
   it("saves a new sign-in with its client, secret and scopes", async () => {
     const user = userEvent.setup();
     render(<ConnectionPanel server={remote()} />);
+    await pickSignIn(user);
     await user.type(within(section()).getByLabelText("Client ID"), "data-platform");
     await user.type(within(section()).getByLabelText("Client secret"), "s3cret");
     await user.type(within(section()).getByLabelText("Escopos"), "openid offline_access");
@@ -131,9 +140,36 @@ describe("the browser sign-in on a server's page", () => {
   it("refuses to save a sign-in with no client", async () => {
     const user = userEvent.setup();
     render(<ConnectionPanel server={remote()} />);
+    await pickSignIn(user);
     await user.click(within(section()).getByRole("button", { name: "Salvar o login pelo navegador" }));
     expect(await within(section()).findByText("Informe o client ID.")).toBeInTheDocument();
     expect(api.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("is one of the ways the connection authenticates, shown only when picked", async () => {
+    const user = userEvent.setup();
+    render(<ConnectionPanel server={remote()} />);
+    expect(screen.queryByRole("region", { name: "Login pelo navegador" })).not.toBeInTheDocument();
+    await pickSignIn(user);
+    expect(section()).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Salvar a credencial" })).not.toBeInTheDocument();
+  });
+
+  it("opens on the sign-in when one is stored", () => {
+    render(<ConnectionPanel server={remote({
+      oauthLogin: { clientID: "data-platform", tokenAuthMethod: "none", hasClientSecret: false },
+    })} />);
+    expect(screen.getByRole("radio", { name: /^Login pelo navegador/ })).toBeChecked();
+    expect(section()).toBeInTheDocument();
+  });
+
+  // A shared credential beside a sign-in is not what people's calls use: the
+  // page says so, so nobody takes it for the credential that matters.
+  it("says a stored shared credential is used only to discover the tools", () => {
+    render(<ConnectionPanel server={remote({
+      hasSecret: true, oauthLogin: { clientID: "data-platform", tokenAuthMethod: "none", hasClientSecret: false },
+    })} />);
+    expect(within(section()).getByText(/só para descobrir as ferramentas/)).toBeInTheDocument();
   });
 
   it("is not offered for a local process, nor for a server acting as a GitHub App", () => {
@@ -142,5 +178,6 @@ describe("the browser sign-in on a server's page", () => {
     unmount();
     render(<ConnectionPanel server={remote({ githubApp: { appId: 1, installationId: 2, hasPrivateKey: true } })} />);
     expect(screen.queryByRole("region", { name: "Login pelo navegador" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /^Login pelo navegador/ })).not.toBeInTheDocument();
   });
 });

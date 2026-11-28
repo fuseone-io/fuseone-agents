@@ -1934,7 +1934,8 @@
       "token": "Token",
       "headers": "Cabeçalhos",
       "customHeader": "Cabeçalho próprio",
-      "oauth": "OAuth",
+      "oauth": "OAuth manual",
+      "signIn": "Login pelo navegador",
       "githubApp": "GitHub App"
     },
     "authChoiceHint": {
@@ -1942,6 +1943,7 @@
       "headers": "Os cabeçalhos que a receita deste servidor pede.",
       "customHeader": "Um cabeçalho de nome próprio, como apikey.",
       "oauth": "Um grant OAuth com tokens obtidos fora; o refresh token o mantém válido.",
+      "signIn": "Cada pessoa entra com a própria conta em Credenciais.",
       "githubApp": "Um GitHub App que emite tokens de instalação."
     },
     "oauthGroupEndpoint": "Endpoint de token e client",
@@ -2164,6 +2166,7 @@
     "signIn": {
       "title": "Login pelo navegador",
       "hint": "Cada pessoa entra com a própria conta em Credenciais, e os agentes dela chamam este servidor como ela.",
+      "sharedDiscovers": "A credencial compartilhada guardada é usada só para descobrir as ferramentas; as chamadas usam a credencial de cada pessoa.",
       "callback": "URL de retorno para cadastrar no provedor de identidade",
       "copyCallback": "Copiar a URL de retorno",
       "copied": "URL de retorno copiada.",

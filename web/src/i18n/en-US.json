@@ -1934,7 +1934,8 @@
       "token": "Token",
       "headers": "Headers",
       "customHeader": "Custom header",
-      "oauth": "OAuth",
+      "oauth": "Manual OAuth",
+      "signIn": "Browser sign-in",
       "githubApp": "GitHub App"
     },
     "authChoiceHint": {
@@ -1942,6 +1943,7 @@
       "headers": "The headers this server's recipe asks for.",
       "customHeader": "A header with a name of its own, such as apikey.",
       "oauth": "An OAuth grant with tokens obtained elsewhere; the refresh token keeps it valid.",
+      "signIn": "Each person signs in with their own account in Credentials.",
       "githubApp": "A GitHub App that mints installation tokens."
     },
     "oauthGroupEndpoint": "Token endpoint and client",
@@ -2164,6 +2166,7 @@
     "signIn": {
       "title": "Browser sign-in",
       "hint": "Each person signs in with their own account in Credentials, and their agents call this server as them.",
+      "sharedDiscovers": "The stored shared credential is used only to discover the tools; calls use each person's own credential.",
       "callback": "Callback URL to register with the identity provider",
       "copyCallback": "Copy the callback URL",
       "copied": "Callback URL copied.",
