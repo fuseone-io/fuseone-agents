@@ -2194,6 +2194,10 @@
       "connect": "Conectar pelo navegador",
       "connecting": "Abrindo o login…",
       "connectHint": "Você entra com a sua conta neste servidor; o token fica guardado como a sua credencial pessoal e é renovado sozinho.",
+      "connected": "Sua conta está conectada; as chamadas em seu nome usam a sua credencial, renovada sozinha.",
+      "reconnect": "Reconectar",
+      "disconnect": "Desconectar",
+      "pasteManually": "Colar uma credencial manualmente",
       "return": {
         "connected": "Conectado. Seus agentes já chamam {{server}} como você.",
         "denied": "O login foi recusado no provedor.",

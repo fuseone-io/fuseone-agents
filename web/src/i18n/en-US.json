@@ -2194,6 +2194,10 @@
       "connect": "Connect in the browser",
       "connecting": "Opening the sign-in…",
       "connectHint": "You sign in to this server with your own account; the token is kept as your personal credential and renewed on its own.",
+      "connected": "Your account is connected; calls made on your behalf use your credential, renewed on its own.",
+      "reconnect": "Reconnect",
+      "disconnect": "Disconnect",
+      "pasteManually": "Paste a credential by hand",
       "return": {
         "connected": "Connected. Your agents now call {{server}} as you.",
         "denied": "The sign-in was declined at the provider.",
