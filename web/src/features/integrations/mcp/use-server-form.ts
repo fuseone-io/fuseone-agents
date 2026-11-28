@@ -11,6 +11,7 @@ import { dsnEnvMode, type AuthMode } from "@/features/integrations/mcp/auth-plan
 import { formChoice, formCredential, serverFormAuth } from "@/features/integrations/mcp/server-form-auth";
 import type { ServerRecipe } from "@/features/integrations/mcp/api";
 import { blankGitHubApp } from "@/features/integrations/mcp/github-app-credential";
+import { signInDefaults } from "@/features/integrations/mcp/sign-in-config";
 import { problemMessage } from "@/lib/api/problem-message";
 import { serverRefusal } from "@/features/integrations/mcp/server-refusal";
 import { useActiveScope, type Scope } from "@/features/scope/active-scope";
@@ -49,6 +50,10 @@ export function useServerForm(
     const dsnMode = values.transport === "stdio" ? dsnEnvMode(recipe?.authModes) : null;
     if (formChoice(auth, values.authChoice) === "headers" && headersIncomplete(values, auth.headers)) {
       form.setError("headers", { message: "mcp.remoteHeadersIncomplete" });
+      return;
+    }
+    if (values.transport === "http" && formChoice(auth, values.authChoice) === "signIn" && !values.signIn.clientID.trim()) {
+      form.setError("signIn.clientID", { message: "mcp.signIn.clientRequired" });
       return;
     }
     try {
@@ -132,6 +137,7 @@ function defaultServerValues(
     oauthExpiresAtUnix: "",
     oauthScopes: "",
     ...blankGitHubApp(),
+    signIn: signInDefaults(server?.oauthLogin),
     configFile: "",
     configFileEnv: server?.configFileEnv ?? "",
     callTimeoutSeconds: server?.callTimeoutSeconds?.toString() ?? "",

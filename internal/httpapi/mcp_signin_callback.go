@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
@@ -42,12 +43,28 @@ func (s *Server) SignInCallback() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		server, outcome := s.completeSignIn(r.Context(), r.URL.Query())
+		s.logSignIn(r.Context(), server, outcome)
 		back := url.Values{"oauth": {outcome}}
 		if server != "" {
 			back.Set("server", server)
 		}
 		http.Redirect(w, r, "/integrations/credentials?"+back.Encode(), http.StatusSeeOther)
 	})
+}
+
+// logSignIn says how a return ended: the closed outcome and the server, and
+// nothing the browser or the provider carried. A refusal is a warning, since
+// somebody is left without the credential they went to get.
+func (s *Server) logSignIn(ctx context.Context, server, outcome string) {
+	log := slog.Default()
+	if s.mcpSignIn != nil && s.mcpSignIn.Log != nil {
+		log = s.mcpSignIn.Log
+	}
+	level := slog.LevelWarn
+	if outcome == signInConnected {
+		level = slog.LevelInfo
+	}
+	log.Log(ctx, level, "mcp sign-in returned", "outcome", outcome, "server", server)
 }
 
 func (s *Server) completeSignIn(ctx context.Context, q url.Values) (string, string) {

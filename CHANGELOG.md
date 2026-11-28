@@ -30,6 +30,26 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Changed
+
+- **The browser sign-in is one of the ways a server authenticates, wherever a server is
+  configured.** The sheet that connects or edits a server and the server's page offer it as a
+  choice beside the token, the headers and the others, with the same fields and the callback
+  address to register. Before, it sat below the credential on the page only, and the sheet
+  offered only the manual OAuth grant, which refuses a client with no tokens. The manual one now
+  reads "Manual OAuth". Beside a sign-in, a stored shared credential is said to discover the
+  tools only.
+- **Credentials leads with the sign-in for a server people sign in to.** It says when the
+  person's account is connected, and reconnects or disconnects it from the same place. Pasting a
+  credential by hand is still there, folded away.
+- **A sign-in with no scopes configured asks for the ones the server advertises.** A server that
+  needs its own scope refused the token the provider issued with its defaults, and nothing said
+  why. The server's `scopes_supported` is now asked for, as the MCP authorization specification
+  has a client do, even when both endpoints are configured. Configured scopes still win.
+- **Each return from a sign-in leaves one line in the log**, with its outcome from a closed set
+  and the server, as a warning when it was refused. Nothing the browser or the provider carried
+  is written. No migration.
+
 ## [0.146.0] — 2026-11-27
 
 A server that takes each person's own credential, and that nothing else can discover, is

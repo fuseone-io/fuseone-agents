@@ -1934,7 +1934,8 @@
       "token": "Token",
       "headers": "Cabeçalhos",
       "customHeader": "Cabeçalho próprio",
-      "oauth": "OAuth",
+      "oauth": "OAuth manual",
+      "signIn": "Login pelo navegador",
       "githubApp": "GitHub App"
     },
     "authChoiceHint": {
@@ -1942,6 +1943,7 @@
       "headers": "Os cabeçalhos que a receita deste servidor pede.",
       "customHeader": "Um cabeçalho de nome próprio, como apikey.",
       "oauth": "Um grant OAuth com tokens obtidos fora; o refresh token o mantém válido.",
+      "signIn": "Cada pessoa entra com a própria conta em Credenciais.",
       "githubApp": "Um GitHub App que emite tokens de instalação."
     },
     "oauthGroupEndpoint": "Endpoint de token e client",
@@ -1957,7 +1959,7 @@
     "customHeaderNameInvalid": "Use só letras, números e - _ . no nome do header.",
     "saveCustomHeader": "Salvar header",
     "oauthExpiryInvalid": "A expiração deve ser em segundos Unix.",
-    "oauthNothingToSend": "Sem token de acesso, nem token de renovação com a URL de token, esta concessão não tem o que enviar. Para cada pessoa entrar com a própria conta, configure o Login pelo navegador na página do servidor.",
+    "oauthNothingToSend": "Sem token de acesso, nem token de renovação com a URL de token, esta concessão não tem o que enviar. Para cada pessoa entrar com a própria conta, escolha Login pelo navegador acima.",
     "remoteBearerToken": "Token bearer",
     "remoteBearerHint": "Guardado no cofre e enviado como {{header}}: {{prefix}} …",
     "remoteHeaderHint": "Guardado no cofre e enviado no header {{header}}.",
@@ -2164,6 +2166,7 @@
     "signIn": {
       "title": "Login pelo navegador",
       "hint": "Cada pessoa entra com a própria conta em Credenciais, e os agentes dela chamam este servidor como ela.",
+      "sharedDiscovers": "A credencial compartilhada guardada é usada só para descobrir as ferramentas; as chamadas usam a credencial de cada pessoa.",
       "callback": "URL de retorno para cadastrar no provedor de identidade",
       "copyCallback": "Copiar a URL de retorno",
       "copied": "URL de retorno copiada.",
@@ -2191,6 +2194,10 @@
       "connect": "Conectar pelo navegador",
       "connecting": "Abrindo o login…",
       "connectHint": "Você entra com a sua conta neste servidor; o token fica guardado como a sua credencial pessoal e é renovado sozinho.",
+      "connected": "Sua conta está conectada; as chamadas em seu nome usam a sua credencial, renovada sozinha.",
+      "reconnect": "Reconectar",
+      "disconnect": "Desconectar",
+      "pasteManually": "Colar uma credencial manualmente",
       "return": {
         "connected": "Conectado. Seus agentes já chamam {{server}} como você.",
         "denied": "O login foi recusado no provedor.",

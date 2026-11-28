@@ -387,3 +387,29 @@ func TestSignInCallback_aFoundTokenEndpointThatHolds_isWhereTheCodeGoes(t *testi
 		t.Errorf("token endpoints asked: %v; want /token-v1 once", *asked)
 	}
 }
+
+// A sign-in configured with no scopes asks for the ones the server
+// advertises, even with both endpoints named: a provider asked for nothing
+// issues its defaults, and a server needing its own scope refuses that token.
+func TestStartMCPUserSignIn_noScopesConfigured_asksForTheServersAdvertisedOnes(t *testing.T) {
+	w := newSignInWorld(t)
+	meta := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/.well-known/oauth-protected-resource/signin" {
+			http.NotFound(rw, r)
+			return
+		}
+		rw.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(rw).Encode(map[string]any{"resource": "https://mcp.example.com/signin",
+			"authorization_servers": []string{"https://idp.example.com"}, "scopes_supported": []string{"openid", "mcp:tools"}})
+	}))
+	t.Cleanup(meta.Close)
+	to, _ := url.Parse(meta.URL)
+	w.s.mcpSignIn.Client = func(domain.MCPServer) *http.Client { return &http.Client{Transport: rewrite{to: to}} }
+	w.configure(t, domain.MCPOAuthLoginPatch{
+		ClientID: "agents", AuthorizeURL: w.idp.URL + "/authorize", TokenURL: w.idp.URL + "/token",
+	})
+
+	if got := w.start(t, as(domain.RoleAuthor)).Get("scope"); got != "openid mcp:tools" {
+		t.Errorf("scope = %q, want the server's advertised scopes", got)
+	}
+}
