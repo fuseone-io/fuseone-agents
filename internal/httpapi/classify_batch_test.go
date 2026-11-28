@@ -154,3 +154,23 @@ func TestClassifyTools_thePlatformsLevel_fromAnAreasCurator_isRefused(t *testing
 		}
 	}
 }
+
+// A suggestion accepted in bulk keeps its undo: the batch records the
+// compensation a ruling names, as a ruling alone does.
+func TestClassifyTools_recordsTheUndoARulingNames(t *testing.T) {
+	w := newClassifyWorld(t)
+	undone := batchRuling("github.search", "")
+	undone.CompensatedBy = ptr("github.update_issue")
+	resp, err := w.api.ClassifyTools(as(domain.RoleCurator), batchOf(undone))
+	if got, detail := batchStatus(t, resp, err); got != "204" {
+		t.Fatalf("ClassifyTools = %s %q, want 204", got, detail)
+	}
+	var undo string
+	if err := w.pool.QueryRow(t.Context(), `select coalesce(value->>'compensated_by', '') from settings
+		where kind = 'tool_classification' and name = 'github.search'`).Scan(&undo); err != nil {
+		t.Fatalf("read the ruling: %v", err)
+	}
+	if undo != "github.update_issue" {
+		t.Errorf("compensated_by = %q, want github.update_issue", undo)
+	}
+}

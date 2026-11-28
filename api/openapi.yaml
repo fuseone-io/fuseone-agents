@@ -6915,14 +6915,18 @@ components:
       type: object
       description: |
         One ruling of a batch: what `classifyTool` takes for one tool, without
-        the undo and the deduplication, which are each tool's own and set one
-        at a time.
+        the deduplication, which is each tool's own and set one at a time. The
+        undo is taken so that accepting a suggestion in bulk keeps the one it
+        names.
       required: [toolId, effect]
       properties:
         toolId: { type: string }
         effect: { $ref: '#/components/schemas/Effect' }
         untrusted: { type: boolean }
         reason: { type: string }
+        compensatedBy:
+          type: string
+          description: The tool that takes an act by this one back; see classifyTool.
         digest:
           type: string
           description: The definition being judged, as the screen showed it; see classifyTool.

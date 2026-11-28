@@ -4111,14 +4111,17 @@ export interface components {
         };
         /**
          * @description One ruling of a batch: what `classifyTool` takes for one tool, without
-         *     the undo and the deduplication, which are each tool's own and set one
-         *     at a time.
+         *     the deduplication, which is each tool's own and set one at a time. The
+         *     undo is taken so that accepting a suggestion in bulk keeps the one it
+         *     names.
          */
         BatchRuling: {
             toolId: string;
             effect: components["schemas"]["Effect"];
             untrusted?: boolean;
             reason?: string;
+            /** @description The tool that takes an act by this one back; see classifyTool. */
+            compensatedBy?: string;
             /** @description The definition being judged, as the screen showed it; see classifyTool. */
             digest?: string;
             level?: components["schemas"]["RulingLevel"];
