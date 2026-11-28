@@ -63,6 +63,13 @@ field" is a commit message.
   and the server, as a warning when it was refused. Nothing the browser or the provider carried
   is written. No migration.
 
+### Fixed
+
+- **A suggested undo names the catalogued tool.** A recipe names the tool that takes another
+  back by the server's own name for it, such as `update_issue`, and the suggestion carried that
+  name as it was. A ruling made from it, alone or in bulk, recorded an undo naming no catalogued
+  tool. The suggestion now names it as the catalogue does, `github.update_issue`.
+
 ## [0.146.0] — 2026-11-27
 
 A server that takes each person's own credential, and that nothing else can discover, is
