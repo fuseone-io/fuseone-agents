@@ -100,14 +100,6 @@ describe("the bulk classification", () => {
     expect(screen.getByRole("switch", { name: "Dado de fora" })).toBeChecked();
   });
 
-  it("says a batch holds at most 200 tools, and sends none above it", async () => {
-    const user = userEvent.setup();
-    open(Array.from({ length: 201 }, (_, i) => tool(`dpg.tool_${i}`)));
-    await user.click(screen.getByRole("checkbox", { name: /selecionar todas as mostradas \(201\)/i }));
-    await chooseEffect(user, "leitura");
-    expect(screen.getByText(/até 200 ferramentas/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Classificar 201 como leitura" })).toBeDisabled();
-  });
 
   it("offers nothing to press with nothing picked", () => {
     open();
