@@ -29,8 +29,17 @@ export function matching(tools: Tool[], filter: BulkFilter): Tool[] {
   });
 }
 
-/** The ruling chosen once, for every tool picked. */
-export type BulkRuling = { effect: Effect; untrusted: boolean };
+/** The most rulings one batch holds; the API refuses more. */
+export const MAX_BATCH = 200;
+
+/**
+ * The ruling chosen once, for every tool picked. No effect is the form not yet
+ * answered: nothing defaults to read.
+ */
+export type BulkRuling = { effect: Effect | null; untrusted: boolean };
+
+/** A bulk ruling with its effect chosen, the only kind that can be sent. */
+export type ChosenRuling = { effect: Effect; untrusted: boolean; compensatedBy?: string };
 
 /** Whose ruling a tool takes, as the console offers it (classifyOffer). */
 export type OfferOf = (tool: Pick<Tool, "toolId" | "scope">) => RulingOffer | null;
@@ -40,21 +49,26 @@ export type OfferOf = (tool: Pick<Tool, "toolId" | "scope">) => RulingOffer | nu
  * the caller may rule at: an owner's where that is all they may record, else
  * the platform's, which is what a ruling with no level is.
  */
-export function batchFor(tools: Tool[], ruling: BulkRuling, offerOf: OfferOf): BatchRuling[] {
+export function batchFor(tools: Tool[], ruling: ChosenRuling, offerOf: OfferOf): BatchRuling[] {
   return tools.map((tool) => one(tool, ruling, offerOf));
 }
 
-/** Each tool's own suggestion, accepted; a tool with none is left out. */
+/**
+ * Each tool's own suggestion, accepted whole, as the single ruling reads one:
+ * the output untrusted unless the suggestion says otherwise, and the undo it
+ * names kept. A tool with none is left out.
+ */
 export function suggestionBatch(tools: Tool[], offerOf: OfferOf): BatchRuling[] {
-  return tools.flatMap((tool) =>
-    tool.suggested
-      ? [one(tool, { effect: tool.suggested.effect, untrusted: tool.suggested.untrusted === true }, offerOf)]
-      : [],
-  );
+  return tools.flatMap((tool) => {
+    const s = tool.suggested;
+    if (!s) return [];
+    return [one(tool, { effect: s.effect, untrusted: s.untrusted ?? true, compensatedBy: s.compensatedBy }, offerOf)];
+  });
 }
 
-function one(tool: Tool, ruling: BulkRuling, offerOf: OfferOf): BatchRuling {
+function one(tool: Tool, ruling: ChosenRuling, offerOf: OfferOf): BatchRuling {
   const out: BatchRuling = { toolId: tool.toolId, effect: ruling.effect, untrusted: ruling.untrusted };
+  if (ruling.compensatedBy) out.compensatedBy = ruling.compensatedBy;
   if (tool.digest) out.digest = tool.digest;
   if (offerOf(tool) === "owner") out.level = "owner";
   return out;

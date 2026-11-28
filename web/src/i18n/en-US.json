@@ -40,6 +40,8 @@
       "tools": "Tools",
       "none": "No tool matches this filter.",
       "apply": "Classify {{count}} as {{effect}}",
+      "chooseEffect": "Choose an effect",
+      "tooMany": "A batch holds at most {{max}} tools; filter or unpick some.",
       "acceptSuggestions": "Accept the suggestions ({{count}})",
       "done": "Tools classified: {{count}}.",
       "open": "Classify in bulk"

@@ -57,7 +57,7 @@ export function BulkToolList({
                 <Mono className="block truncate">{tool.toolId}</Mono>
                 {tool.suggested && (
                   <span className="text-xs font-normal text-muted-foreground">
-                    {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })}
+                    {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })} · {tool.suggested.why}
                   </span>
                 )}
               </Label>

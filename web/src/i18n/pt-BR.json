@@ -40,6 +40,8 @@
       "tools": "Ferramentas",
       "none": "Nenhuma ferramenta com esse filtro.",
       "apply": "Classificar {{count}} como {{effect}}",
+      "chooseEffect": "Escolha um efeito",
+      "tooMany": "Um lote tem até {{max}} ferramentas; filtre ou desmarque algumas.",
       "acceptSuggestions": "Aceitar as sugestões ({{count}})",
       "done": "Ferramentas classificadas: {{count}}.",
       "open": "Classificar em massa"

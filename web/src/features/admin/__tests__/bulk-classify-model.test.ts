@@ -47,15 +47,17 @@ describe("what a bulk classification sends", () => {
     ]);
   });
 
-  it("accepts each tool's own suggestion, and leaves out a tool with none", () => {
+  // As the single ruling reads a suggestion: what it leaves unsaid about the
+  // output is the safe answer, untrusted, and the undo it names is kept.
+  it("accepts each tool's own suggestion whole, and leaves out a tool with none", () => {
     const suggested = [
-      tool("dpg.get_table", { suggested: { effect: "read", untrusted: true, why: "reads" } }),
-      tool("dpg.delete_table", { suggested: { effect: "destructive", why: "drops" } }),
+      tool("dpg.get_table", { suggested: { effect: "read", untrusted: false, why: "reads" } }),
+      tool("dpg.create_issue", { suggested: { effect: "write", compensatedBy: "dpg.update_issue", why: "opens one" } }),
       tool("dpg.list_tables"),
     ];
     expect(suggestionBatch(suggested, () => "platform")).toEqual([
-      { toolId: "dpg.get_table", effect: "read", untrusted: true, digest: "sha:dpg.get_table" },
-      { toolId: "dpg.delete_table", effect: "destructive", untrusted: false, digest: "sha:dpg.delete_table" },
+      { toolId: "dpg.get_table", effect: "read", untrusted: false, digest: "sha:dpg.get_table" },
+      { toolId: "dpg.create_issue", effect: "write", untrusted: true, compensatedBy: "dpg.update_issue", digest: "sha:dpg.create_issue" },
     ]);
   });
 });

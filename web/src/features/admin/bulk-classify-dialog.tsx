@@ -47,7 +47,9 @@ export function BulkClassifyDialog({
   const classify = useClassifyTools();
   const [filter, setFilter] = useState<BulkFilter>({ query: "", waitingOnly: true });
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [ruling, setRuling] = useState<BulkRuling>({ effect: "read", untrusted: false });
+  // Nothing decided for the person: no effect until chosen, and the output
+  // untrusted until somebody says otherwise, as in the single ruling.
+  const [ruling, setRuling] = useState<BulkRuling>({ effect: null, untrusted: true });
   const shown = useMemo(() => matching(tools, filter), [tools, filter]);
   // Only what is shown is ruled on: a pick hidden by the filter since is not.
   const chosen = shown.filter((tool) => picked.has(tool.toolId));
@@ -88,11 +90,14 @@ export function BulkClassifyDialog({
         <BulkActions
           ruling={ruling}
           onRuling={setRuling}
-          picked={chosen.length}
-          suggested={suggested}
+          counts={{ picked: chosen.length, suggested }}
           pending={classify.isPending}
-          onApply={() => void send(batchFor(chosen, ruling, offerOf))}
-          onAcceptSuggestions={() => void send(suggestionBatch(chosen, offerOf))}
+          actions={{
+            apply: () => {
+              if (ruling.effect) void send(batchFor(chosen, { effect: ruling.effect, untrusted: ruling.untrusted }, offerOf));
+            },
+            acceptSuggestions: () => void send(suggestionBatch(chosen, offerOf)),
+          }}
         />
       </DialogContent>
     </Dialog>
