@@ -5,7 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/settings"
@@ -42,16 +43,11 @@ ErrMCPServerUnknown, and its new owner does not inherit a ruling made by
 somebody authorized for the old one.
 */
 func (c *Curator) ClassifyAsOwner(ctx context.Context, owner ToolOwner, ruling domain.ToolClassification) error {
-	if !strings.HasPrefix(string(ruling.Tool), owner.Server+".") {
-		return fmt.Errorf("admin: %s is not a tool of %s", ruling.Tool, owner.Server)
+	write, err := OwnerRuling(owner, ruling)
+	if err != nil {
+		return err
 	}
-	return c.storeRuling(ctx, rulingWrite{
-		audit: owner.At.Audit, kind: owner.At.Kind, stored: owner.At.Stored, ruling: ruling,
-		hold: func(ctx context.Context, tx settings.DB) error {
-			_, err := lockMCPServerAt(ctx, tx, owner.At, owner.Server)
-			return err
-		},
-	})
+	return c.storeRuling(ctx, write.w)
 }
 
 // rulingWrite is one ruling, where it is stored and recorded, and what must
@@ -67,9 +63,20 @@ type rulingWrite struct {
 }
 
 func (c *Curator) storeRuling(ctx context.Context, w rulingWrite) error {
-	value, err := encodeRuling(w.ruling)
-	if err != nil {
-		return err
+	return c.storeRulings(ctx, []rulingWrite{w})
+}
+
+// storeRulings writes every ruling in one transaction, or none. Each is held,
+// stored and recorded in turn, in the order of their tools, so two batches
+// holding the same servers take them in the same order.
+func (c *Curator) storeRulings(ctx context.Context, writes []rulingWrite) error {
+	values := make([][]byte, len(writes))
+	for i, w := range writes {
+		value, err := encodeRuling(w.ruling)
+		if err != nil {
+			return err
+		}
+		values[i] = value
 	}
 	tx, err := c.pool.Begin(ctx)
 	if err != nil {
@@ -77,6 +84,18 @@ func (c *Curator) storeRuling(ctx context.Context, w rulingWrite) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	for _, i := range byTool(writes) {
+		if err := storeOne(ctx, tx, writes[i], values[i]); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("admin: commit ruling: %w", err)
+	}
+	return nil
+}
+
+func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite, value []byte) error {
 	if w.hold != nil {
 		if err := w.hold(ctx, tx); err != nil {
 			return err
@@ -95,16 +114,10 @@ func (c *Curator) storeRuling(ctx context.Context, w rulingWrite) error {
 	// In the same transaction as the change it describes. A ruling that took
 	// effect without a record of who made it is exactly what the trail exists
 	// to make impossible.
-	if err := Record(ctx, tx, Event{
+	return Record(ctx, tx, Event{
 		Principal: w.ruling.By, Scope: w.audit, Action: "tool.classified",
 		Target: string(w.ruling.Tool), Detail: json.RawMessage(value),
-	}); err != nil {
-		return err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("admin: commit ruling: %w", err)
-	}
-	return nil
+	})
 }
 
 // encodeRuling validates a ruling and renders it as it is stored.
