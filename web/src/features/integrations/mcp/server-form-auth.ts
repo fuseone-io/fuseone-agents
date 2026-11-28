@@ -12,10 +12,12 @@ import {
 import {
   authChoices,
   effectiveChoice,
+  signInOffered,
   type AuthChoice,
   type StoredShape,
 } from "@/features/integrations/mcp/auth-choice";
 import { customHeaderCredential, customHeaderState } from "@/features/integrations/mcp/custom-header";
+import { signInInput } from "@/features/integrations/mcp/sign-in-config";
 import { oauthFromValue, oauthHasValue } from "@/features/integrations/mcp/oauth-credential";
 import {
   blankGitHubApp,
@@ -42,11 +44,16 @@ export function serverFormAuth(
     headers: headerNames(plan.multiHeaders),
     // A custom header only where the recipe was read and there is none:
     // undefined is not knowing yet.
-    choices: authChoices(plan, { customHeader: recipe === null, githubApp: Boolean(server?.githubApp) }),
+    choices: authChoices(plan, {
+      customHeader: recipe === null,
+      githubApp: Boolean(server?.githubApp),
+      signIn: signInOffered(plan, recipe, server),
+    }),
     stored: {
       oauth: server?.hasOAuth === true,
       githubApp: Boolean(server?.githubApp),
       headers: server?.headerNames ?? [],
+      signIn: Boolean(server?.oauthLogin),
     },
   };
 }
@@ -78,6 +85,10 @@ export function formCredential(values: ServerFormValues, auth: ServerFormAuth) {
     }
     case "oauth":
       return oauthHasValue(values) ? { oauth: oauthFromValue(values) } : {};
+    case "signIn":
+      // The configuration whole, as on the server's page; a secret left
+      // blank keeps the stored one.
+      return values.signIn.clientID.trim() !== "" ? { oauthLogin: signInInput(values.signIn) } : {};
     case "githubApp":
       // The only headers beside an App are its configuration.
       return githubAppHasValue(values)

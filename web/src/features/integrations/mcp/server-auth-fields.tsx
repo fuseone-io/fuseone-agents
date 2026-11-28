@@ -19,6 +19,8 @@ import { GitHubAppFormFields } from "@/features/integrations/mcp/github-app-form
 import { OAuthGrantFields } from "@/features/integrations/mcp/oauth-grant-fields";
 import { RemoteAuthSummary } from "@/features/integrations/mcp/connection-summary";
 import { ServerHeaderFields } from "@/features/integrations/mcp/server-header-fields";
+import { SignInCallback } from "@/features/integrations/mcp/sign-in-callback";
+import { SignInConfigFields } from "@/features/integrations/mcp/sign-in-config-fields";
 import { clearShapes, formChoice, serverFormAuth } from "@/features/integrations/mcp/server-form-auth";
 
 /**
@@ -93,6 +95,13 @@ export function ServerAuthFields({
             onChange={(field, next) => form.setValue(field, next, { shouldDirty: true, shouldValidate: true })}
           />
           <OAuthErrors form={form} />
+        </div>
+      )}
+      {choice === "signIn" && (
+        <div className="space-y-3 rounded-lg border p-3">
+          <p className="text-xs text-muted-foreground">{t("mcp.signIn.hint")}</p>
+          <SignInCallback />
+          <SignInConfigFields form={form} prefix="signIn." />
         </div>
       )}
       {choice === "githubApp" && <GitHubAppFormFields form={form} />}

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { githubAppIdsValid } from "@/features/integrations/mcp/github-app-credential";
 import { customHeaderError } from "@/features/integrations/mcp/custom-header";
 import { oauthHasValue, oauthIsUsable } from "@/features/integrations/mcp/oauth-credential";
+import { signInConfigSchema } from "@/features/integrations/mcp/sign-in-config";
 
 /**
  * What a tool server needs depends on how it is reached.
@@ -29,7 +30,7 @@ export const serverSchema = z
     // The credential's shape, once somebody picks one; null is the one the
     // form opens on, stored or first offered. Switching clears the others, and
     // a save sends only the shape shown (formCredential).
-    authChoice: z.enum(["token", "headers", "customHeader", "oauth", "githubApp"]).nullable(),
+    authChoice: z.enum(["token", "headers", "customHeader", "oauth", "signIn", "githubApp"]).nullable(),
     token: z.string(),
     headers: z.record(z.string(), z.string()),
     // A header a server with no recipe is reached with, such as apikey.
@@ -45,6 +46,9 @@ export const serverSchema = z
     oauthTokenType: z.string(),
     oauthExpiresAtUnix: z.string(),
     oauthScopes: z.string(),
+    // A browser sign-in, as on the server's page; its client is asked for
+    // only when it is the shape shown (useServerForm).
+    signIn: signInConfigSchema.extend({ clientID: z.string() }),
     githubAppId: z.string(),
     githubInstallationId: z.string(),
     githubPrivateKey: z.string(),
