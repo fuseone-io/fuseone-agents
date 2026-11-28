@@ -49,15 +49,18 @@ export function authChoices(
 /**
  * Whether whoever configures the server can set up a browser sign-in for it:
  * where its recipe takes OAuth, or where it has no recipe to say otherwise
- * (undefined is not knowing yet, and offers it until the recipe says). People
- * sign in as themselves, so a server acting as a GitHub App has nobody to.
+ * (undefined is not knowing yet, and offers it until the recipe says). One
+ * already stored is always offered, whatever the recipe says now: it is in
+ * force, and must stay readable and removable. People sign in as themselves,
+ * so a server acting as a GitHub App has nobody to.
  */
 export function signInOffered(
   plan: RemoteAuthPlan,
   recipe: unknown,
-  server: { githubApp?: unknown } | null | undefined,
+  server: { githubApp?: unknown; oauthLogin?: unknown } | null | undefined,
 ): boolean {
   if (server?.githubApp) return false;
+  if (server?.oauthLogin) return true;
   return plan.oauth !== null || recipe === null || recipe === undefined;
 }
 

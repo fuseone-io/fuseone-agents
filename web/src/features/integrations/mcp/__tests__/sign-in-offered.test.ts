@@ -22,6 +22,14 @@ describe("whether a browser sign-in is offered", () => {
     expect(signInOffered(remoteAuthPlan(undefined, false), undefined, {})).toBe(true);
   });
 
+  // A sign-in already stored stays reachable, whatever the recipe says now:
+  // otherwise it is persisted and in force with no screen to read or remove it.
+  it("is offered where one is stored, even under a recipe naming only a token", () => {
+    const authModes = [{ type: "bearer", principal: "service" }] as const;
+    const stored = { oauthLogin: { clientID: "agents", tokenAuthMethod: "none", hasClientSecret: false } };
+    expect(signInOffered(remoteAuthPlan([...authModes], true), { authModes }, stored)).toBe(true);
+  });
+
   it("is never offered on a server acting as a GitHub App", () => {
     expect(signInOffered(remoteAuthPlan(undefined, false), null, { githubApp: { appId: 1 } })).toBe(false);
   });

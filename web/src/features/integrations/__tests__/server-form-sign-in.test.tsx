@@ -18,9 +18,11 @@ vi.mock("@/features/integrations/api", async (importOriginal) => {
   return { ...actual, usePutMCPServer: () => ({ mutateAsync: api.mutateAsync, isPending: false }) };
 });
 
+// No recipe for these servers unless a test gives one.
+const catalogue = vi.hoisted(() => ({ items: [] as unknown[] }));
 vi.mock("@/features/integrations/mcp/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/integrations/mcp/api")>();
-  return { ...actual, useRecipes: () => ({ data: { items: [] } }) };
+  return { ...actual, useRecipes: () => ({ data: { items: catalogue.items } }) };
 });
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -43,6 +45,7 @@ describe("the browser sign-in in the server sheet", () => {
     Element.prototype.scrollIntoView ??= () => {};
     api.mutateAsync.mockReset();
     api.mutateAsync.mockResolvedValue(undefined);
+    catalogue.items = [];
   });
 
   it("configures a sign-in, and sends no shared credential with it", async () => {
@@ -85,5 +88,19 @@ describe("the browser sign-in in the server sheet", () => {
 
     expect(await screen.findByText("Informe o client ID.")).toBeInTheDocument();
     expect(api.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("opens on a stored sign-in under a recipe naming only a token", () => {
+    catalogue.items = [{
+      server: "dpg", title: "DPG", category: "operations", publisher: "DPG", docsFrom: "publisher",
+      provenance: "documentation", status: "published", configRequirements: ["credential"],
+      requiresPersonalCredential: false, transport: "http", url: "https://mcp.example.com/mcp",
+      authModes: [{ type: "bearer", principal: "service" }],
+    }];
+    render(<ServerForm server={remote({
+      oauthLogin: { clientID: "data-platform", tokenAuthMethod: "none", hasClientSecret: false },
+    })} onClose={vi.fn()} />);
+    expect(screen.getByRole("radio", { name: /^Login pelo navegador/ })).toBeChecked();
+    expect(screen.getByLabelText("Client ID")).toHaveValue("data-platform");
   });
 });

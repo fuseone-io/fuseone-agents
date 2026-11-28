@@ -172,6 +172,22 @@ describe("the browser sign-in on a server's page", () => {
     expect(within(section()).getByText(/só para descobrir as ferramentas/)).toBeInTheDocument();
   });
 
+  it("keeps a stored sign-in reachable and removable under a recipe naming only a token", async () => {
+    const user = userEvent.setup();
+    const bearerOnly = {
+      server: "dpg", title: "DPG", category: "operations", publisher: "DPG", docsFrom: "publisher",
+      provenance: "documentation", status: "published", configRequirements: ["credential"],
+      requiresPersonalCredential: false, transport: "http", url: "https://mcp.example.com/mcp",
+      authModes: [{ type: "bearer", principal: "service" }],
+    } as const;
+    render(<ConnectionPanel recipe={bearerOnly as never} server={remote({
+      oauthLogin: { clientID: "data-platform", tokenAuthMethod: "none", hasClientSecret: false },
+    })} />);
+    expect(screen.getByRole("radio", { name: /^Login pelo navegador/ })).toBeChecked();
+    await user.click(within(section()).getByRole("button", { name: "Remover o login pelo navegador" }));
+    expect(sent().oauthLogin).toEqual({});
+  });
+
   it("is not offered for a local process, nor for a server acting as a GitHub App", () => {
     const { unmount } = render(<ConnectionPanel server={{ name: "fs", transport: "stdio", command: "fs", enabled: true }} />);
     expect(screen.queryByRole("region", { name: "Login pelo navegador" })).not.toBeInTheDocument();
