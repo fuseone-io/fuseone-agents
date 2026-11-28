@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -40,6 +41,8 @@ type MCPSignInConfig struct {
 	BaseURL string
 	Now     func() time.Time
 	Random  func() (string, error)
+	// Log is where each return from a sign-in is said; nil is slog's default.
+	Log *slog.Logger
 }
 
 // WithMCPSignIn wires the browser sign-in. Unwired, the door answers 404.
