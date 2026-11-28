@@ -129,6 +129,21 @@ export function useClassifyTool() {
 }
 
 /**
+ * Several rulings from one confirmation, recorded all or none. A refusal names
+ * the tool it was about, and records nothing.
+ */
+export function useClassifyTools() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (rulings: components["schemas"]["BatchRuling"][]) =>
+      unwrap(await api.POST("/admin/tools/classifications", { body: { rulings } })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+  });
+}
+
+/**
  * Withdraws the platform's ruling on a tool, the ceiling (NT-019). The owner's
  * ruling, if any, is then in force; with none the tool never executes.
  */
