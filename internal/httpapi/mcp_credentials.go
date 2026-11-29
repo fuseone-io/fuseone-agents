@@ -165,11 +165,15 @@ func firstVisibleScope(caller domain.Principal) domain.Scope {
 }
 
 func mcpUserCredentialOf(credential domain.MCPPersonalCredential) openapi.MCPUserCredential {
-	return openapi.MCPUserCredential{
+	out := openapi.MCPUserCredential{
 		Server: credential.Server, HasCredential: credential.HasSecret,
 		HasHeaders: credential.HasHeaders, HasOAuth: credential.HasOAuth,
 		UpdatedBy: ptr(credential.UpdatedBy), UpdatedAt: ptr(credential.UpdatedAt),
 	}
+	if credential.NeedsReconnect {
+		out.NeedsReconnect = ptr(true)
+	}
+	return out
 }
 
 // recipeUserOnly is whether the recipe describing a server says only people
