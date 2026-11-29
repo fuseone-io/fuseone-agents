@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.147.0] — 2026-11-28
+
+The browser sign-in is one of the ways a server authenticates on every screen where a server is
+configured, and Credentials leads with it (#488). Tools can be classified in bulk, all or none,
+each ruling its own act in the trail (#489). No migration. The rollback floors of 0.140.0 hold.
+
 ### Added
 
 - **Tools can be classified in bulk.** A server's tools panel opens a dialog that picks tools by
@@ -41,7 +47,7 @@ field" is a commit message.
   `POST /admin/tools/classifications` takes up to 200 rulings. Each one is authorized and checked
   against the definition the screen showed exactly as it would be alone, at its own level, and
   each is its own act in the trail. They are recorded all or none, and a refusal names the tool
-  it was about. No migration.
+  it was about. No migration (#489).
 
 ### Changed
 
@@ -51,24 +57,24 @@ field" is a commit message.
   address to register. Before, it sat below the credential on the page only, and the sheet
   offered only the manual OAuth grant, which refuses a client with no tokens. The manual one now
   reads "Manual OAuth". Beside a sign-in, a stored shared credential is said to discover the
-  tools only.
+  tools only (#488).
 - **Credentials leads with the sign-in for a server people sign in to.** It says when the
   person's account is connected, and reconnects or disconnects it from the same place. Pasting a
-  credential by hand is still there, folded away.
+  credential by hand is still there, folded away (#488).
 - **A sign-in with no scopes configured asks for the ones the server advertises.** A server that
   needs its own scope refused the token the provider issued with its defaults, and nothing said
   why. The server's `scopes_supported` is now asked for, as the MCP authorization specification
-  has a client do, even when both endpoints are configured. Configured scopes still win.
+  has a client do, even when both endpoints are configured. Configured scopes still win (#488).
 - **Each return from a sign-in leaves one line in the log**, with its outcome from a closed set
   and the server, as a warning when it was refused. Nothing the browser or the provider carried
-  is written. No migration.
+  is written. No migration (#488).
 
 ### Fixed
 
 - **A suggested undo names the catalogued tool.** A recipe names the tool that takes another
   back by the server's own name for it, such as `update_issue`, and the suggestion carried that
   name as it was. A ruling made from it, alone or in bulk, recorded an undo naming no catalogued
-  tool. The suggestion now names it as the catalogue does, `github.update_issue`.
+  tool. The suggestion now names it as the catalogue does, `github.update_issue` (#489).
 
 ## [0.146.0] — 2026-11-27
 
