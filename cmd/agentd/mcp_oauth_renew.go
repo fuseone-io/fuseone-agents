@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
+	"github.com/fuseone/agents/internal/mcpauth"
 )
 
 // OAuthRenewer renews a stored grant one worker at a time: it says whether
@@ -39,7 +41,7 @@ func (t *oauthTransport) renewHeld(ctx context.Context, renewer OAuthRenewer) (s
 				return domain.MCPOAuthGrant{}, errNoRefreshToken
 			}
 			t.grant = current
-			return t.refreshed(ctx)
+			return refusedAsOver(t.refreshed(ctx))
 		},
 	})
 	var unsaved *admin.UnsavedRenewalError
@@ -55,6 +57,16 @@ func (t *oauthTransport) renewHeld(ctx context.Context, renewer OAuthRenewer) (s
 	}
 	t.grant = next
 	return next.AccessToken, next.AuthorizationScheme(), nil
+}
+
+// refusedAsOver tells the store a grant the provider refused with
+// invalid_grant is over: no retry brings it back, only signing in again.
+func refusedAsOver(next domain.MCPOAuthGrant, err error) (domain.MCPOAuthGrant, error) {
+	var refusal *mcpauth.TokenRefusal
+	if errors.As(err, &refusal) && refusal.Code == "invalid_grant" {
+		return domain.MCPOAuthGrant{}, fmt.Errorf("%w: %w", admin.ErrGrantRefused, err)
+	}
+	return next, err
 }
 
 var errNoRefreshToken = errors.New("oauth access token expired and no refresh token is configured")

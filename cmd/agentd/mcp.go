@@ -25,6 +25,7 @@ import (
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/githubapp"
+	"github.com/fuseone/agents/internal/mcpauth"
 	"github.com/fuseone/agents/internal/netguard"
 	"github.com/fuseone/agents/internal/tools"
 )
@@ -584,7 +585,10 @@ func refreshOAuthGrant(
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return domain.MCPOAuthGrant{}, fmt.Errorf("oauth refresh: %s", resp.Status)
+		// The code alone, from a closed set: a description may quote what
+		// was sent.
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		return domain.MCPOAuthGrant{}, fmt.Errorf("oauth refresh: %s: %w", resp.Status, mcpauth.RefusalOf(raw))
 	}
 
 	var body struct {
