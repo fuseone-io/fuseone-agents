@@ -110,10 +110,12 @@ export function UserCredentialsPanel({
                   <span className="block truncate text-sm font-medium">
                     {recipe?.title ?? server.name}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {credential
-                      ? t("mcp.personalCredentialStored")
-                      : t("mcp.personalCredentialMissing")}
+                  <span className={cn("block truncate text-xs text-muted-foreground", credential?.needsReconnect && "text-warning")}>
+                    {credential?.needsReconnect
+                      ? t("mcp.personalCredentialReconnect")
+                      : credential
+                        ? t("mcp.personalCredentialStored")
+                        : t("mcp.personalCredentialMissing")}
                   </span>
                 </span>
               </button>

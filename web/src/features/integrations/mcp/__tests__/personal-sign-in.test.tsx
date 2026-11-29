@@ -71,4 +71,29 @@ describe("a personal credential for a server people sign in to", () => {
     await user.click(screen.getByRole("button", { name: "Desconectar" }));
     expect(api.deleteAsync).toHaveBeenCalledWith("dpg");
   });
+
+  // The provider refused to renew it: the person is told to sign in again,
+  // and nothing says the account is connected.
+  it("asks the person to reconnect when the provider refused to renew the grant", async () => {
+    const user = userEvent.setup();
+    open([{ ...connected, needsReconnect: true }]);
+    expect(screen.getByText(/sua sessão no provedor expirou/i)).toBeInTheDocument();
+    expect(screen.queryByText(/sua conta está conectada/i)).not.toBeInTheDocument();
+    expect(screen.getByText("reconectar")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reconectar" }));
+    expect(api.startAsync).toHaveBeenCalledWith("dpg");
+  });
+
+  // A grant pasted by hand, on a server with no sign-in, is over the same way:
+  // the person is told, and the place to paste a new one is right there.
+  it("tells the person a pasted grant was refused, where no sign-in is configured", () => {
+    render(
+      <UserCredentialsPanel servers={[{ ...dpg, signIn: false }]} recipes={[]}
+        credentials={[{ ...connected, needsReconnect: true }]}
+        isLoading={false} error={null} onRetry={vi.fn()} />,
+    );
+    expect(screen.getByText(/o provedor recusou renovar a sua credencial/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Conectar pelo navegador" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remover a minha credencial" })).toBeInTheDocument();
+  });
 });

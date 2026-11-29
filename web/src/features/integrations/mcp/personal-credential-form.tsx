@@ -5,7 +5,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { MCPUserCredential } from "@/features/integrations/api";
 import type { CredentialServer } from "@/features/integrations/mcp/credential-server";
 import type { ServerRecipe } from "@/features/integrations/mcp/api";
-import { BrowserSignIn } from "@/features/integrations/mcp/browser-sign-in";
+import { BrowserSignIn, type SignInState } from "@/features/integrations/mcp/browser-sign-in";
+import { RefusedGrantNotice } from "@/features/integrations/mcp/refused-grant-notice";
 import { PersonalCredentialFields } from "@/features/integrations/mcp/personal-credential-fields";
 import { usePersonalCredentialWrite } from "@/features/integrations/mcp/use-personal-credential-write";
 
@@ -29,12 +30,20 @@ export function PersonalCredentialForm({
   const { t } = useTranslation();
   const write = usePersonalCredentialWrite(server.name);
   const fields = <PersonalCredentialFields recipe={recipe} credential={credential} write={write} />;
-  if (!server.signIn) return fields;
+  if (!server.signIn) {
+    if (!credential?.needsReconnect) return fields;
+    return (
+      <>
+        <RefusedGrantNotice onRemove={() => void write.revoke()} pending={write.pending} />
+        {fields}
+      </>
+    );
+  }
   return (
     <>
       <BrowserSignIn
         server={server.name}
-        connected={credential?.hasCredential === true}
+        state={signInState(credential)}
         onDisconnect={() => void write.revoke()}
         pending={write.pending}
       />
@@ -49,4 +58,9 @@ export function PersonalCredentialForm({
       </Collapsible>
     </>
   );
+}
+
+function signInState(credential: MCPUserCredential | null): SignInState {
+  if (credential?.needsReconnect) return "expired";
+  return credential?.hasCredential ? "connected" : "none";
 }
