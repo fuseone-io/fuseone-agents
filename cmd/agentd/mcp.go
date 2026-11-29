@@ -515,7 +515,10 @@ func (t *oauthTransport) token(ctx context.Context) (string, string, error) {
 		return t.grant.AccessToken, t.grant.AuthorizationScheme(), nil
 	}
 	if !t.grant.CanRefresh() {
-		return "", "", fmt.Errorf("oauth access token expired and no refresh token is configured")
+		return "", "", errNoRefreshToken
+	}
+	if renewer, ok := t.store.(OAuthRenewer); ok {
+		return t.renewHeld(ctx, renewer)
 	}
 	was := t.grant
 	next, err := t.refreshed(ctx)
