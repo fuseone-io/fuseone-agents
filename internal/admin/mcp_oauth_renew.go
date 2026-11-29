@@ -62,12 +62,13 @@ func (i *Integrations) RenewMCPOAuth(ctx context.Context, r MCPOAuthRenewal) (do
 	if r.Spent == nil || r.Renew == nil {
 		return domain.MCPOAuthGrant{}, errors.New("admin: a renewal says when a grant is spent and how to renew it")
 	}
-	var taken, was, renewed domain.MCPOAuthGrant
+	var taken, tried, was, renewed domain.MCPOAuthGrant
 	resolve := func(current domain.MCPOAuthGrant) (domain.MCPOAuthGrant, error) {
 		if !r.Spent(current) {
 			taken = current
 			return domain.MCPOAuthGrant{}, errTaken
 		}
+		tried = current
 		next, err := r.Renew(ctx, current)
 		if err != nil {
 			return domain.MCPOAuthGrant{}, err
@@ -92,6 +93,12 @@ func (i *Integrations) RenewMCPOAuth(ctx context.Context, r MCPOAuthRenewal) (do
 		return taken, nil
 	case !renewed.Empty():
 		return domain.MCPOAuthGrant{}, &UnsavedRenewalError{Was: was, Next: renewed, Err: err}
+	case errors.Is(err, ErrGrantRefused) && r.Principal != "":
+		// The person's grant is over: marked so nobody keeps asking the
+		// provider with it. The refusal is what the caller hears either way.
+		if mark := i.markPersonalRefused(ctx, r, tried); mark != nil && !errors.Is(mark, ErrOAuthGrantChanged) {
+			return domain.MCPOAuthGrant{}, errors.Join(err, mark)
+		}
 	}
 	return domain.MCPOAuthGrant{}, err
 }
