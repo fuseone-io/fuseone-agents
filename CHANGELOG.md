@@ -30,6 +30,26 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A spent OAuth grant is renewed by one worker at a time.** Each worker renewed a spent grant
+  on its own and stored the result after, so two workers that found it spent together, as both
+  do right after a deploy, asked the provider with the same refresh token. A provider that
+  rotates refresh tokens and detects reuse may end the session for that. A renewal now holds the
+  grant's row, reads what is stored, and asks the provider only when no other worker renewed it
+  meanwhile; a renewal the store did not record is written again before it is used.
+- **A personal grant the provider refuses to renew is set aside, and the person is asked to
+  reconnect.** A refusal with `invalid_grant` means the session behind the refresh token is
+  over, yet the worker asked the provider with it again every 30 seconds while the server said
+  only "not answering". Such a grant is now marked, only if it is still the one refused, and used
+  by nobody: not for calls, not to discover the server, which then waits for a person. Credentials
+  says the session expired and offers Reconnect, or, on a server with no browser sign-in, says
+  the pasted grant was refused above the fields to paste a new one; the API's `needsReconnect`
+  says it. Only a grant other than the one refused clears it: signed in again, pasted, or a
+  renewal that succeeds. An empty write keeps it set aside. The server's own grant is not marked. The
+  renewal of a manual grant now reports the provider's error code, from the closed set RFC 6749
+  names, as the sign-in's does. No migration.
+
 ## [0.147.0] — 2026-11-28
 
 The browser sign-in is one of the ways a server authenticates on every screen where a server is

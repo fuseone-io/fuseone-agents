@@ -168,7 +168,7 @@ func readTokens(resp *http.Response) (Tokens, error) {
 		return Tokens{}, errors.New("mcpauth: the token answer is larger than any token")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return Tokens{}, refusalOf(raw)
+		return Tokens{}, RefusalOf(raw)
 	}
 	var body struct {
 		AccessToken  string `json:"access_token"`
@@ -190,7 +190,9 @@ func readTokens(resp *http.Response) (Tokens, error) {
 	}, nil
 }
 
-func refusalOf(raw []byte) error {
+// RefusalOf is a token endpoint's error answer as a TokenRefusal: its code
+// when RFC 6749 names it, else "refused", and nothing else it wrote.
+func RefusalOf(raw []byte) error {
 	var body struct {
 		Error string `json:"error"`
 	}

@@ -139,6 +139,10 @@ type storedMCPUserCredential struct {
 	// ConfiguredAt is when the person last wrote it, kept through every
 	// rewrite by the system: who discovers the server is read from it.
 	ConfiguredAt time.Time `json:"configuredAt,omitzero"`
+	// Refused is a grant the provider refused to renew (invalid_grant). It is
+	// kept, and used by nobody, until the person writes it again; every
+	// rewrite builds this anew, so a renewal that succeeds clears it too.
+	Refused bool `json:"refused,omitempty"`
 }
 
 // Integrations configures what the platform talks to.
@@ -653,7 +657,7 @@ func (i *Integrations) MCPPersonalCredentials(
 		out = append(out, domain.MCPPersonalCredential{
 			Server: rowServer(stored, row.Name), Principal: principal,
 			HasSecret: row.HasSecret, HasHeaders: stored.HasHeaders,
-			HasOAuth:  stored.HasOAuth,
+			HasOAuth: stored.HasOAuth, NeedsReconnect: stored.Refused,
 			UpdatedBy: row.UpdatedBy, UpdatedAt: row.UpdatedAt,
 		})
 	}
@@ -686,10 +690,11 @@ func (i *Integrations) MCPPersonalCredentialPresence(
 		case err != nil:
 			return nil, err
 		}
-		if _, err := storedPersonalCredential(set, server, principal); err != nil {
+		stored, err := storedPersonalCredential(set, server, principal)
+		if err != nil {
 			return nil, err
 		}
-		if set.HasSecret {
+		if set.HasSecret && !stored.Refused {
 			out[server] = true
 		}
 	}
@@ -723,7 +728,7 @@ func (i *Integrations) MCPPersonalCredential(
 	if err != nil {
 		return domain.MCPCredentials{}, false, err
 	}
-	if !sameServerRow(stored.serverRuntime(), at) {
+	if stored.Refused || !sameServerRow(stored.serverRuntime(), at) {
 		return domain.MCPCredentials{}, false, nil
 	}
 	return domain.ReadMCPCredentials(set.Secret).ForTransport(domain.TransportHTTP), true, nil
@@ -798,11 +803,11 @@ func (i *Integrations) WriteMCPPersonalCredential(ctx context.Context, w Persona
 		fold: func(stored settings.Setting) (settings.Setting, any, error) {
 			target := mcpServerRuntimeScope(serverKind, serverAt)
 			kept := domain.ReadMCPCredentials(stored.Secret)
-			if held, err := storedPersonalCredential(stored, name, by); stored.Kind != "" &&
-				(err != nil || !sameServerRow(held.serverRuntime(), target)) {
+			held, err := storedPersonalCredential(stored, name, by)
+			if stored.Kind != "" && (err != nil || !sameServerRow(held.serverRuntime(), target)) {
 				// Stored for a server of the name stored elsewhere, since
 				// removed: nothing of it carries over to this one (NT-019).
-				kept = domain.MCPCredentials{}
+				kept, held = domain.MCPCredentials{}, storedMCPUserCredential{}
 			}
 			merged := given.Apply(kept).ForTransport(domain.TransportHTTP)
 			merged.OAuth = domain.Regranted(kept.OAuth, merged.OAuth)
@@ -824,6 +829,7 @@ func (i *Integrations) WriteMCPPersonalCredential(ctx context.Context, w Persona
 				HasHeaders:   len(merged.Headers) > 0,
 				HasOAuth:     merged.OAuth != nil && !merged.OAuth.Empty(),
 				ConfiguredAt: configured,
+				Refused:      stillRefused(held, kept, merged),
 			})
 			if err != nil {
 				return settings.Setting{}, nil, fmt.Errorf(
@@ -1074,9 +1080,30 @@ func (i *Integrations) RefreshMCPServerOAuth(ctx context.Context, r MCPOAuthRefr
 	if next.Empty() {
 		return ErrOAuthGrantChanged
 	}
+	resolve := swapFrom(was, next)
 	if r.Principal != "" {
-		return i.refreshMCPPersonalOAuth(ctx, r)
+		return i.refreshMCPPersonalOAuth(ctx, r, resolve)
 	}
+	return i.refreshServerOAuth(ctx, r, resolve)
+}
+
+// grantResolver is what a refresh writes, given the grant stored now under
+// the row's lock: the next grant, or a refusal that writes nothing.
+type grantResolver func(current domain.MCPOAuthGrant) (domain.MCPOAuthGrant, error)
+
+// swapFrom writes next only over the grant the worker refreshed: one changed
+// since by anybody else is not overwritten.
+func swapFrom(was, next domain.MCPOAuthGrant) grantResolver {
+	return func(current domain.MCPOAuthGrant) (domain.MCPOAuthGrant, error) {
+		if !current.Equal(was) {
+			return domain.MCPOAuthGrant{}, ErrOAuthGrantChanged
+		}
+		return next, nil
+	}
+}
+
+func (i *Integrations) refreshServerOAuth(ctx context.Context, r MCPOAuthRefresh, resolve grantResolver) error {
+	name := r.Server
 	// Sealed under the scope of the row it rewrites: an area's server
 	// refreshed into an installation row would leave two rows for one name,
 	// which the database refuses.
@@ -1111,10 +1138,15 @@ func (i *Integrations) RefreshMCPServerOAuth(ctx context.Context, r MCPOAuthRefr
 			}
 
 			creds := domain.ReadMCPCredentials(stored.Secret).ForTransport(domain.TransportHTTP)
-			if creds.OAuth == nil || !creds.OAuth.Equal(was) {
+			if creds.OAuth == nil {
 				return settings.Setting{}, nil, ErrOAuthGrantChanged
 			}
-			kept := domain.KeptGeneration(*creds.OAuth, next)
+			was := *creds.OAuth
+			next, err := resolve(was)
+			if err != nil {
+				return settings.Setting{}, nil, err
+			}
+			kept := domain.KeptGeneration(was, next)
 			merged := domain.MCPCredentialPatch{OAuth: &kept}.Apply(creds).ForTransport(domain.TransportHTTP)
 			server.HasOAuth = merged.OAuth != nil && !merged.OAuth.Empty()
 			value, err := json.Marshal(server)
@@ -1141,8 +1173,8 @@ func (i *Integrations) RefreshMCPServerOAuth(ctx context.Context, r MCPOAuthRefr
 	})
 }
 
-func (i *Integrations) refreshMCPPersonalOAuth(ctx context.Context, r MCPOAuthRefresh) error {
-	name, principal, was, next := r.Server, r.Principal, r.Was, r.Next
+func (i *Integrations) refreshMCPPersonalOAuth(ctx context.Context, r MCPOAuthRefresh, resolve grantResolver) error {
+	name, principal := r.Server, r.Principal
 	key := mcpUserCredentialName(name, principal)
 	return writeFolded(ctx, i.pool, i.settings, folded{
 		by:     domain.SystemWorker,
@@ -1168,10 +1200,15 @@ func (i *Integrations) refreshMCPPersonalOAuth(ctx context.Context, r MCPOAuthRe
 				return settings.Setting{}, nil, ErrOAuthGrantChanged
 			}
 			creds := domain.ReadMCPCredentials(stored.Secret).ForTransport(domain.TransportHTTP)
-			if creds.OAuth == nil || !creds.OAuth.Equal(was) {
+			if creds.OAuth == nil {
 				return settings.Setting{}, nil, ErrOAuthGrantChanged
 			}
-			kept := domain.KeptGeneration(*creds.OAuth, next)
+			was := *creds.OAuth
+			next, err := resolve(was)
+			if err != nil {
+				return settings.Setting{}, nil, err
+			}
+			kept := domain.KeptGeneration(was, next)
 			merged := domain.MCPCredentialPatch{OAuth: &kept}.Apply(creds).ForTransport(domain.TransportHTTP)
 			value, err := json.Marshal(storedMCPUserCredential{
 				Server: name, Principal: string(principal), ServerAt: held.ServerAt,

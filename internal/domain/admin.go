@@ -261,8 +261,11 @@ type MCPPersonalCredential struct {
 	HasSecret  bool
 	HasHeaders bool
 	HasOAuth   bool
-	UpdatedBy  string
-	UpdatedAt  time.Time
+	// NeedsReconnect is a grant the provider refused to renew: nobody uses
+	// it until the person signs in again.
+	NeedsReconnect bool
+	UpdatedBy      string
+	UpdatedAt      time.Time
 }
 
 // TransportOf reads a server's transport, defaulting an unset one to stdio.

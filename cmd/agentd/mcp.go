@@ -25,6 +25,7 @@ import (
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/githubapp"
+	"github.com/fuseone/agents/internal/mcpauth"
 	"github.com/fuseone/agents/internal/netguard"
 	"github.com/fuseone/agents/internal/tools"
 )
@@ -515,7 +516,10 @@ func (t *oauthTransport) token(ctx context.Context) (string, string, error) {
 		return t.grant.AccessToken, t.grant.AuthorizationScheme(), nil
 	}
 	if !t.grant.CanRefresh() {
-		return "", "", fmt.Errorf("oauth access token expired and no refresh token is configured")
+		return "", "", errNoRefreshToken
+	}
+	if renewer, ok := t.store.(OAuthRenewer); ok {
+		return t.renewHeld(ctx, renewer)
 	}
 	was := t.grant
 	next, err := t.refreshed(ctx)
@@ -581,7 +585,10 @@ func refreshOAuthGrant(
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return domain.MCPOAuthGrant{}, fmt.Errorf("oauth refresh: %s", resp.Status)
+		// The code alone, from a closed set: a description may quote what
+		// was sent.
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+		return domain.MCPOAuthGrant{}, fmt.Errorf("oauth refresh: %s: %w", resp.Status, mcpauth.RefusalOf(raw))
 	}
 
 	var body struct {

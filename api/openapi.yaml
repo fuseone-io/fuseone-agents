@@ -8613,6 +8613,11 @@ components:
         hasOAuth:
           type: boolean
           description: Whether the stored credential is an OAuth grant.
+        needsReconnect:
+          type: boolean
+          description: |
+            The provider refused to renew the stored grant (invalid_grant), so
+            nobody uses it until the person signs in again. Absent is false.
         updatedBy: { type: string }
         updatedAt: { type: string, format: date-time }
 

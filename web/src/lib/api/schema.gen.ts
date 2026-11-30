@@ -5174,6 +5174,11 @@ export interface components {
             hasHeaders: boolean;
             /** @description Whether the stored credential is an OAuth grant. */
             hasOAuth: boolean;
+            /**
+             * @description The provider refused to renew the stored grant (invalid_grant), so
+             *     nobody uses it until the person signs in again. Absent is false.
+             */
+            needsReconnect?: boolean;
             updatedBy?: string;
             /** Format: date-time */
             updatedAt?: string;

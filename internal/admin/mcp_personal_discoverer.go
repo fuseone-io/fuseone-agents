@@ -49,7 +49,7 @@ func (i *Integrations) MCPPersonalDiscoverer(
 		if err != nil {
 			return "", false, err
 		}
-		if !row.HasSecret || !sameServerRow(stored.serverRuntime(), at) {
+		if !row.HasSecret || stored.Refused || !sameServerRow(stored.serverRuntime(), at) {
 			continue
 		}
 		when := stored.configuredOr(row.UpdatedAt)
