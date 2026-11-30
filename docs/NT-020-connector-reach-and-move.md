@@ -161,13 +161,34 @@ added to the SQL instance would silently need the Vault widened too.
 
 - `PUT /admin/integrations/connectors/instances/{name}` accepts `sharedWith`.
 - Omitting it keeps what is stored, as with the token. An empty list removes every area.
+- The list a write keeps is judged as the list it sends. Changing a shared instance into a
+  Vault while omitting `sharedWith` is refused: otherwise the Vault would hold the list out
+  of sight, and it would come back if the connector changed again. Sending an empty list is
+  accepted.
 - Only a caller who may configure the instance's own scope writes it. An area with access
   cannot add or remove itself.
-- The trail records the areas added and removed, as ids.
+- The trail records the areas added and removed, as ids (`sharedAdded`, `sharedRemoved`).
 - **Removing an area is refused on the server, not only confirmed in the console.** A PUT
   that removes an area where published agents name the instance's tools answers 409
   `fuseone:move-strands-agents`, listing them, unless the body says `strand: true`. That
   is the same rule as a move, and it holds for the API and Terraform as for the console.
+- The agents are found by the tools of the stored connector and of the written one. The
+  PUT may change the connector under the same name, and an agent of a removed area names
+  the stored connector's tools.
+- Each area is judged three times: its form before the transaction
+  (`connectortools.ValidateSharedWith`), its registration inside it, and, for the areas
+  removed, the agents above, read in the same transaction.
+- **Unsettled Gravitee attempts are not checked by this release.**
+  - A Gravitee attempt is settled by resolving the instance from the run's scope it
+    recorded (see the move's attempts row). After its area is removed, it no longer
+    resolves.
+  - It is rescheduled until its deadline and then marked for attention (`manual`), like any
+    attempt whose instance stops resolving.
+  - Counting the attempts at the write would not close this. A worker keeps the old reach
+    for up to 30 seconds, and the accept path creates an attempt before it resolves the
+    current authority, so an attempt can be created right after the count.
+  - A real refusal needs one fence shared by creating an attempt and removing an area. It
+    is the same fence the move needs, and it is built with the move.
 
 **When a change takes effect.**
 - Publication and the tool listing read the store, so they see it at once.
@@ -179,10 +200,26 @@ added to the SQL instance would silently need the Vault widened too.
 
 ### Console
 
-The scope picker of a connector instance keeps the scope kind, company and area for
-creation, and adds an "Areas with access" multi-select, offered only when the scope is an
-area and the connector is not a Vault. Unlike the scope, the list stays editable after
-saving.
+An instance card offers "Areas with access" when the instance is stored at an area, is not
+a Vault, and the caller may configure it. It opens a dialog with one checkbox per area. The
+list is edited apart from the connector's form, so it stays editable after saving, unlike the
+scope.
+
+- The dialog reads the instance's detail and writes it back unchanged with the new list,
+  under the revision it read. Its form mounts only once that read has landed, and again
+  for each revision, so a detail cached from an earlier opening never pairs with a newer
+  ETag. A test sends a stored detail back through JSON and checks
+  that the revision does not move, so the write changes nothing but the list.
+- The areas come from `GET /admin/integrations/connectors/shareable-areas?company=&area=`:
+  every other registered area of the company, by id and label. It answers whoever
+  configures connectors at that area. `GET /admin/scopes` would not do, because it lists
+  only the areas the caller holds a grant in, and an area's administrator holds none in its
+  siblings. Kleber chose this on 2026-11-30: an area's administrator sees its siblings'
+  ids and labels, and nothing else about them.
+- A 409 that strands agents lists them, and the write goes ahead only once somebody ticks
+  "remove anyway", which sends `strand: true`.
+- An instance listed read-only because it is shared with the caller's area is labelled
+  "Shared with your area", not "From the company".
 
 ## Part 2 — Moving an instance
 

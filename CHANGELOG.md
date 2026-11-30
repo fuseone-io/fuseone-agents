@@ -30,6 +30,23 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- **A connector instance can be shared with other areas of its company** (NT-020, release 2).
+  The PUT accepts `sharedWith`: omitted, the stored list is kept; empty, every area is removed.
+  Each entry is a registered area of the instance's company, written as stored, other than its
+  own, listed once; a non-empty list is refused on a Vault, which is never shared, and on an
+  instance stored at the company or the installation. Removing an area where published agents
+  name the instance's tools (under the stored connector or the written one) answers 409
+  `fuseone:move-strands-agents`, listing them, unless the body says `strand: true`. An unsettled
+  Gravitee attempt made from a removed area no longer resolves, and is marked for attention at
+  its deadline. The trail records the areas added and removed, by id, and a worker applies a
+  change within 30 seconds. `GET /admin/integrations/connectors/shareable-areas` lists the
+  company's other areas, by id and label, to whoever configures connectors at the area. In the
+  console, a card's "Areas with access" dialog edits the list, and an instance shared with the
+  caller's area says so. Requires 0.149.0 on every replica; from here on, never roll back below
+  0.149.0. No migration.
+
 ## [0.149.0] — 2026-11-30
 
 A connector instance reads the areas it is shared with and keeps them on every write, ahead of
