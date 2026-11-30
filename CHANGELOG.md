@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.149.0] — 2026-11-30
+
+A connector instance reads the areas it is shared with and keeps them on every write, ahead of
+the console writing them (#494). The Gate's built-in checks move to `builtin/v8`. No migration.
+Once a `sharedWith` list has been written, never roll back below this release.
+
 ### Changed
 
 - **Connector instances read the areas they are shared with, ahead of the console writing
@@ -41,12 +47,11 @@ field" is a commit message.
   id, so a replay rebuilds the reach the run was judged on; a step recorded before has no shared
   areas and decodes as a reach of its origin alone. The built-in checks move to `builtin/v8`,
   and a decision recorded under `builtin/v7` is reported by the replay as made under other
-  checks, never compared. A SQL or Gravitee instance is found
-  by its reach, and its Vault from the instance's own origin, so a shared area gets the
-  authority the origin bound and the Vault is never widened. A Vault is never shared. Every
-  write of an instance keeps the list it finds stored. From this release on, never roll back
-  below it once a list has been written: an older binary drops the list on its next edit. No
-  migration.
+  checks, never compared. A SQL or Gravitee instance is found by its reach, and its Vault from
+  the instance's own origin, so a shared area gets the authority the origin bound and the Vault
+  is never widened. A Vault is never shared. Every write of an instance keeps the list it finds
+  stored. From this release on, never roll back below it once a list has been written: an older
+  binary drops the list on its next edit. No migration (#494).
 
 ## [0.148.0] — 2026-11-29
 
