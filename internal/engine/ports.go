@@ -85,6 +85,9 @@ type Proposal struct {
 	// toolScope is where the tool belongs, read once from the catalogue so
 	// the Gate rules on the scope the ledger then records (NT-019).
 	toolScope domain.Scope
+	// toolShared are the areas the tool's origin shares it with (NT-020),
+	// read with toolScope and recorded beside it.
+	toolShared []domain.Scope
 	// approvalEvidence is read from a trusted tool boundary or a sealed
 	// approval step. A planner cannot author it.
 	approvalEvidence domain.ApprovalEvidence

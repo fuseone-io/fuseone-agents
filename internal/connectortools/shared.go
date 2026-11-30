@@ -36,7 +36,8 @@ func areasToStore(areas []domain.AreaID) []string {
 // areas it is shared with, of its company, when it is stored at an area.
 func (i Instance) Reach() domain.ToolReach {
 	reach := domain.ReachOf(i.Scope)
-	if i.Scope.Area == "" || i.Scope.Company == domain.Installation {
+	// A Vault is a credential source, and is never shared (NT-020).
+	if i.Connector == "vault" || i.Scope.Area == "" || i.Scope.Company == domain.Installation {
 		return reach
 	}
 	for _, area := range i.SharedWith {

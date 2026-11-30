@@ -68,7 +68,10 @@ type Request struct {
 	// contains Scope. The zero value contains nothing, so a tool whose origin
 	// nobody declared is stopped.
 	ToolScope domain.Scope
-	Args      []byte
+	// ToolShared are the areas the tool's origin shares it with (NT-020). A
+	// run in one of them reaches the tool too; none is today's rule.
+	ToolShared []domain.Scope
+	Args       []byte
 	// ArgLabels is the taint of the arguments: the union of the labels of
 	// every value they were derived from (PRD SE-05).
 	ArgLabels domain.Labels

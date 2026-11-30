@@ -315,7 +315,7 @@ func (l *Layer) Reserve(ctx context.Context, call engine.Call) error {
 	if !instance.Enabled {
 		return fmt.Errorf("%w: %s", ErrUnavailable, call.Tool)
 	}
-	if !instance.Scope.Contains(call.Scope) {
+	if !instance.Reach().Reaches(call.Scope) {
 		return fmt.Errorf("%w: %s in %s", ErrOutOfScope, call.Tool, call.Scope)
 	}
 	if instance.Connector == "sql" && op.ID == "sql.run_query_template" {
@@ -396,5 +396,6 @@ func cloneInstance(in Instance) Instance {
 		out.SQL.Templates[i].Parameters = slices.Clone(in.SQL.Templates[i].Parameters)
 	}
 	out.Evidence = cloneEvidence(in.Evidence)
+	out.SharedWith = slices.Clone(in.SharedWith)
 	return out
 }

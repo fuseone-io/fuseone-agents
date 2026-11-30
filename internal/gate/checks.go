@@ -60,7 +60,7 @@ func checkCapability(r Request) result {
 // nobody declared (NT-019). The pack says the agent may ask for the tool; this
 // says the tool is one its scope can reach.
 func checkScope(r Request) result {
-	if !r.ToolScope.Contains(r.Scope) {
+	if !(domain.ToolReach{Origin: r.ToolScope, Shared: r.ToolShared}).Reaches(r.Scope) {
 		return stop(fmt.Sprintf("tool %q is not available to %s", r.Tool, r.Scope))
 	}
 	return pass()
