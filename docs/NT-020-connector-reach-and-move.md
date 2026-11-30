@@ -77,8 +77,8 @@ only.
 ### The field
 
 `sharedWith`: a list of area ids, stored in the instance's value next to its
-configuration. It is not secret. It is valid only on an instance stored at an area whose
-connector offers tools, and every entry must be:
+configuration. It is not secret. It is valid only on an instance stored at an area that
+is not a Vault, and every entry must be:
 
 - a registered area of the same company, written as stored (`realScope`);
 - not the instance's own area;
@@ -87,8 +87,11 @@ connector offers tools, and every entry must be:
 A non-empty list is refused with 400 in these cases:
 
 - the instance is stored at the company or the installation, where the list adds nothing;
-- the instance is a connector that offers no tools of its own, such as a Vault, which is
-  reached only through the instances bound to it.
+- the instance is a Vault. A Vault is a credential source: SQL and Gravitee instances
+  reach it through their bindings, and it also offers tools of its own, such as
+  `vault.<instance>.write_secret` (`internal/connectortools/layer_test.go`). Sharing it
+  would hand another area a credential source directly, which the decision on bindings
+  rules out: a Vault is never shared. A reader of release 1 ignores a list stored on one.
 
 ### Reach, as a value of its own
 
@@ -171,7 +174,7 @@ added to the SQL instance would silently need the Vault widened too.
 
 The scope picker of a connector instance keeps the scope kind, company and area for
 creation, and adds an "Areas with access" multi-select, offered only when the scope is an
-area and the connector offers tools. Unlike the scope, the list stays editable after
+area and the connector is not a Vault. Unlike the scope, the list stays editable after
 saving.
 
 ## Part 2 — Moving an instance
@@ -196,10 +199,10 @@ empty), a registered company, or a registered area of a company.
 | Unsettled Gravitee attempts the moved instance would no longer reach | 409, naming how many. They settle, or are abandoned, first |
 | Published agents that use the instance's tools and would no longer reach them, unless the request says `strand: true` | 409 `fuseone:move-strands-agents`, listing the agent ids and scopes |
 
-On the bindings row: the search for stranded agents looks at an instance's tools. A
-Vault has none, so moving one can break every SQL and Gravitee instance bound to it
-without a single agent listed. `ValidateBindings` over the whole set after the move is
-what catches that.
+On the bindings row: the search for stranded agents looks at the agents that name the
+moved instance's own tools. Moving a Vault can break every SQL and Gravitee instance
+bound to it, and the agents that use those instances' tools are not among the ones that
+search finds. `ValidateBindings` over the whole set after the move is what catches that.
 
 On the attempts row: a Gravitee attempt records the run's scope it was made for
 (`internal/connectortools/gravitee_attempt_postgres.go:190`), and settling it resolves the
