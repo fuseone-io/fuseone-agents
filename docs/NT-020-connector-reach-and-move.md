@@ -121,7 +121,14 @@ allowed through a shared area would replay as stopped.
 
 The step therefore also records the shared areas as they were at the decision, in
 `ToolShared []RecordedScope` (ids only, omitted when empty). The replay rebuilds the reach
-from both fields. A step written before this has no `ToolShared` and replays as today.
+from both fields. A step written before this has no `ToolShared` and decodes as a reach of
+its origin alone.
+
+Judging the scope check by the reach changes what the built-in checks mean, so their version
+moves from `builtin/v7` to `builtin/v8` (`policyVersion`, `internal/gate/gate.go`). A
+decision recorded under `builtin/v7` names other checks, and the replay reports it as not
+comparable instead of asking today's Gate. Old and new binaries never present the same
+identity for decisions that could differ.
 
 ### Bindings: an instance shared is shared with its authority
 
