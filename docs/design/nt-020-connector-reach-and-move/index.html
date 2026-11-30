@@ -242,7 +242,13 @@ Gate again from that alone (<code dir="auto">recordedToolScope</code>, <code dir
 allowed through a shared area would replay as stopped.</p>
 <p>The step therefore also records the shared areas as they were at the decision, in
 <code dir="auto">ToolShared []RecordedScope</code> (ids only, omitted when empty). The replay rebuilds the reach
-from both fields. A step written before this has no <code dir="auto">ToolShared</code> and replays as today.</p>
+from both fields. A step written before this has no <code dir="auto">ToolShared</code> and decodes as a reach of
+its origin alone.</p>
+<p>Judging the scope check by the reach changes what the built-in checks mean, so their version
+moves from <code dir="auto">builtin/v7</code> to <code dir="auto">builtin/v8</code> (<code dir="auto">policyVersion</code>, <code dir="auto">internal/gate/gate.go</code>). A
+decision recorded under <code dir="auto">builtin/v7</code> names other checks, and the replay reports it as not
+comparable instead of asking today’s Gate. Old and new binaries never present the same
+identity for decisions that could differ.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="bindings-an-instance-shared-is-shared-with-its-authority">Bindings: an instance shared is shared with its authority</h3><a class="sl-anchor-link" href="#bindings-an-instance-shared-is-shared-with-its-authority"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Bindings: an instance shared is shared with its authority”</span></a></div>
 <p>A SQL instance and a Gravitee instance reach their credential through a Vault instance
 they are bound to:</p>
