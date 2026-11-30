@@ -20,6 +20,7 @@ import {
   type ConfigurableConnector,
 } from "@/features/integrations/connectors/connector-editor-registry";
 import { ConnectorInstanceCard } from "@/features/integrations/connectors/connector-instance-card";
+import { sharingOffered } from "@/features/integrations/connectors/shared-areas-model";
 
 type ConnectorInstancesView = {
   instances: ConnectorInstance[];
@@ -89,6 +90,7 @@ export function ConnectorInstancesPanel({
             <ConnectorInstanceCard
               key={`${instance.scopeKind}:${instance.company ?? ""}:${instance.area ?? ""}:${instance.name}`}
               instance={instance}
+              shareable={sharingOffered(instance)}
               onEdit={
                 instance.editable && connectorEditorFor(instance.connector)
                   ? () => actions.edit(instance)

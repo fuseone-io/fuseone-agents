@@ -9,17 +9,22 @@ import {
   readConnectorInstance,
   type ConnectorInstance,
 } from "@/features/integrations/api";
-import { inheritedFrom, scopeLabel } from "@/features/integrations/scope/scope-label";
+import { scopeLabel } from "@/features/integrations/scope/scope-label";
 import { GraviteeInstanceFacts } from "@/features/integrations/connectors/gravitee-instance-facts";
+import { SharedAreasDialog } from "@/features/integrations/connectors/shared-areas-dialog";
+import { listedFrom } from "@/features/integrations/connectors/shared-areas-model";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function ConnectorInstanceCard({
   instance,
+  shareable = false,
   onEdit,
   onDelete,
 }: {
   instance: ConnectorInstance;
+  /** Offers "Areas with access" (NT-020). */
+  shareable?: boolean;
   onEdit?: () => void;
   /** Removes the instance under the revision read as its confirmation opened. */
   onDelete?: (etag: string) => void;
@@ -39,7 +44,7 @@ export function ConnectorInstanceCard({
                 : t("common.disabled")}
             </Badge>
             {!instance.editable && (
-              <Badge variant="outline">{t(inheritedFrom(instance))}</Badge>
+              <Badge variant="outline">{t(listedFrom(instance))}</Badge>
             )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -49,6 +54,7 @@ export function ConnectorInstanceCard({
             })}
           </p>
         </div>
+        {shareable && <SharedAreasDialog instance={instance} />}
         {onEdit && (
           <Button type="button" variant="ghost" size="icon" onClick={onEdit}>
             <Pencil className="size-4" aria-hidden />
