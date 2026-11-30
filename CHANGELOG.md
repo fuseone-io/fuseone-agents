@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.148.0] — 2026-11-29
+
+A spent OAuth grant is renewed by one worker at a time, and a personal grant the provider
+refuses to renew is set aside until the person reconnects, with Credentials asking them to
+(#491). No migration. The rollback floors of 0.140.0 hold.
+
 ### Fixed
 
 - **A spent OAuth grant is renewed by one worker at a time.** Each worker renewed a spent grant
@@ -37,7 +43,7 @@ field" is a commit message.
   do right after a deploy, asked the provider with the same refresh token. A provider that
   rotates refresh tokens and detects reuse may end the session for that. A renewal now holds the
   grant's row, reads what is stored, and asks the provider only when no other worker renewed it
-  meanwhile; a renewal the store did not record is written again before it is used.
+  meanwhile; a renewal the store did not record is written again before it is used (#491).
 - **A personal grant the provider refuses to renew is set aside, and the person is asked to
   reconnect.** A refusal with `invalid_grant` means the session behind the refresh token is
   over, yet the worker asked the provider with it again every 30 seconds while the server said
@@ -48,7 +54,7 @@ field" is a commit message.
   says it. Only a grant other than the one refused clears it: signed in again, pasted, or a
   renewal that succeeds. An empty write keeps it set aside. The server's own grant is not marked. The
   renewal of a manual grant now reports the provider's error code, from the closed set RFC 6749
-  names, as the sign-in's does. No migration.
+  names, as the sign-in's does. No migration (#491).
 
 ## [0.147.0] — 2026-11-28
 
