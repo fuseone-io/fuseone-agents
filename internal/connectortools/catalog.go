@@ -104,7 +104,7 @@ func toolEntriesFor(instances []Instance) []domain.ToolEntry {
 				ID: id, Server: fmt.Sprintf("connector:%s/%s", instance.Connector, instance.Name),
 				Description: op.Summary, Effect: operationEffect(op),
 				Untrusted: operationReads(op), OnSurface: true,
-				Native: true, Scope: instance.Scope,
+				Native: true, Scope: instance.Scope, Shared: instance.Reach().Shared,
 			})
 		}
 	}

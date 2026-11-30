@@ -30,6 +30,24 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Changed
+
+- **Connector instances read the areas they are shared with, ahead of the console writing
+  them** (NT-020, release 1). An instance stored at an area may carry `sharedWith`, the areas of
+  its company that also use its tools; nothing writes it yet. Every place that judges whether a
+  tool reaches a run reads it: the Gate, the connector layer's own reservation, publication,
+  the tool listing for a scope, and the listing for configurers, where a shared area sees the
+  instance read-only. The Gate's decision records the shared areas beside the tool's scope, by
+  id, so a replay rebuilds the reach the run was judged on; a step recorded before has no shared
+  areas and decodes as a reach of its origin alone. The built-in checks move to `builtin/v8`,
+  and a decision recorded under `builtin/v7` is reported by the replay as made under other
+  checks, never compared. A SQL or Gravitee instance is found
+  by its reach, and its Vault from the instance's own origin, so a shared area gets the
+  authority the origin bound and the Vault is never widened. A Vault is never shared. Every
+  write of an instance keeps the list it finds stored. From this release on, never roll back
+  below it once a list has been written: an older binary drops the list on its next edit. No
+  migration.
+
 ## [0.148.0] — 2026-11-29
 
 A spent OAuth grant is renewed by one worker at a time, and a personal grant the provider

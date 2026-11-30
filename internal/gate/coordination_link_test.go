@@ -144,12 +144,13 @@ func TestEvaluate_provenLinkByADraft_stillNeedsApproval(t *testing.T) {
 }
 
 // The meaning of the built-in checks changed, so the version that names them
-// did: v6 for links, v7 for the scope check (NT-019). A decision taken under
-// one must not read as one taken under the other.
-func TestPolicyVersion_isV7(t *testing.T) {
+// did: v6 for links, v7 for the scope check (NT-019), v8 for judging it by the
+// tool's reach (NT-020). A decision taken under one must not read as one taken
+// under another.
+func TestPolicyVersion_isV8(t *testing.T) {
 	t.Parallel()
 
-	if policyVersion != "builtin/v7" {
-		t.Fatalf("policyVersion = %q, want builtin/v7", policyVersion)
+	if policyVersion != "builtin/v8" {
+		t.Fatalf("policyVersion = %q, want builtin/v8", policyVersion)
 	}
 }

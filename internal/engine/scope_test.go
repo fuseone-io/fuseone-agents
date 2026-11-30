@@ -87,3 +87,51 @@ func TestAdvance_aToolOfTheInstallation_recordsItsScopeAndRuns(t *testing.T) {
 		t.Errorf("recorded builtin = %q, want %q", decided.Builtin, gate.BuiltinVersion())
 	}
 }
+
+// reachingCatalog shares its moved tool with some areas (NT-020).
+type reachingCatalog struct {
+	scopedCatalog
+	shared []domain.Scope
+}
+
+func (c reachingCatalog) Reach(id domain.ToolID) (domain.ToolReach, bool) {
+	scope, ok := c.Scope(id)
+	if id == c.tool {
+		return domain.ToolReach{Origin: scope, Shared: c.shared}, ok
+	}
+	return domain.ReachOf(scope), ok
+}
+
+/*
+A tool of a sibling area shared with the run's area runs, and the ledger says
+through which area (NT-020): the shared areas are recorded beside the tool's own
+scope, so a replay asks the question the run asked.
+*/
+func TestAdvance_aToolSharedWithTheRunsArea_runsAndRecordsTheSharedAreas(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	finance, cx := domain.Scope{Company: "acme", Area: "finance"}, domain.Scope{Company: "acme", Area: "cx"}
+
+	h := newHarness(t, Proposal{Tool: "crm.lookup", Args: []byte(`{"id":"42"}`)})
+	h.runner.deps.Catalog = reachingCatalog{scopedCatalog: scopedCatalog{
+		staticCatalog: h.runner.deps.Catalog.(staticCatalog), tool: "crm.lookup", scope: finance,
+	}, shared: []domain.Scope{cx}}
+
+	if _, err := h.runner.Advance(ctx, h.start(t, generousBudget())); err != nil {
+		t.Fatalf("Advance: %v", err)
+	}
+
+	var decided domain.GateDecidedPayload
+	if err := h.payloadOf(t, domain.StepGateDecided, &decided); err != nil {
+		t.Fatalf("read the decision: %v", err)
+	}
+	if decided.Verdict != domain.VerdictAllow {
+		t.Errorf("decision = %v by %q, want allowed through the shared area", decided.Verdict, decided.Rule)
+	}
+	if decided.ToolScope == nil || decided.ToolScope.Scope() != finance {
+		t.Errorf("recorded tool scope = %v, want the origin %s", decided.ToolScope, finance)
+	}
+	if len(decided.ToolShared) != 1 || decided.ToolShared[0].Scope() != cx {
+		t.Errorf("recorded shared areas = %v, want %s", decided.ToolShared, cx)
+	}
+}

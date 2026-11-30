@@ -75,6 +75,8 @@ type StoredInstance struct {
 	Cloudflare    *CloudflareConfig    `json:"cloudflare,omitempty"`
 	Elasticsearch *ElasticsearchConfig `json:"elasticsearch,omitempty"`
 	Evidence      *EvidenceConfig      `json:"evidence,omitempty"`
+	// SharedWith are the areas the instance is shared with (NT-020).
+	SharedWith []string `json:"sharedWith,omitempty"`
 }
 
 func (s *Settings) instance(ctx context.Context, row settings.Setting) (Instance, error) {
@@ -109,6 +111,7 @@ func SettingInstance(row settings.Setting) (Instance, error) {
 		Cloudflare:    storedCloudflare(stored.Cloudflare),
 		Elasticsearch: storedElasticsearch(stored.Elasticsearch),
 		Evidence:      storedEvidence(stored.Evidence),
+		SharedWith:    storedAreas(stored.SharedWith),
 		HasToken:      row.HasSecret,
 	}, nil
 }
@@ -122,6 +125,7 @@ func SettingValue(instance Instance) (json.RawMessage, error) {
 		Cloudflare:    cloudflareToStore(instance.Cloudflare),
 		Elasticsearch: elasticsearchToStore(instance.Elasticsearch),
 		Evidence:      evidenceToStore(instance.Evidence),
+		SharedWith:    areasToStore(instance.SharedWith),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("connector: encode %s: %w", instance.Name, err)

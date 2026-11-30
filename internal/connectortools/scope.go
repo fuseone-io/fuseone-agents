@@ -24,3 +24,14 @@ func (l *Layer) Scope(id domain.ToolID) (domain.Scope, bool) {
 	}
 	return l.catalog.Scope(id)
 }
+
+// Reach is where a tool this layer serves may be used (NT-020): a native
+// connector tool's instance and the areas it is shared with; any other tool
+// its scope alone, as Scope answers it.
+func (l *Layer) Reach(id domain.ToolID) (domain.ToolReach, bool) {
+	if native, _, ok := l.native(id); ok && id != TicketAnswerTool {
+		return native.Reach(), native.Enabled
+	}
+	scope, ok := l.Scope(id)
+	return domain.ReachOf(scope), ok
+}

@@ -40,7 +40,7 @@ func (c Checker) Rulings(ctx context.Context, scope domain.Scope) (Rulings, erro
 	}
 	out := make(Rulings, len(entries))
 	for _, entry := range entries {
-		if !entry.Scope.Contains(scope) {
+		if !entry.Reach().Reaches(scope) {
 			continue
 		}
 		out[entry.ID] = entry

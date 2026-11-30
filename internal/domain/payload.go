@@ -230,6 +230,10 @@ type GateDecidedPayload struct {
 	// replay must ask the question the run asked. Absent on a step decided
 	// before the Gate judged scope.
 	ToolScope *RecordedScope `json:"tool_scope,omitempty"`
+	// ToolShared are the areas the tool was shared with when this was decided
+	// (NT-020), so a replay rebuilds the reach the run was judged on. Ids
+	// only; absent when the tool was shared with none.
+	ToolShared []RecordedScope `json:"tool_shared,omitempty"`
 	// Builtin names the built-in checks that ruled, apart from the authored
 	// set PolicyHash names: a replay under other checks is not a replay.
 	// Absent on a step decided before it was recorded.

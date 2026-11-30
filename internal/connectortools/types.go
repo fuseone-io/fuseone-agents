@@ -43,6 +43,10 @@ type Instance struct {
 	Name      string
 	Scope     domain.Scope
 	Enabled   bool
+	// SharedWith are areas of the instance's company that also use its tools
+	// (NT-020). Read and kept through every write; nothing in this release
+	// writes it.
+	SharedWith []domain.AreaID
 
 	Vault         VaultConfig
 	SQL           SQLConfig

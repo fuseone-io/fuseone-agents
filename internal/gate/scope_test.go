@@ -95,8 +95,36 @@ func TestEvaluate_namesTheBuiltinChecks_onEveryVerdictAndWhateverThePolicySet(t 
 // is a change somebody makes on purpose, here, and not by accident.
 func TestBuiltinVersion_isPinned(t *testing.T) {
 	t.Parallel()
-	const pinned = "sha256:aa4f8391ff793a99"
+	const pinned = "sha256:a64b39b2e0ef99a9"
 	if got := BuiltinVersion(); got != pinned {
 		t.Errorf("BuiltinVersion = %q; update the pin with a policyVersion bump when the checks change", got)
+	}
+}
+
+// A tool shared with the run's area reaches it, and one shared with another
+// area does not (NT-020). The shared areas travel beside the tool's own scope.
+func TestEvaluate_toolSharedWithAnArea(t *testing.T) {
+	t.Parallel()
+	finance := domain.Scope{Company: "acme", Area: "finance"}
+	for _, one := range []struct {
+		name    string
+		shared  []domain.Scope
+		allowed bool
+	}{
+		{"shared with the run's area", []domain.Scope{{Company: "acme", Area: "cx"}}, true},
+		{"shared with another area", []domain.Scope{{Company: "acme", Area: "ops"}}, false},
+		{"shared with nobody", nil, false},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			t.Parallel()
+			r := request()
+			r.ToolScope, r.ToolShared = finance, one.shared
+
+			d := evaluate(t, New(), r)
+
+			if one.allowed != (d.Verdict == domain.VerdictAllow) {
+				t.Errorf("verdict = %v by %q, want allowed %v", d.Verdict, d.Rule, one.allowed)
+			}
+		})
 	}
 }

@@ -89,7 +89,8 @@ func (s *Settings) graviteeSource(
 			return err
 		}
 		source := gravitee.Gravitee.CredentialSource
-		vault, err := oneInstance(instances, "vault", source.VaultInstance, scope)
+		// From the Gravitee instance's origin, as for SQL (NT-020).
+		vault, err := oneInstance(instances, "vault", source.VaultInstance, gravitee.Scope)
 		if err != nil || !validGraviteeAuthority(gravitee, vault) {
 			return ErrNoGraviteeAuthority
 		}

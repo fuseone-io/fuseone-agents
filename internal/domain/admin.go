@@ -37,6 +37,9 @@ type ToolEntry struct {
 	// and the server's for an MCP tool (NT-019). A run reaches the tool only
 	// inside it, as the Gate's checkScope reads it.
 	Scope Scope
+	// Shared are the areas the tool's origin shares it with (NT-020): a run
+	// in one of them reaches the tool too.
+	Shared []Scope
 	// CompensatedBy is the tool that takes this one back, when the Curator has
 	// said which does. Empty means an act by this tool cannot be undone by
 	// machine, which the abandonment screen reports rather than hides.

@@ -181,9 +181,10 @@ func replayOne(
 	decision, err := g.Evaluate(ctx, gate.Request{
 		Scope: step.Scope, RunID: step.RunID, AgentID: step.AgentID,
 		Seq: step.Seq, Tool: recorded.Tool, Effect: recorded.Effect,
-		ToolScope: recordedToolScope(step, recorded),
-		ArgLabels: recorded.Labels,
-		Pack:      pack, Stage: recorded.Stage,
+		ToolScope:  recordedToolScope(step, recorded),
+		ToolShared: recordedShared(recorded),
+		ArgLabels:  recorded.Labels,
+		Pack:       pack, Stage: recorded.Stage,
 		// Reproducing the outcome, not the ceiling: budget is a fact about
 		// when the run happened, and a replay months later would report every
 		// decision as diverged for want of headroom that no longer exists.
@@ -239,4 +240,17 @@ func recordedToolScope(step domain.Step, recorded domain.GateDecidedPayload) dom
 		return step.Scope
 	}
 	return recorded.ToolScope.Scope()
+}
+
+// recordedShared is the areas the tool was shared with when the run asked;
+// none on a step that recorded none (NT-020).
+func recordedShared(recorded domain.GateDecidedPayload) []domain.Scope {
+	if len(recorded.ToolShared) == 0 {
+		return nil
+	}
+	out := make([]domain.Scope, 0, len(recorded.ToolShared))
+	for _, s := range recorded.ToolShared {
+		out = append(out, s.Scope())
+	}
+	return out
 }

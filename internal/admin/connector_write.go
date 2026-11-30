@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -126,6 +127,13 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			}
 			set := base
 			set.ClearSecret = clear
+			// The areas it is shared with are kept as stored: this release
+			// reads them and never writes them (NT-020).
+			if kept, err := keptAreas(stored, instance); err != nil {
+				return settings.Setting{}, nil, err
+			} else if kept != nil {
+				set.Value = kept
+			}
 			return set, connectorInstanceDetail(instance, token != nil, clear), nil
 		},
 	})
@@ -162,4 +170,18 @@ func (c *ConnectorInstances) RemoveConnectorInstance(ctx context.Context, r Conn
 		kind: settings.KindConnectorInstance, name: name, action: "connector_instance.removed",
 		revised: c.connectorRevised(r.Expect),
 	})
+}
+
+// keptAreas is the value to store with the areas the stored row is shared
+// with, or nil when it has none or there is no stored row.
+func keptAreas(stored settings.Setting, instance connectortools.Instance) (json.RawMessage, error) {
+	if stored.Kind == "" {
+		return nil, nil
+	}
+	held, err := connectortools.SettingInstance(stored)
+	if err != nil || len(held.SharedWith) == 0 {
+		return nil, err
+	}
+	instance.SharedWith = held.SharedWith
+	return connectortools.SettingValue(instance)
 }

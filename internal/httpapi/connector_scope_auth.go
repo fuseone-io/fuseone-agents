@@ -59,7 +59,19 @@ func (s *Server) configurerAt(
 // inherits it or the caller governs it, and editable when rule 2 lets them
 // write it. Nothing of a sibling area is listed.
 func connectorListing(p domain.Principal, instance connectortools.ConfiguredInstance) (listed, editable bool) {
-	return rowListing(p, instance.ScopeKind, instance.Scope)
+	if listed, editable = rowListing(p, instance.ScopeKind, instance.Scope); listed {
+		return listed, editable
+	}
+	// An area the instance is shared with sees it, read-only: its tools come
+	// from there (NT-020). Nothing of it is editable from that area.
+	for _, area := range instance.Reach().Shared {
+		for _, held := range p.ScopesFor(permConfigure) {
+			if area.Contains(held) {
+				return true, false
+			}
+		}
+	}
+	return false, false
 }
 
 // rowListing is rule 4 for any configured row: listed when the caller's
