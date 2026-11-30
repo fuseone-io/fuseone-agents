@@ -24,6 +24,7 @@ export const designDocs = [
   ["NT-017-terraform-provider.md", "Managing an installation's configuration from Terraform, and what the API needs first."],
   ["NT-018-authoring-workbench.md", "One screen to build an agent by conversation, rehearse it live, correct it and experiment."],
   ["NT-019-integrations-per-area.md", "Each area connects its own tool servers, model providers, connectors and channels."],
+  ["NT-020-connector-reach-and-move.md", "Sharing connector tools with selected areas and moving connector instances between scopes."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,
