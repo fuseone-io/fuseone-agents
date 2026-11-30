@@ -196,7 +196,10 @@ func (r *CredentialResolver) Resolve(
 		return Authority{}, fmt.Errorf(
 			"%w: %s has no vault database role binding", ErrNoCredentialSource, sqlInstance)
 	}
-	vault, err := oneInstance(instances, "vault", source.VaultInstance, scope)
+	// The Vault is the one the SQL instance's origin bound, found from that
+	// origin rather than from the run: a shared instance is shared with its
+	// authority, and the Vault is never widened to the shared area (NT-020).
+	vault, err := oneInstance(instances, "vault", source.VaultInstance, sql.Scope)
 	if err != nil {
 		return Authority{}, err
 	}
@@ -267,7 +270,8 @@ func oneInstance(
 		if instance.Connector != connector || instance.Name != name || !instance.Enabled {
 			continue
 		}
-		if !instance.Scope.Contains(scope) {
+		// By reach: an instance shared with the run's area covers it (NT-020).
+		if !instance.Reach().Reaches(scope) {
 			continue
 		}
 		found = append(found, instance)

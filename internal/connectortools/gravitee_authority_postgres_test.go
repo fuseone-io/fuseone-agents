@@ -98,3 +98,32 @@ func (s *secretFieldSpy) ReadSecretField(
 	s.token, s.path = token, path
 	return s.value, nil
 }
+
+// A Gravitee instance shared with an area is shared with its authority
+// (NT-020): a run of that area reaches it, and its Vault is the one its origin
+// bound, found from the origin. An area it is not shared with reads nothing.
+func TestGraviteeAccessResolver_aSharedArea_readsTheAuthorityTheOriginBound(t *testing.T) {
+	pool := graviteeTestPool(t)
+	store := graviteeSettingsStore(t, pool)
+	origin := area("gravitee-authority-test", "runtime")
+	shared := graviteeInstance(origin, graviteeSource("secrets"))
+	shared.SharedWith = []domain.AreaID{"partner"}
+	writeConnectorSetting(t, store, settings.ScopeArea, origin, shared, "")
+	writeConnectorSetting(t, store, settings.ScopeArea, origin, graviteeVault("secrets", origin), "vault-connector-token")
+	secrets := &secretFieldSpy{value: SecretValue{value: "gravitee-token"}}
+	resolver := NewGraviteeAccessResolver(NewSettings(store), secrets)
+
+	if _, err := resolver.Resolve(t.Context(), "apim", area("gravitee-authority-test", "partner")); err != nil {
+		t.Fatalf("Resolve from the shared area: %v", err)
+	}
+	if secrets.token != "vault-connector-token" {
+		t.Errorf("secret read with %q, want the origin's vault token", secrets.token)
+	}
+	secrets.calls = 0
+	if _, err := resolver.Resolve(t.Context(), "apim", area("gravitee-authority-test", "elsewhere")); err == nil {
+		t.Fatal("an area the instance is not shared with read the authority")
+	}
+	if secrets.calls != 0 {
+		t.Fatalf("secret reads = %d, want none out of reach", secrets.calls)
+	}
+}
