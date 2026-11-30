@@ -4551,6 +4551,41 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /admin/integrations/connectors/shareable-areas:
+    get:
+      tags: [admin]
+      operationId: listShareableAreas
+      summary: The areas a connector instance stored at an area may be shared with
+      description: |
+        Every other registered area of the instance's company (NT-020), by id
+        and label: what the "areas with access" choice offers. Only for a
+        caller who configures connector instances at that area, so an area's
+        administrator can choose a sibling it holds no grant in. Nothing else
+        about those areas is returned.
+      parameters:
+        - name: company
+          in: query
+          required: true
+          schema: { type: string }
+        - name: area
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The areas, ordered by id.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ShareableArea' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /admin/integrations/connectors/instances:
     get:
       tags: [admin]
@@ -4654,7 +4689,15 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/NameTaken' }
+        '409':
+          description: |
+            Nothing was written. Another scope already holds this name
+            (`fuseone:integration-name-taken`), or removing areas from
+            sharedWith would strand the published agents listed in `agents`
+            (`fuseone:move-strands-agents`), unless `strand` is true.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ConnectorInstanceConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
     delete:
       tags: [admin]
@@ -6813,6 +6856,26 @@ components:
           type: array
           items: { $ref: '#/components/schemas/StrandedAgent' }
 
+    ShareableArea:
+      type: object
+      required: [area]
+      properties:
+        area: { type: string }
+        label: { type: string }
+
+    ConnectorInstanceConflict:
+      type: object
+      description: RFC 9457 problem detail, with what a write would leave behind.
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        agents:
+          type: array
+          items: { $ref: '#/components/schemas/StrandedAgent' }
+
     StrandedAgent:
       type: object
       required: [agentId, company, area]
@@ -8878,6 +8941,12 @@ components:
         cloudflare: { $ref: '#/components/schemas/ConnectorCloudflareConfig' }
         elasticsearch: { $ref: '#/components/schemas/ConnectorElasticsearchConfig' }
         evidence: { $ref: '#/components/schemas/ConnectorEvidenceConfig' }
+        sharedWith:
+          type: array
+          items: { type: string }
+          description: >
+            The areas of the instance's company that also use its tools
+            (NT-020). Only on an instance stored at an area that is not a Vault.
 
     ConnectorGraviteeReference:
       type: object
@@ -9285,6 +9354,22 @@ components:
             Remove the stored token. An enabled connector that authenticates
             directly is refused unless the same request also supplies a
             replacement. Bound connectors never keep a token of their own.
+        sharedWith:
+          type: array
+          items: { type: string }
+          description: >
+            The areas of the instance's company that also use its tools
+            (NT-020). Omit it to keep the stored list; an empty list removes
+            every area. Each must be a registered area of the instance's
+            company, written as stored, other than the instance's own, listed
+            once. A non-empty list is refused on a Vault, which is never
+            shared, and on an instance stored at the company or the
+            installation. A worker applies a change within 30 seconds.
+        strand:
+          type: boolean
+          description: >
+            Remove areas from sharedWith even where published agents name the
+            instance's tools. Their runs are then blocked by the Gate.
 
     MCPServerCallAuth:
       type: object

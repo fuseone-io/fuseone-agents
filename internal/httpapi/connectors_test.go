@@ -25,6 +25,9 @@ type connectorInstanceSpy struct {
 	put        connectortools.Instance
 	putToken   *string
 	clearToken bool
+	putShared  *[]domain.AreaID
+	putStrand  bool
+	writeErr   error
 	deleted    string
 }
 
@@ -50,6 +53,10 @@ func (s *connectorInstanceSpy) ConnectorInstanceNamed(
 func (s *connectorInstanceSpy) WriteConnectorInstance(_ context.Context, w admin.ConnectorWrite) (domain.Revision, error) {
 	s.putBy, s.putKind, s.putScope = w.By, w.ScopeKind, w.Scope
 	s.put, s.putToken, s.clearToken = w.Instance, w.Token, w.ClearToken
+	s.putShared, s.putStrand = w.SharedWith, w.Strand
+	if s.writeErr != nil {
+		return "", s.writeErr
+	}
 	return fakeRevision, nil
 }
 

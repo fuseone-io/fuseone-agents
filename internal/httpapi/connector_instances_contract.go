@@ -136,6 +136,7 @@ func connectorInstanceDetailResponse(instance connectortools.ConfiguredInstance)
 		UpdatedBy: ptr(instance.UpdatedBy), UpdatedAt: ptr(instance.UpdatedAt),
 	}
 	item.Company, item.Area = responseScope(instance.ScopeKind, instance.Scope)
+	item.SharedWith = sharedWithOutput(instance.SharedWith)
 	if instance.Connector == "vault" {
 		item.Vault = ptr(vaultConfigToResponse(instance.Vault))
 	}

@@ -165,16 +165,15 @@ func (s *Server) PutConnectorInstance(ctx context.Context, req openapi.PutConnec
 	revision, err := s.connectors.WriteConnectorInstance(ctx, admin.ConnectorWrite{
 		By: caller, ScopeKind: scopeKind, Scope: scope, Instance: instance,
 		Token: token, ClearToken: clearToken, Expect: expect,
+		SharedWith: sharedWithInput(req.Body.SharedWith), Strand: deref(req.Body.Strand),
 	})
 	if stale, ok := staleFrom(err); ok {
 		return openapi.PutConnectorInstance412ApplicationProblemPlusJSONResponse{
 			PreconditionFailedApplicationProblemPlusJSONResponse: stale,
 		}, nil
 	}
-	if errors.Is(err, settings.ErrNameTaken) {
-		return openapi.PutConnectorInstance409ApplicationProblemPlusJSONResponse{
-			NameTakenApplicationProblemPlusJSONResponse: openapi.NameTakenApplicationProblemPlusJSONResponse(nameTaken()),
-		}, nil
+	if conflict, ok := connectorWriteConflict(err); ok {
+		return conflict, nil
 	}
 	if err != nil {
 		return openapi.PutConnectorInstance400ApplicationProblemPlusJSONResponse{
