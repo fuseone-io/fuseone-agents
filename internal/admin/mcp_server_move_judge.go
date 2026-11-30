@@ -85,6 +85,22 @@ func registeredTarget(ctx context.Context, tx settings.DB, to domain.Scope) erro
 // of the server's tools, retired ones aside: a snapshot, read in the move's
 // transaction.
 func strandedAgents(ctx context.Context, tx settings.DB, server string, to domain.Scope) ([]StrandedAgent, error) {
+	named, err := currentAgentsNaming(ctx, tx, server+".")
+	if err != nil {
+		return nil, err
+	}
+	var out []StrandedAgent
+	for _, agent := range named {
+		if !to.Contains(agent.Scope) {
+			out = append(out, agent)
+		}
+	}
+	return out, nil
+}
+
+// currentAgentsNaming are the agents whose current version names a tool
+// starting with prefix, retired ones aside, read in the caller's transaction.
+func currentAgentsNaming(ctx context.Context, tx settings.DB, prefix string) ([]StrandedAgent, error) {
 	rows, err := tx.Query(ctx, `
 		with current as (
 			select distinct on (s.agent_id) s.agent_id, s.company_id, s.area_id, s.tools
@@ -96,9 +112,9 @@ func strandedAgents(ctx context.Context, tx settings.DB, server string, to domai
 		from current c left join agent_state st on st.agent_id = c.agent_id
 		where st.retired_at is null
 		  and exists (select 1 from unnest(c.tools) t where starts_with(t, $1))
-		order by c.agent_id`, server+".")
+		order by c.agent_id`, prefix)
 	if err != nil {
-		return nil, fmt.Errorf("admin: read the agents naming %s's tools: %w", server, err)
+		return nil, fmt.Errorf("admin: read the agents naming %s: %w", prefix, err)
 	}
 	defer rows.Close()
 	var out []StrandedAgent
@@ -108,9 +124,7 @@ func strandedAgents(ctx context.Context, tx settings.DB, server string, to domai
 			return nil, err
 		}
 		at := domain.Scope{Company: domain.CompanyID(company), Area: domain.AreaID(area)}
-		if !to.Contains(at) {
-			out = append(out, StrandedAgent{Agent: domain.AgentID(agent), Scope: at})
-		}
+		out = append(out, StrandedAgent{Agent: domain.AgentID(agent), Scope: at})
 	}
 	return out, rows.Err()
 }

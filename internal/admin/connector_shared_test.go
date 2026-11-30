@@ -20,8 +20,9 @@ func TestPutConnectorInstance_keepsTheAreasItIsSharedWith(t *testing.T) {
 	instances, _, pool := newConnectorInstances(t)
 	ctx := context.Background()
 	cx := domain.Scope{Company: "acme", Area: "cx"}
-	token := "vault-token"
-	instance := vaultInstance("prod", true)
+	token := "cf-token"
+	instance := cloudflareInstance()
+	instance.Name = "prod"
 	if err := instances.PutConnectorInstance(ctx, "usr_ana", platform, settings.ScopeArea, cx, instance, &token, false); err != nil {
 		t.Fatalf("PutConnectorInstance: %v", err)
 	}
@@ -31,7 +32,7 @@ func TestPutConnectorInstance_keepsTheAreasItIsSharedWith(t *testing.T) {
 		t.Fatalf("share the instance: %v", err)
 	}
 
-	instance.Vault.Address = "https://vault-b.example"
+	instance.Cloudflare.ProtectedRanges = []string{"198.51.100.0/24"}
 	if err := instances.PutConnectorInstance(ctx, "usr_ana", platform, settings.ScopeArea, cx, instance, nil, false); err != nil {
 		t.Fatalf("PutConnectorInstance edit: %v", err)
 	}
