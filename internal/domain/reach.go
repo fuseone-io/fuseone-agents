@@ -26,3 +26,6 @@ func (r ToolReach) Reaches(scope Scope) bool {
 	}
 	return false
 }
+
+// Reach is where the entry's tool may be used: its scope and its shared areas.
+func (e ToolEntry) Reach() ToolReach { return ToolReach{Origin: e.Scope, Shared: e.Shared} }

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
@@ -37,7 +38,10 @@ func listToolsReach(ctx context.Context, params openapi.ListToolsParams) (reach,
 func toolsInReach(entries []domain.ToolEntry, keep reach) []domain.ToolEntry {
 	out := make([]domain.ToolEntry, 0, len(entries))
 	for _, e := range entries {
-		if keep(e.Scope) {
+		if keep(e.Scope) || slices.ContainsFunc(e.Shared, func(area domain.Scope) bool {
+			// A shared area reaches its own area alone (NT-020).
+			return area.Area != "" && keep(area)
+		}) {
 			out = append(out, e)
 		}
 	}

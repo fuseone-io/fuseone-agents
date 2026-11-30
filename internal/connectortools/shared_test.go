@@ -79,3 +79,21 @@ func TestInstanceReach_aVault_isNeverShared(t *testing.T) {
 		t.Errorf("a vault shared with %v, want nothing", reach.Shared)
 	}
 }
+
+// The catalogue entries of a shared instance carry the areas it is shared
+// with, for publication and the tool listing to read (NT-020).
+func TestToolEntries_ofASharedInstance_carryItsSharedAreas(t *testing.T) {
+	t.Parallel()
+	got := toolEntriesFor([]Instance{{
+		Name: "logs", Connector: "elasticsearch", Enabled: true,
+		Scope: domain.Scope{Company: "acme", Area: "cx"}, SharedWith: []domain.AreaID{"fin"},
+	}})
+	if len(got) == 0 {
+		t.Fatal("no entries")
+	}
+	for _, e := range got {
+		if len(e.Shared) != 1 || e.Shared[0] != (domain.Scope{Company: "acme", Area: "fin"}) {
+			t.Errorf("%s shared with %v, want acme/fin", e.ID, e.Shared)
+		}
+	}
+}
