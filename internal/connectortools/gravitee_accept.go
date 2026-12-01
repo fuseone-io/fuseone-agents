@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"time"
 
 	"github.com/fuseone/agents/internal/engine"
@@ -31,7 +30,9 @@ type GraviteeAcceptRuntime struct {
 	tickets  ticket.Store
 	attempts GraviteeAttemptJournal
 	audit    GraviteeReconciliations
-	now      func() time.Time
+	// fence admits the first attempt against the instance's stored row (NT-020).
+	fence ticket.AttemptFence
+	now   func() time.Time
 }
 
 func NewGraviteeAcceptRuntime(
@@ -41,7 +42,8 @@ func NewGraviteeAcceptRuntime(
 ) *GraviteeAcceptRuntime {
 	return &GraviteeAcceptRuntime{
 		access: access, remote: remote, content: content,
-		tickets: tickets, attempts: attempts, audit: audit, now: time.Now,
+		tickets: tickets, attempts: attempts, audit: audit,
+		fence: GraviteeAttemptFence{}, now: time.Now,
 	}
 }
 
@@ -65,7 +67,7 @@ func (g *GraviteeAcceptRuntime) Accept(
 	}
 	attempt, created, err := g.claimTicket(ctx, instance, call, snapshot)
 	if err != nil {
-		return failed(CodeConnectorSnapshotChanged), nil
+		return claimRefused(err)
 	}
 	if !created {
 		stored, err := g.attempts.Get(ctx, call.IdemKey)
@@ -126,40 +128,6 @@ func expirationInputMatches(raw string, approved *string) bool {
 		return false
 	}
 	return parsed.UTC().Format(time.RFC3339Nano) == *approved
-}
-
-func (g *GraviteeAcceptRuntime) claimTicket(
-	ctx context.Context, instance string, call engine.Call, snapshot GraviteeSnapshot,
-) (GraviteeAttempt, bool, error) {
-	approvedRef := ticket.ContentRef{
-		Ref: call.ApprovalEvidence.Ref, Digest: call.ApprovalEvidence.Digest,
-	}
-	if _, _, err := g.tickets.AwaitApproval(ctx, ticket.ApprovalInput{
-		Ref: call.Ticket.Ref, RunID: call.RunID, AtSeq: call.ApprovalAtSeq,
-		Snapshot: approvedRef, At: call.At,
-	}); err != nil {
-		return GraviteeAttempt{}, false, err
-	}
-	started := call.At.UTC()
-	owner := "invoke:" + string(call.RunID) + ":" + strconv.FormatInt(call.Seq, 10)
-	_, external, created, err := g.tickets.ClaimExecutionWithAttempt(ctx, ticket.ClaimAttemptInput{
-		Claim: ticket.ClaimInput{
-			Ref: call.Ticket.Ref, RunID: call.RunID,
-			ApprovalAtSeq: call.ApprovalAtSeq, At: started,
-		},
-		Attempt: ticket.ExternalAttemptInput{
-			IdemKey: call.IdemKey, Kind: graviteeAttemptKind, CallSeq: call.Seq,
-			Instance: instance, Scope: call.Scope, ContractDigest: call.ContractDigest,
-			TargetID: snapshot.SubscriptionID, DecidedBy: call.DecidedBy,
-			NextCheckAt: started, DeadlineAt: started.Add(graviteeDeadline),
-			ClaimedBy: owner, ClaimedUntil: started.Add(graviteeClaimLease),
-		},
-	})
-	if err != nil {
-		return GraviteeAttempt{}, false, err
-	}
-	attempt, err := graviteeAttemptFromExternal(external)
-	return attempt, created, err
 }
 
 func (g *GraviteeAcceptRuntime) executePrepared(

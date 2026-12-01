@@ -275,6 +275,7 @@ func newAcceptanceFixture(t *testing.T) *acceptanceFixture {
 	}
 	fixture.runtime = NewGraviteeAcceptRuntime(access, remote, content, store, journal, audit)
 	fixture.runtime.now = func() time.Time { return fixture.now }
+	fixture.runtime.fence = admittingFence{}
 	return fixture
 }
 
