@@ -1525,6 +1525,7 @@
     "scopeHeld": "Where the connector applies",
     "inheritedFromPlatform": "From the platform",
     "inheritedFromCompany": "From the company",
+    "sharedFromArea": "Shared with your area",
     "scope": {
       "area": "Area",
       "company": "Company",
@@ -1794,7 +1795,20 @@
     "esMaxWindow": "Window ceiling (days)",
     "esMaxWindowHint": "At most 30; empty means 7. An uncapped window is an uncapped bill.",
     "esWindowInvalid": "Between 0 and 30.",
-    "esPassword": "Password"
+    "esPassword": "Password",
+    "shared": {
+      "action": "Areas with access",
+      "title": "Areas with access to {{name}}",
+      "description": "These areas of the company also use this instance's tools. They do not configure it, and its credential is still resolved from its own area. A change takes effect in the workers within 30 seconds.",
+      "noAreas": "The company has no other registered area.",
+      "saved": "Areas with access updated.",
+      "strandedHeading_one": "{{count}} agent published in a removed area uses this instance:",
+      "strandedHeading_other": "{{count}} agents published in removed areas use this instance:",
+      "strandedHint": "After the change, runs of these agents that call this instance's tools are blocked by the Gate.",
+      "strand": "Remove anyway, knowing these agents lose this instance's tools",
+      "stale": "The instance changed since this window opened. Close it and open it again.",
+      "loadFailed": "The areas of this instance could not be loaded."
+    }
   },
   "interview": {
     "assistantFailed": "The assistant could not answer",

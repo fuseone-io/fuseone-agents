@@ -1525,6 +1525,7 @@
     "scopeHeld": "Onde o connector vale",
     "inheritedFromPlatform": "Da plataforma",
     "inheritedFromCompany": "Da empresa",
+    "sharedFromArea": "Compartilhado com sua área",
     "scope": {
       "area": "Área",
       "company": "Empresa",
@@ -1794,7 +1795,20 @@
     "esMaxWindow": "Teto da janela (dias)",
     "esMaxWindowHint": "Máximo 30; vazio usa 7. Janela sem teto é fatura sem teto.",
     "esWindowInvalid": "Entre 0 e 30.",
-    "esPassword": "Senha"
+    "esPassword": "Senha",
+    "shared": {
+      "action": "Áreas com acesso",
+      "title": "Áreas com acesso a {{name}}",
+      "description": "Estas áreas da empresa também usam as ferramentas desta instância. Elas não a configuram, e a credencial continua sendo resolvida a partir da área de origem. Uma mudança vale nos workers em até 30 segundos.",
+      "noAreas": "A empresa não tem outra área registrada.",
+      "saved": "Áreas com acesso atualizadas.",
+      "strandedHeading_one": "{{count}} agente publicado numa área removida usa esta instância:",
+      "strandedHeading_other": "{{count}} agentes publicados em áreas removidas usam esta instância:",
+      "strandedHint": "Depois da mudança, as execuções desses agentes que chamarem ferramentas desta instância serão bloqueadas pelo Gate.",
+      "strand": "Remover mesmo assim, sabendo que esses agentes perdem as ferramentas desta instância",
+      "stale": "A instância mudou desde que esta janela foi aberta. Feche e abra de novo.",
+      "loadFailed": "Não foi possível carregar as áreas desta instância."
+    }
   },
   "interview": {
     "assistantFailed": "O assistente não conseguiu responder",

@@ -3017,6 +3017,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/integrations/connectors/shareable-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The areas a connector instance stored at an area may be shared with
+         * @description Every other registered area of the instance's company (NT-020), by id
+         *     and label: what the "areas with access" choice offers. Only for a
+         *     caller who configures connector instances at that area, so an area's
+         *     administrator can choose a sibling it holds no grant in. Nothing else
+         *     about those areas is returned.
+         */
+        get: operations["listShareableAreas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/integrations/connectors/instances": {
         parameters: {
             query?: never;
@@ -4028,6 +4052,18 @@ export interface components {
         };
         /** @description RFC 9457 problem detail, with the agents a move would strand. */
         MCPServerMoveConflict: {
+            type?: string;
+            title: string;
+            status: number;
+            detail?: string;
+            agents?: components["schemas"]["StrandedAgent"][];
+        };
+        ShareableArea: {
+            area: string;
+            label?: string;
+        };
+        /** @description RFC 9457 problem detail, with what a write would leave behind. */
+        ConnectorInstanceConflict: {
             type?: string;
             title: string;
             status: number;
@@ -5323,6 +5359,8 @@ export interface components {
             cloudflare?: components["schemas"]["ConnectorCloudflareConfig"];
             elasticsearch?: components["schemas"]["ConnectorElasticsearchConfig"];
             evidence?: components["schemas"]["ConnectorEvidenceConfig"];
+            /** @description The areas of the instance's company that also use its tools (NT-020). Only on an instance stored at an area that is not a Vault. */
+            sharedWith?: string[];
         };
         ConnectorGraviteeReference: {
             /**
@@ -5542,6 +5580,10 @@ export interface components {
             token?: string;
             /** @description Remove the stored token. An enabled connector that authenticates directly is refused unless the same request also supplies a replacement. Bound connectors never keep a token of their own. */
             clearToken?: boolean;
+            /** @description The areas of the instance's company that also use its tools (NT-020). Omit it to keep the stored list; an empty list removes every area. Each must be a registered area of the instance's company, written as stored, other than the instance's own, listed once. A non-empty list is refused on a Vault, which is never shared, and on an instance stored at the company or the installation. A worker applies a change within 30 seconds. */
+            sharedWith?: string[];
+            /** @description Remove areas from sharedWith even where published agents name the instance's tools. Their runs are then blocked by the Gate. */
+            strand?: boolean;
         };
         /**
          * @description What the API can say about authentication for tools/call for the
@@ -12268,6 +12310,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listShareableAreas: {
+        parameters: {
+            query: {
+                company: string;
+                area: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The areas, ordered by id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ShareableArea"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     listConnectorInstances: {
         parameters: {
             query?: never;
@@ -12358,7 +12428,20 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["NameTaken"];
+            /**
+             * @description Nothing was written. Another scope already holds this name
+             *     (`fuseone:integration-name-taken`), or removing areas from
+             *     sharedWith would strand the published agents listed in `agents`
+             *     (`fuseone:move-strands-agents`), unless `strand` is true.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ConnectorInstanceConflict"];
+                };
+            };
             412: components["responses"]["PreconditionFailed"];
         };
     };

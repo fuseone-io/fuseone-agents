@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -22,6 +21,11 @@ type ConnectorWrite struct {
 	Token      *string
 	ClearToken bool
 	Expect     domain.IfMatch
+	// SharedWith replaces the areas the instance is shared with; nil keeps
+	// the stored list, and an empty one removes every area (NT-020).
+	SharedWith *[]domain.AreaID
+	// Strand removes an area even where published agents name its tools.
+	Strand bool
 }
 
 // connectorRevised names an instance by its declaration and its token. Workers read these
@@ -93,6 +97,13 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 	if err := connectortools.ValidateInstanceConfig(instance); err != nil {
 		return "", err
 	}
+	if w.SharedWith != nil {
+		requested := instance
+		requested.SharedWith = *w.SharedWith
+		if err := connectortools.ValidateSharedWith(requested); err != nil {
+			return "", err
+		}
+	}
 	// A binding names another instance, so it can only be judged against the
 	// set. Reads settings, not Vault: saving a configuration must not reach the
 	// system it configures, or an operator cannot write down an intention
@@ -114,9 +125,16 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 		Value: value, Secret: secret,
 		Enabled: instance.Enabled, UpdatedBy: string(by),
 	}
+	var change sharedChange
 	return writeRevised(ctx, c.pool, c.settings, folded{
 		by: by, scope: runtimeScope, action: "connector_instance.configured", target: instance.Name,
 		set: base, revised: c.connectorRevised(w.Expect),
+		guard: func(ctx context.Context, tx settings.DB) error {
+			if w.SharedWith == nil {
+				return nil
+			}
+			return registeredAreas(ctx, tx, runtimeScope.Company, *w.SharedWith)
+		},
 		fold: func(stored settings.Setting) (settings.Setting, any, error) {
 			// A bound connector never has a secret of its own. Clearing here also
 			// removes one left by an older writer when the instance is next edited.
@@ -127,14 +145,25 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			}
 			set := base
 			set.ClearSecret = clear
-			// The areas it is shared with are kept as stored: this release
-			// reads them and never writes them (NT-020).
-			if kept, err := keptAreas(stored, instance); err != nil {
+			after, shared, err := sharedAfter(stored, instance, w.SharedWith)
+			if err != nil {
 				return settings.Setting{}, nil, err
-			} else if kept != nil {
-				set.Value = kept
 			}
-			return set, connectorInstanceDetail(instance, token != nil, clear), nil
+			// The list kept is judged as the list sent: a connector changed into
+			// a Vault must not carry one out of sight (NT-020).
+			if err := connectortools.ValidateSharedWith(after); err != nil {
+				return settings.Setting{}, nil, err
+			}
+			change = shared
+			if set.Value, err = connectortools.SettingValue(after); err != nil {
+				return settings.Setting{}, nil, err
+			}
+			detail := connectorInstanceDetail(instance, token != nil, clear)
+			change.record(detail)
+			return set, detail, nil
+		},
+		then: func(ctx context.Context, tx settings.DB) error {
+			return refuseRemoval(ctx, tx, runtimeScope.Company, change, w.Strand)
 		},
 	})
 }
@@ -170,18 +199,4 @@ func (c *ConnectorInstances) RemoveConnectorInstance(ctx context.Context, r Conn
 		kind: settings.KindConnectorInstance, name: name, action: "connector_instance.removed",
 		revised: c.connectorRevised(r.Expect),
 	})
-}
-
-// keptAreas is the value to store with the areas the stored row is shared
-// with, or nil when it has none or there is no stored row.
-func keptAreas(stored settings.Setting, instance connectortools.Instance) (json.RawMessage, error) {
-	if stored.Kind == "" {
-		return nil, nil
-	}
-	held, err := connectortools.SettingInstance(stored)
-	if err != nil || len(held.SharedWith) == 0 {
-		return nil, err
-	}
-	instance.SharedWith = held.SharedWith
-	return connectortools.SettingValue(instance)
 }
