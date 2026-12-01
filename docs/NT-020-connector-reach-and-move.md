@@ -257,6 +257,19 @@ instance and its Vault by that scope (`access.Resolve`,
 is not rewritten by a move. The move only checks that the instance, at its new place,
 still reaches every unsettled attempt's scope, and refuses otherwise.
 
+**Console.** Kleber chose on 2026-12-01 to ship a console door with the move. An instance
+card offers "Move to…" to the platform's administration alone, the same people the endpoint
+admits.
+
+- The dialog reads the instance when it opens and moves it against that revision. Its form
+  mounts only once that read has landed, and stays through later reads: a refusal reads the
+  instance again, and what it said must outlive that read.
+- The target is the installation, a company or one of its areas, chosen from what is
+  registered.
+- A 409 that strands agents lists them, and the move goes ahead only once somebody ticks
+  "move anyway". The tick is forgotten when the target changes.
+- Unsettled attempts are said, with their count, and offer no way past them.
+
 ### The attempt fence
 
 Counting unsettled attempts at a write is a snapshot. It proves nothing about an attempt
