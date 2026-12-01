@@ -30,6 +30,21 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Changed
+
+- **Removing an area from a shared connector instance waits for the Gravitee attempts made from
+  it** (NT-020, release 3). Creating a Gravitee attempt now locks the instance's row in the
+  transaction that creates it, and admits the attempt only while the stored instance is a
+  Gravitee instance, enabled, whose reach reaches the call: a worker can hold an old copy for 30
+  seconds, and this reads the row instead. A reach that left fails the call with
+  `connector_out_of_scope`; a missing, disabled or replaced instance with
+  `connector_snapshot_changed`; a retry of an attempt already stored still finds it. The PUT
+  that removes an area now answers 409 `fuseone:unsettled-attempts`, counting them, strand or
+  not, and counts them while holding that same row, so an attempt being created and a removal
+  never miss each other. The refusal is a guarantee once every replica runs this release. One
+  migration (0130) builds a partial index for that count concurrently. Rollback floors are
+  unchanged.
+
 ## [0.150.0] — 2026-11-30
 
 A connector instance can be shared with other areas of its company, from the API and the
