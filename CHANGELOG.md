@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.152.0] — 2026-12-01
+
+A connector instance can be moved to another scope by the platform's administration, from the
+API and the console (#502). No migration. Requires 0.151.0 on every replica; after a move, never
+roll back below 0.151.0.
+
 ### Added
 
 - **A connector instance can be moved to another scope** (NT-020, release 4). `POST
@@ -44,7 +50,7 @@ field" is a commit message.
   or not), counted while holding the row the attempt fence locks; and published agents it
   reaches now and would not after, unless `strand` is true (409 `fuseone:move-strands-agents`).
   In the console, the platform's administration gets "Move to…" on an instance card. Requires
-  0.151.0 on every replica; after a move, never roll back below 0.151.0. No migration.
+  0.151.0 on every replica; after a move, never roll back below 0.151.0. No migration (#502).
 
 ## [0.151.0] — 2026-11-30
 
