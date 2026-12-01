@@ -178,7 +178,7 @@ added to the SQL instance would silently need the Vault widened too.
 - Each area is judged three times: its form before the transaction
   (`connectortools.ValidateSharedWith`), its registration inside it, and, for the areas
   removed, the agents above, read in the same transaction.
-- **Unsettled Gravitee attempts are not checked by this release.**
+- **Unsettled Gravitee attempts are not checked by release 2.**
   - A Gravitee attempt is settled by resolving the instance from the run's scope it
     recorded (see the move's attempts row). After its area is removed, it no longer
     resolves.
@@ -187,8 +187,10 @@ added to the SQL instance would silently need the Vault widened too.
   - Counting the attempts at the write would not close this. A worker keeps the old reach
     for up to 30 seconds, and the accept path creates an attempt before it resolves the
     current authority, so an attempt can be created right after the count.
-  - A real refusal needs one fence shared by creating an attempt and removing an area. It
-    is the same fence the move needs, and it is built with the move.
+  - A real refusal needs one fence shared by creating an attempt and removing an area, the
+    same fence the move needs (see [The attempt fence](#the-attempt-fence)). Release 3
+    ships it, and from then on the PUT refuses the removal, 409
+    `fuseone:unsettled-attempts`, strand or not.
 
 **When a change takes effect.**
 - Publication and the tool listing read the store, so they see it at once.
@@ -255,6 +257,71 @@ instance and its Vault by that scope (`access.Resolve`,
 is not rewritten by a move. The move only checks that the instance, at its new place,
 still reaches every unsettled attempt's scope, and refuses otherwise.
 
+### The attempt fence
+
+Counting unsettled attempts at a write is a snapshot. It proves nothing about an attempt
+created a moment later by a worker that still holds the old reach (up to 30 seconds), and
+the accept path creates the attempt before it resolves the current authority
+(`claimTicket`, `internal/connectortools/gravitee_accept.go:131`). The write and the
+attempt therefore meet on one row: the instance's own row in `settings`.
+
+**Where an attempt is created.** `ClaimExecutionWithAttempt`
+(`internal/ticket/postgres_execution.go:96`) inserts the attempt in the ticket's
+transaction.
+
+- The guard runs only on the path that creates the first attempt: after the idempotent
+  branch that returns an attempt already stored, and before the claim and the insert. A
+  retry of an attempt already durable still finds it after a move or a removal, because
+  the attempt exists and is settled through its own scope.
+- The guard is required on that path. The input carries it, the store refuses an input
+  without one, and there is no value that turns the fence off.
+- The ticket package does not know connectors. The guard is a function that runs inside the
+  transaction, and `connectortools` supplies it. It:
+  1. locks the instance's row `for share`, by kind and name (an instance's name is unique
+     across scopes);
+  2. decodes it, and checks that it is a Gravitee instance, enabled, whose stored reach
+     reaches the call's scope. `Instance.Reach()` alone looks at neither the connector nor
+     `Enabled`, and a worker holding an old copy could otherwise create an attempt after
+     the instance was disabled or replaced.
+- What a refusal answers. Every refusal rolls back the claim: the ticket stays awaiting
+  approval and nothing is inserted.
+
+| What the locked row says | The call answers |
+|---|---|
+| The reach does not reach the call's scope | `connector_out_of_scope` |
+| No row, another connector, or disabled | `connector_snapshot_changed`, as every other change of authority at claim time today |
+| A database or decode error | The error, propagated |
+
+**Where an area leaves.** The PUT upserts the row and the move deletes it, so both hold the
+row's exclusive lock until they commit. Then, in the same transaction, they count the
+attempts the instance would no longer reach.
+
+- Every attempt that is not settled counts, `manual` included. Reconciling a manual attempt
+  also resolves the instance by the attempt's scope (`reconcileManual`,
+  `internal/connectortools/gravitee_reconcile.go`).
+- The count is indexed. `governed_external_attempts` has only the due index (`0076`), and
+  settled and manual attempts accumulate. A count by instance and scope would otherwise scan
+  the table while holding the connector's exclusive lock. A new migration builds a partial
+  index concurrently: `(instance_name, company_id, area_id) where not settled and
+  attempt_kind = 'gravitee.accept_subscription'`. The migration is additive and moves no
+  floor.
+
+**Why that closes it**, under read committed:
+
+- An attempt locked the row first: the write waits for it to commit, and its count then
+  sees the attempt.
+- The write locked the row first: the attempt's `for share` waits for the write to commit.
+  It then reads the row as written and refuses an area that left. After a move it finds no
+  row, because the new row is not in its snapshot, and refuses too.
+- Lock order is the same in both: the attempt takes the ticket's row, then the instance's;
+  the write takes only the instance's and reads attempts without locking them. There is no
+  cycle.
+
+**When it is a guarantee.** The fence and the PUT's refusal ship together in release 3.
+While release 3 is rolling out, a worker still on release 2 creates attempts without the
+guard, so the refusal is only a check. It becomes race-free once every replica runs
+release 3. The move (release 4) ships after that.
+
 **One transaction**, as the MCP move (NT-019 §Move):
 
 1. take the name lock;
@@ -282,11 +349,22 @@ Readers before writers, as in NT-019.
 2. **Writers.** The PUT, the stranding refusal and the console write `sharedWith`.
    - Shipped after release 1 is on every replica.
    - From then on, never roll back below release 1.
-3. **Move.** Ships after release 1, because it must know `sharedWith` to judge a target and
-   to carry the list. It may ship with release 2 or after it.
+3. **The attempt fence, and the attempts refusal on the PUT.**
+   - Creating a Gravitee attempt locks the instance's row and checks it (see
+     [The attempt fence](#the-attempt-fence)).
+   - The PUT refuses removing an area with unsettled attempts there, 409
+     `fuseone:unsettled-attempts`, strand or not.
+   - One additive migration: the partial index the count reads, built concurrently.
+   - The refusal is a guarantee only once every replica runs release 3.
+   - No floor moves with it.
+4. **Move.**
+   - Ships after release 3 is on every replica, because it relies on the fence.
+   - After a move, never roll back below release 3. Release 3 is a real floor: it keeps
+     both the fence and the PUT's refusal, so going back to it never reopens the race.
 
-No migration: the field lives in the instance's value, the ledger field is new JSON in an
-existing payload, and a move only rewrites rows.
+Releases 1, 2 and 4 need no migration: the field lives in the instance's value, the ledger
+field is new JSON in an existing payload, and a move only rewrites rows. Release 3 adds one
+index, concurrently.
 
 ## Out of scope
 
