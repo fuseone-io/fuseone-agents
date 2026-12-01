@@ -397,6 +397,19 @@ instance and its Vault by that scope (<code dir="auto">access.Resolve</code>,
 <code dir="auto">internal/connectortools/gravitee_reconcile.go:118</code>). That scope belongs to the run and
 is not rewritten by a move. The move only checks that the instance, at its new place,
 still reaches every unsettled attempt’s scope, and refuses otherwise.</p>
+<p><strong>Console.</strong> Kleber chose on 2026-12-01 to ship a console door with the move. An instance
+card offers “Move to…” to the platform’s administration alone, the same people the endpoint
+admits.</p>
+<ul>
+<li>The dialog reads the instance when it opens and moves it against that revision. Its form
+mounts only once that read has landed, and stays through later reads: a refusal reads the
+instance again, and what it said must outlive that read.</li>
+<li>The target is the installation, a company or one of its areas, chosen from what is
+registered.</li>
+<li>A 409 that strands agents lists them, and the move goes ahead only once somebody ticks
+“move anyway”. The tick is forgotten when the target changes.</li>
+<li>Unsettled attempts are said, with their count, and offer no way past them.</li>
+</ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="the-attempt-fence">The attempt fence</h3><a class="sl-anchor-link" href="#the-attempt-fence"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The attempt fence”</span></a></div>
 <p>Counting unsettled attempts at a write is a snapshot. It proves nothing about an attempt
 created a moment later by a worker that still holds the old reach (up to 30 seconds), and
