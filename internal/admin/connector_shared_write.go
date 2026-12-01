@@ -20,6 +20,16 @@ registration inside it, and, for the ones removed, by the published agents they
 would leave without the instance's tools.
 */
 
+// UnsettledAttempts refuses removing an area where unsettled Gravitee attempts
+// were made: settling one resolves the instance from that area, which would no
+// longer reach it. Counted while the write holds the instance's row, which an
+// attempt being created locks too (NT-020, the attempt fence).
+type UnsettledAttempts struct{ Count int }
+
+func (e *UnsettledAttempts) Error() string {
+	return fmt.Sprintf("admin: %d unsettled attempt(s) were made from an area this write removes", e.Count)
+}
+
 // sharedChange is what a write does to the areas an instance is shared with,
 // and the tool prefixes an agent of a removed area may name: the stored
 // connector's and the written one's, since the PUT may change the connector.
@@ -101,15 +111,23 @@ func registeredAreas(ctx context.Context, tx settings.DB, company domain.Company
 	return nil
 }
 
-// refuseRemoval answers the published agents of the removed areas that name
-// the instance's tools, under the stored connector or the written one, unless
-// the write strands them.
+// refuseRemoval answers what removing areas leaves behind: unsettled attempts
+// made from them, always, and the published agents there that name the
+// instance's tools, under the stored connector or the written one, unless the
+// write strands them. It runs after the write, so the instance's row is held.
 func refuseRemoval(
-	ctx context.Context, tx settings.DB, company domain.CompanyID, change sharedChange, strand bool,
+	ctx context.Context, tx settings.DB, at instanceAt, change sharedChange, strand bool,
 ) error {
-	if len(change.removed) == 0 || strand {
+	if len(change.removed) == 0 {
 		return nil
 	}
+	if err := unsettledFrom(ctx, tx, at, change.removed); err != nil {
+		return err
+	}
+	if strand {
+		return nil
+	}
+	company := at.company
 	var stranded []StrandedAgent
 	for _, prefix := range change.prefixes {
 		named, err := currentAgentsNaming(ctx, tx, prefix)
@@ -125,6 +143,35 @@ func refuseRemoval(
 	}
 	if len(stranded) > 0 {
 		return &MoveStrandsAgents{Agents: stranded}
+	}
+	return nil
+}
+
+// instanceAt names an instance by its name and its company.
+type instanceAt struct {
+	name    string
+	company domain.CompanyID
+}
+
+// UnsettledAttemptsSQL counts the unsettled Gravitee attempts an instance made
+// from some areas of its company. Read while the write holds the instance's
+// row, so it is served by a partial index, never a scan of every attempt.
+const UnsettledAttemptsSQL = `
+	select count(*) from governed_external_attempts
+	where attempt_kind = 'gravitee.accept_subscription' and not settled
+	  and instance_name = $1 and company_id = $2 and area_id = any($3::text[])`
+
+func unsettledFrom(ctx context.Context, tx settings.DB, at instanceAt, removed []domain.AreaID) error {
+	names := make([]string, len(removed))
+	for i, area := range removed {
+		names[i] = string(area)
+	}
+	var count int
+	if err := tx.QueryRow(ctx, UnsettledAttemptsSQL, at.name, string(at.company), names).Scan(&count); err != nil {
+		return fmt.Errorf("admin: read the unsettled attempts: %w", err)
+	}
+	if count > 0 {
+		return &UnsettledAttempts{Count: count}
 	}
 	return nil
 }
