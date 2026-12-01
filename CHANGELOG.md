@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.151.0] — 2026-11-30
+
+Creating a Gravitee attempt locks the connector instance's row, and removing an area waits for
+the attempts made from it (#499). One migration (0130), an index built concurrently. Rollback
+floors are unchanged; after a move (release 4), never roll back below 0.151.0.
+
 ### Changed
 
 - **Removing an area from a shared connector instance waits for the Gravitee attempts made from
@@ -43,7 +49,7 @@ field" is a commit message.
   not, and counts them while holding that same row, so an attempt being created and a removal
   never miss each other. The refusal is a guarantee once every replica runs this release. One
   migration (0130) builds a partial index for that count concurrently. Rollback floors are
-  unchanged.
+  unchanged (#499).
 
 ## [0.150.0] — 2026-11-30
 
