@@ -278,13 +278,37 @@ added to the SQL instance would silently need the Vault widened too.</p>
 <ul>
 <li><code dir="auto">PUT /admin/integrations/connectors/instances/{name}</code> accepts <code dir="auto">sharedWith</code>.</li>
 <li>Omitting it keeps what is stored, as with the token. An empty list removes every area.</li>
+<li>The list a write keeps is judged as the list it sends. Changing a shared instance into a
+Vault while omitting <code dir="auto">sharedWith</code> is refused: otherwise the Vault would hold the list out
+of sight, and it would come back if the connector changed again. Sending an empty list is
+accepted.</li>
 <li>Only a caller who may configure the instance’s own scope writes it. An area with access
 cannot add or remove itself.</li>
-<li>The trail records the areas added and removed, as ids.</li>
+<li>The trail records the areas added and removed, as ids (<code dir="auto">sharedAdded</code>, <code dir="auto">sharedRemoved</code>).</li>
 <li><strong>Removing an area is refused on the server, not only confirmed in the console.</strong> A PUT
 that removes an area where published agents name the instance’s tools answers 409
 <code dir="auto">fuseone:move-strands-agents</code>, listing them, unless the body says <code dir="auto">strand: true</code>. That
 is the same rule as a move, and it holds for the API and Terraform as for the console.</li>
+<li>The agents are found by the tools of the stored connector and of the written one. The
+PUT may change the connector under the same name, and an agent of a removed area names
+the stored connector’s tools.</li>
+<li>Each area is judged three times: its form before the transaction
+(<code dir="auto">connectortools.ValidateSharedWith</code>), its registration inside it, and, for the areas
+removed, the agents above, read in the same transaction.</li>
+<li><strong>Unsettled Gravitee attempts are not checked by this release.</strong>
+<ul>
+<li>A Gravitee attempt is settled by resolving the instance from the run’s scope it
+recorded (see the move’s attempts row). After its area is removed, it no longer
+resolves.</li>
+<li>It is rescheduled until its deadline and then marked for attention (<code dir="auto">manual</code>), like any
+attempt whose instance stops resolving.</li>
+<li>Counting the attempts at the write would not close this. A worker keeps the old reach
+for up to 30 seconds, and the accept path creates an attempt before it resolves the
+current authority, so an attempt can be created right after the count.</li>
+<li>A real refusal needs one fence shared by creating an attempt and removing an area. It
+is the same fence the move needs, and it is built with the move.</li>
+</ul>
+</li>
 </ul>
 <p><strong>When a change takes effect.</strong></p>
 <ul>
@@ -296,10 +320,27 @@ apply a change after that worker’s next refresh, within 30 seconds.</li>
 added.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="console">Console</h3><a class="sl-anchor-link" href="#console"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Console”</span></a></div>
-<p>The scope picker of a connector instance keeps the scope kind, company and area for
-creation, and adds an “Areas with access” multi-select, offered only when the scope is an
-area and the connector is not a Vault. Unlike the scope, the list stays editable after
-saving.</p>
+<p>An instance card offers “Areas with access” when the instance is stored at an area, is not
+a Vault, and the caller may configure it. It opens a dialog with one checkbox per area. The
+list is edited apart from the connector’s form, so it stays editable after saving, unlike the
+scope.</p>
+<ul>
+<li>The dialog reads the instance’s detail and writes it back unchanged with the new list,
+under the revision it read. Its form mounts only once that read has landed, and again
+for each revision, so a detail cached from an earlier opening never pairs with a newer
+ETag. A test sends a stored detail back through JSON and checks
+that the revision does not move, so the write changes nothing but the list.</li>
+<li>The areas come from <code dir="auto">GET /admin/integrations/connectors/shareable-areas?company=&#x26;area=</code>:
+every other registered area of the company, by id and label. It answers whoever
+configures connectors at that area. <code dir="auto">GET /admin/scopes</code> would not do, because it lists
+only the areas the caller holds a grant in, and an area’s administrator holds none in its
+siblings. Kleber chose this on 2026-11-30: an area’s administrator sees its siblings’
+ids and labels, and nothing else about them.</li>
+<li>A 409 that strands agents lists them, and the write goes ahead only once somebody ticks
+“remove anyway”, which sends <code dir="auto">strand: true</code>.</li>
+<li>An instance listed read-only because it is shared with the caller’s area is labelled
+“Shared with your area”, not “From the company”.</li>
+</ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="part-2--moving-an-instance">Part 2 — Moving an instance</h2><a class="sl-anchor-link" href="#part-2--moving-an-instance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Part 2 — Moving an instance”</span></a></div>
 <p><strong>The door.</strong> <code dir="auto">POST /admin/integrations/connectors/instances/{name}/move</code>:</p>
 <ul>
