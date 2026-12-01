@@ -1,6 +1,7 @@
 package ticket_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"strconv"
@@ -460,8 +461,14 @@ func claimWithAttempt(
 			DeadlineAt: started.Add(10 * time.Minute), ClaimedBy: "worker-1",
 			ClaimedUntil: started.Add(time.Minute),
 		},
+		Fence: admitAll{},
 	}
 }
+
+// admitAll is a fence with nothing to refuse.
+type admitAll struct{}
+
+func (admitAll) Admit(context.Context, ticket.Querier, ticket.ExternalAttemptInput) error { return nil }
 
 func TestStore_anOlderExecutionCannotCompleteANewerRevision(t *testing.T) {
 	forEachStore(t, func(t *testing.T, store ticket.Store) {

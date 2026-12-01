@@ -130,6 +130,10 @@ func (m *Memory) ClaimExecutionWithAttempt(
 		ApprovalAtSeq: in.Claim.ApprovalAtSeq, Snapshot: approval.Snapshot,
 	}
 	attempt := attemptFor(execution, in)
+	// Where the store in Postgres asks it: before the claim and the insert.
+	if err := in.Fence.Admit(ctx, nil, in.Attempt); err != nil {
+		return Ticket{}, ExternalAttempt{}, false, err
+	}
 	for _, stored := range m.attempts {
 		if stored.Execution.Ref == execution.Ref {
 			return Ticket{}, ExternalAttempt{}, false, ErrAttemptConflict

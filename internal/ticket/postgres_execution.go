@@ -131,6 +131,9 @@ func (p *Postgres) ClaimExecutionWithAttempt(
 		ApprovalAtSeq: in.Claim.ApprovalAtSeq, Snapshot: approval.Snapshot,
 	}
 	attempt := attemptFor(execution, in)
+	if err := in.Fence.Admit(ctx, tx, in.Attempt); err != nil {
+		return Ticket{}, ExternalAttempt{}, false, err
+	}
 	if err := claimRevision(ctx, tx, in.Claim); err != nil {
 		return Ticket{}, ExternalAttempt{}, false, err
 	}
