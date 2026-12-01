@@ -38,19 +38,27 @@ func sharedWithOutput(areas []domain.AreaID) *[]string {
 // what it would collide with or leave behind.
 func connectorWriteConflict(err error) (openapi.PutConnectorInstanceResponseObject, bool) {
 	var stranded *admin.MoveStrandsAgents
+	var unsettled *admin.UnsettledAttempts
 	switch {
 	case errors.Is(err, settings.ErrNameTaken):
-		return conflictFrom(nameTaken(), nil), true
+		return conflictFrom(nameTaken(), nil, nil), true
 	case errors.As(err, &stranded):
 		problem := refusal(http.StatusConflict, CodeMoveStrandsAgents, "Agents would be stranded",
 			"published agents in an area this write removes name the instance's tools")
-		return conflictFrom(problem, strandedOf(stranded)), true
+		return conflictFrom(problem, strandedOf(stranded), nil), true
+	case errors.As(err, &unsettled):
+		problem := refusal(http.StatusConflict, CodeUnsettledAttempts, "Unsettled attempts",
+			"attempts made from an area this write removes have not settled")
+		return conflictFrom(problem, nil, &unsettled.Count), true
 	}
 	return nil, false
 }
 
-func conflictFrom(p openapi.Problem, agents *[]openapi.StrandedAgent) openapi.PutConnectorInstanceResponseObject {
+func conflictFrom(
+	p openapi.Problem, agents *[]openapi.StrandedAgent, attempts *int,
+) openapi.PutConnectorInstanceResponseObject {
 	return openapi.PutConnectorInstance409ApplicationProblemPlusJSONResponse{
-		Type: p.Type, Title: p.Title, Status: p.Status, Detail: p.Detail, Agents: agents,
+		Type: p.Type, Title: p.Title, Status: p.Status, Detail: p.Detail,
+		Agents: agents, Attempts: attempts,
 	}
 }

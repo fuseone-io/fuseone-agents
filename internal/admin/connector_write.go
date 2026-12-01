@@ -163,7 +163,8 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			return set, detail, nil
 		},
 		then: func(ctx context.Context, tx settings.DB) error {
-			return refuseRemoval(ctx, tx, runtimeScope.Company, change, w.Strand)
+			at := instanceAt{name: instance.Name, company: runtimeScope.Company}
+			return refuseRemoval(ctx, tx, at, change, w.Strand)
 		},
 	})
 }

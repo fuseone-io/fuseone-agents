@@ -631,6 +631,19 @@ func TestGovernedTicket_aSignedRootBecomesOneSafeGraviteeOutcome(t *testing.T) {
 			AllowedPathPrefixes: []string{"integrations/gravitee"},
 		},
 	}
+	// Stored the way an administrator stores them: the attempt fence reads the
+	// instance's row, as the worker's layer is loaded from it (NT-020).
+	connectors := admin.NewConnectorInstances(c.pool, c.store)
+	vaultToken := "vault-token"
+	for _, one := range []admin.ConnectorWrite{
+		{Instance: vaultInstance, Token: &vaultToken},
+		{Instance: gravitee},
+	} {
+		one.By, one.ScopeKind, one.Scope = "usr_admin", settings.ScopeArea, held.Scope
+		if _, err := connectors.WriteConnectorInstance(ctx, one); err != nil {
+			t.Fatalf("store %s: %v", one.Instance.Name, err)
+		}
+	}
 	remote := &e2eGraviteeRemote{
 		inspected: connectortools.GraviteeObservation{
 			SubscriptionID: "sub-42", Status: "PENDING", Application: application,

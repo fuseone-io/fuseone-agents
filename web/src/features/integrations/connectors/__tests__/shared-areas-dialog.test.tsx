@@ -22,7 +22,7 @@ const stranding = {
   agents: [{ agentId: "agt_fin", company: "acme", area: "fin" }],
 };
 
-function world(refuseFirst = false) {
+function world(refuseFirst = false, refusal: object = stranding) {
   const instances = revisedCollection("/admin/integrations/connectors/instances", [edge]);
   let refusals = refuseFirst ? 1 : 0;
   const write = instances.write;
@@ -30,7 +30,7 @@ function world(refuseFirst = false) {
     const strand = (body as { strand?: boolean }).strand === true;
     if (refusals > 0 && !strand) {
       refusals--;
-      return json(stranding, 409);
+      return json(refusal, 409);
     }
     return write(method, name, ifMatch, body);
   };
@@ -110,6 +110,20 @@ describe("areas with access to a connector instance (NT-020)", () => {
     await waitFor(() => expect(net.puts()).toHaveLength(1));
     expect(net.puts()[0]?.ifMatch).toBe('"v1-edge-2"');
     expect(net.puts()[0]?.body).toMatchObject({ sharedWith: ["fin", "ops"] });
+  });
+
+  it("says how many unsettled attempts keep an area, and offers no way past them", async () => {
+    const user = userEvent.setup();
+    world(true, {
+      type: "fuseone:unsettled-attempts", title: "Unsettled attempts", status: 409, attempts: 2,
+    });
+    show(<ConnectorInstanceCard instance={edge} shareable />);
+    await user.click(screen.getByRole("button", { name: "Areas with access" }));
+    await user.click(await screen.findByRole("checkbox", { name: /fin/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText(/2 attempts made from removed areas have not settled/)).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: /Remove anyway/ })).toBeNull();
   });
 
   it.each([

@@ -66,8 +66,13 @@ export function shareRefusal(
   t: TFunction,
 ): { stranded: StrandedAgent[] } | { message: string } {
   if (problem instanceof ApiError) {
-    const body = problem.problem as { type?: string; agents?: StrandedAgent[] } | undefined;
+    const body = problem.problem as
+      | { type?: string; agents?: StrandedAgent[]; attempts?: number }
+      | undefined;
     if (body?.type === "fuseone:move-strands-agents") return { stranded: body.agents ?? [] };
+    if (body?.type === "fuseone:unsettled-attempts") {
+      return { message: t("connectors.shared.unsettled", { count: body.attempts ?? 0 }) };
+    }
     if (problem.status === 412) return { message: t("connectors.shared.stale") };
   }
   return { message: problemMessage(problem, t) };

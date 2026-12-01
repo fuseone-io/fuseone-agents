@@ -1807,7 +1807,9 @@
       "strandedHint": "Depois da mudança, as execuções desses agentes que chamarem ferramentas desta instância serão bloqueadas pelo Gate.",
       "strand": "Remover mesmo assim, sabendo que esses agentes perdem as ferramentas desta instância",
       "stale": "A instância mudou desde que esta janela foi aberta. Feche e abra de novo.",
-      "loadFailed": "Não foi possível carregar as áreas desta instância."
+      "loadFailed": "Não foi possível carregar as áreas desta instância.",
+      "unsettled_one": "{{count}} tentativa feita a partir de uma área removida ainda não foi concluída. Espere ela terminar antes de remover a área.",
+      "unsettled_other": "{{count}} tentativas feitas a partir de áreas removidas ainda não foram concluídas. Espere elas terminarem antes de remover as áreas."
     }
   },
   "interview": {

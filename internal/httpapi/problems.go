@@ -102,6 +102,7 @@ const (
 	// at. Their own codes, so the console can say which.
 	CodeServerNotAtInstallation Code = "fuseone:server-not-at-installation"
 	CodeMoveStrandsAgents       Code = "fuseone:move-strands-agents"
+	CodeUnsettledAttempts       Code = "fuseone:unsettled-attempts"
 	CodePreconditionRequired    Code = "fuseone:precondition-required"
 	// CodeNoMasterKey is a GitHub webhook's secret refused because the
 	// installation has no master key to seal it with (#202). Its own code so

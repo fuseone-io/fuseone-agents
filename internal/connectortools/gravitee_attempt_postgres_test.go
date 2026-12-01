@@ -147,6 +147,8 @@ func graviteeAttempt(t *testing.T, pool *pgxpool.Pool, now time.Time) GraviteeAt
 			DeadlineAt: now.Add(10 * time.Minute), ClaimedBy: "invoke:run-attempt:7",
 			ClaimedUntil: now.Add(time.Minute),
 		},
+		// The record's own mechanics; the fence over the row is tested apart.
+		Fence: admittingFence{},
 	})
 	if err != nil {
 		t.Fatalf("ClaimExecutionWithAttempt: %v", err)

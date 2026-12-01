@@ -290,3 +290,67 @@ func TestWriteConnectorInstance_becomingAVault_refusedWhileTheKeptListIsNotEmpty
 		t.Errorf("stored = %v, want none", got)
 	}
 }
+
+// An unsettled attempt made from an area is settled by resolving the instance
+// from that area. Removing the area would leave it unresolvable, so the write
+// is refused, strand or not, until it settles (NT-020, release 3).
+func TestWriteConnectorInstance_removingAnArea_refusedWhileItsAttemptsAreUnsettled(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	if err := writeShared(t, instances, areas("fin", "ops"), false); err != nil {
+		t.Fatalf("share: %v", err)
+	}
+	plantUnsettledAttempt(t, pool, "edge", "acme", "ops")
+	plantUnsettledAttempt(t, pool, "edge", "acme", "fin")
+	if _, err := pool.Exec(context.Background(),
+		`update governed_external_attempts set settled = true, status = 'confirmed', result_ref = 'r',
+		 result_digest = 'd', outcome_code = 'accepted', next_check_at = null
+		 where idem_key = 'shared-write-edge-fin'`); err != nil {
+		t.Fatalf("settle fin's attempt: %v", err)
+	}
+
+	if err := writeShared(t, instances, areas("ops"), true); err != nil {
+		t.Fatalf("removing an area whose attempts are settled: %v", err)
+	}
+	err := writeShared(t, instances, areas(), true)
+	var unsettled *admin.UnsettledAttempts
+	if !errors.As(err, &unsettled) || unsettled.Count != 1 {
+		t.Fatalf("err = %v, want one unsettled attempt", err)
+	}
+	if got := storedShared(t, instances); !slices.Equal(got, []domain.AreaID{"ops"}) {
+		t.Fatalf("stored = %v, want ops kept", got)
+	}
+}
+
+// plantUnsettledAttempt writes an attempt row alone: its ticket revision is
+// beside the point, so the foreign key is not checked for this one insert.
+func plantUnsettledAttempt(t *testing.T, pool *pgxpool.Pool, instance, company, area string) {
+	t.Helper()
+	ctx := context.Background()
+	idem := "shared-write-" + instance + "-" + area
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `set local session_replication_role = replica`); err != nil {
+		t.Fatalf("skip the foreign key: %v", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into governed_external_attempts (
+			idem_key, attempt_kind, ticket_key, revision, run_id, approval_at_seq, call_seq,
+			instance_name, company_id, area_id, contract_digest, snapshot_ref, snapshot_digest,
+			target_id, decided_by, next_check_at, deadline_at, created_at, updated_at
+		) values ($1, 'gravitee.accept_subscription', $1, 1, 'run_x', 1, 1, $2, $3, $4,
+			'c', 's', 'd', 'checkout-api', 'usr_ana', now(), now() + interval '1 day', now(), now())`,
+		idem, instance, company, area); err != nil {
+		t.Fatalf("plant attempt: %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(ctx, `delete from governed_external_attempts where idem_key = $1`, idem); err != nil {
+			t.Errorf("remove attempt: %v", err)
+		}
+	})
+}
