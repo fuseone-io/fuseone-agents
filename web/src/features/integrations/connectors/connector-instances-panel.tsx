@@ -27,6 +27,8 @@ type ConnectorInstancesView = {
   isLoading: boolean;
   error: unknown;
   canConfigure: boolean;
+  /** The platform's administration, which alone moves an instance. */
+  canMove?: boolean;
 };
 
 type ConnectorInstancesActions = {
@@ -91,6 +93,7 @@ export function ConnectorInstancesPanel({
               key={`${instance.scopeKind}:${instance.company ?? ""}:${instance.area ?? ""}:${instance.name}`}
               instance={instance}
               shareable={sharingOffered(instance)}
+              movable={view.canMove === true}
               onEdit={
                 instance.editable && connectorEditorFor(instance.connector)
                   ? () => actions.edit(instance)

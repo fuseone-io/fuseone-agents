@@ -217,6 +217,7 @@ export function IntegrationsPage({
               catalogError: connectorCatalog.error,
               instancesError: connectorInstances.error,
               canConfigure: access.createConnector,
+              canMove: access.platformConfigure,
               scope: { anyScope: access.anyScope, configure: access.configure },
             }}
             actions={{

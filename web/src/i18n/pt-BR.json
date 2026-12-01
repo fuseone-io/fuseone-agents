@@ -1810,6 +1810,22 @@
       "loadFailed": "Não foi possível carregar as áreas desta instância.",
       "unsettled_one": "{{count}} tentativa feita a partir de uma área removida ainda não foi concluída. Espere ela terminar antes de remover a área.",
       "unsettled_other": "{{count}} tentativas feitas a partir de áreas removidas ainda não foram concluídas. Espere elas terminarem antes de remover as áreas."
+    },
+    "move": {
+      "action": "Mover para…",
+      "title": "Mover {{name}}",
+      "description": "A instância passa a ficar na instalação, na empresa ou na área escolhida: mesmo nome, configuração, token e áreas com acesso. Os agentes que deixarem de alcançá-la perdem as ferramentas dela. Um worker aplica a mudança em até 30 segundos.",
+      "targetRequired": "Escolha para onde mover.",
+      "submit": "Mover",
+      "moved": "Instância movida para {{scope}}.",
+      "strandedHeading_one": "{{count}} agente publicado deixaria de alcançar esta instância:",
+      "strandedHeading_other": "{{count}} agentes publicados deixariam de alcançar esta instância:",
+      "strandedHint": "Depois da mudança, as execuções desses agentes que chamarem ferramentas desta instância serão bloqueadas pelo Gate.",
+      "strand": "Mover mesmo assim, sabendo que esses agentes perdem as ferramentas desta instância",
+      "unsettled_one": "{{count}} tentativa que a instância deixaria de alcançar ainda não foi concluída. Espere ela terminar antes de mover.",
+      "unsettled_other": "{{count}} tentativas que a instância deixaria de alcançar ainda não foram concluídas. Espere elas terminarem antes de mover.",
+      "stale": "A instância mudou desde que esta janela foi aberta. Feche e abra de novo.",
+      "loadFailed": "Não foi possível carregar esta instância."
     }
   },
   "interview": {
