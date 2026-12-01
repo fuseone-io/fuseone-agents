@@ -1807,7 +1807,9 @@
       "strandedHint": "After the change, runs of these agents that call this instance's tools are blocked by the Gate.",
       "strand": "Remove anyway, knowing these agents lose this instance's tools",
       "stale": "The instance changed since this window opened. Close it and open it again.",
-      "loadFailed": "The areas of this instance could not be loaded."
+      "loadFailed": "The areas of this instance could not be loaded.",
+      "unsettled_one": "{{count}} attempt made from a removed area has not settled. Wait for it to finish before removing the area.",
+      "unsettled_other": "{{count}} attempts made from removed areas have not settled. Wait for them to finish before removing the areas."
     }
   },
   "interview": {

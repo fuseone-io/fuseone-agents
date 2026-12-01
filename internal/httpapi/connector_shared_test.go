@@ -303,3 +303,20 @@ func sqlBoundTo(vault string) *openapi.ConnectorSQLInput {
 	body.CredentialSource.VaultInstance = vault
 	return body
 }
+
+func TestPutConnectorInstance_unsettledAttempts_answers409CountingThem(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{writeErr: &admin.UnsettledAttempts{Count: 2}}
+	resp, err := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy).
+		PutConnectorInstance(as(domain.RoleCurator), sharedPut(&[]string{}, ptr(true)))
+	if err != nil {
+		t.Fatalf("PutConnectorInstance: %v", err)
+	}
+	conflict, ok := resp.(openapi.PutConnectorInstance409ApplicationProblemPlusJSONResponse)
+	if !ok {
+		t.Fatalf("response = %T, want 409", resp)
+	}
+	if conflict.Type == nil || *conflict.Type != string(CodeUnsettledAttempts) || deref(conflict.Attempts) != 2 {
+		t.Errorf("conflict = %+v, want %s counting 2", conflict, CodeUnsettledAttempts)
+	}
+}

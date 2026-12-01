@@ -4069,6 +4069,8 @@ export interface components {
             status: number;
             detail?: string;
             agents?: components["schemas"]["StrandedAgent"][];
+            /** @description Unsettled attempts made from the areas the write removes. */
+            attempts?: number;
         };
         StrandedAgent: {
             agentId: string;
@@ -12430,9 +12432,12 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             /**
              * @description Nothing was written. Another scope already holds this name
-             *     (`fuseone:integration-name-taken`), or removing areas from
-             *     sharedWith would strand the published agents listed in `agents`
-             *     (`fuseone:move-strands-agents`), unless `strand` is true.
+             *     (`fuseone:integration-name-taken`); removing areas from sharedWith
+             *     would strand the published agents listed in `agents`
+             *     (`fuseone:move-strands-agents`), unless `strand` is true; or
+             *     unsettled Gravitee attempts were made from an area it removes
+             *     (`fuseone:unsettled-attempts`), counted in `attempts`, strand or
+             *     not.
              */
             409: {
                 headers: {
