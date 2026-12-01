@@ -23,6 +23,7 @@ type ConnectorInstances interface {
 	) (connectortools.ConfiguredInstance, domain.Revision, error)
 	WriteConnectorInstance(ctx context.Context, w admin.ConnectorWrite) (domain.Revision, error)
 	RemoveConnectorInstance(ctx context.Context, r admin.ConnectorRemoval) error
+	MoveConnectorInstance(ctx context.Context, m admin.ConnectorMove) (domain.Revision, error)
 }
 
 // ListConnectorCatalog exposes governed connector shapes. It does not configure
