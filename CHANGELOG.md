@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.150.0] — 2026-11-30
+
+A connector instance can be shared with other areas of its company, from the API and the
+console's "Areas with access" (#496). No migration. Requires 0.149.0 on every replica; never
+roll back below 0.149.0.
+
 ### Added
 
 - **A connector instance can be shared with other areas of its company** (NT-020, release 2).
@@ -45,7 +51,7 @@ field" is a commit message.
   company's other areas, by id and label, to whoever configures connectors at the area. In the
   console, a card's "Areas with access" dialog edits the list, and an instance shared with the
   caller's area says so. Requires 0.149.0 on every replica; from here on, never roll back below
-  0.149.0. No migration.
+  0.149.0. No migration (#496).
 
 ## [0.149.0] — 2026-11-30
 
