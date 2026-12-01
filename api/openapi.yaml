@@ -5019,6 +5019,68 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /admin/integrations/connectors/instances/{name}/move:
+    post:
+      tags: [admin]
+      operationId: moveConnectorInstance
+      summary: Move a connector instance to another scope
+      description: |
+        Stores an instance at the installation, a registered company or one
+        of its registered areas, in any direction (NT-020): the same name,
+        configuration, token and areas with access, at another scope. Only the
+        platform's administration moves one (`provider:write` at the
+        platform's scope).
+
+        Refused before anything is written: a missing If-Match (428); a
+        stale one (412); a target that is not the installation, a registered
+        company or area, or the scope the instance is at (400); areas with
+        access the target cannot keep, any when the target is not an area, of
+        another company, or the target area itself (400, naming them); a
+        binding that would break, the instance's own or, for a Vault, any
+        instance bound to it (400); unsettled Gravitee attempts the instance
+        would no longer reach (409 `fuseone:unsettled-attempts`, counted in
+        `attempts`, strand or not); published agents it reaches now and would
+        not after the move, unless `strand` is true (409
+        `fuseone:move-strands-agents`, listing them). After the move those
+        agents' runs are blocked by the Gate.
+
+        The token is sealed again under the target, and the move is recorded
+        at both scopes. A worker applies it within 30 seconds.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectorInstanceMove' }
+      responses:
+        '204':
+          description: The instance is stored at the target.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            Moving it would leave unsettled attempts out of its reach
+            (`fuseone:unsettled-attempts`), or strand the published agents
+            listed in `agents` (`fuseone:move-strands-agents`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ConnectorInstanceConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428':
+          description: No If-Match. A move is made against the revision read. Problem type `fuseone:precondition-required`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /admin/integrations/mcp-servers/{name}/move:
     post:
       tags: [admin]
@@ -6831,6 +6893,21 @@ components:
         contentType:
           type: string
           enum: [image/png, image/jpeg, image/webp]
+
+    ConnectorInstanceMove:
+      type: object
+      required: [scopeKind]
+      properties:
+        scopeKind: { $ref: '#/components/schemas/ConnectorScopeKind' }
+        company:
+          type: string
+          description: The registered company, as stored. Absent for the installation.
+        area:
+          type: string
+          description: One of the company's registered areas, when scopeKind is area.
+        strand:
+          type: boolean
+          description: Move even when published agents it reaches now would no longer reach it.
 
     MCPServerMove:
       type: object

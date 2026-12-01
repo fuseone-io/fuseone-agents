@@ -1810,6 +1810,22 @@
       "loadFailed": "The areas of this instance could not be loaded.",
       "unsettled_one": "{{count}} attempt made from a removed area has not settled. Wait for it to finish before removing the area.",
       "unsettled_other": "{{count}} attempts made from removed areas have not settled. Wait for them to finish before removing the areas."
+    },
+    "move": {
+      "action": "Move to…",
+      "title": "Move {{name}}",
+      "description": "The instance is stored at the installation, company or area chosen: same name, configuration, token and areas with access. Agents that no longer reach it lose its tools. A worker applies the change within 30 seconds.",
+      "targetRequired": "Choose where to move it.",
+      "submit": "Move",
+      "moved": "Instance moved to {{scope}}.",
+      "strandedHeading_one": "{{count}} published agent would no longer reach this instance:",
+      "strandedHeading_other": "{{count}} published agents would no longer reach this instance:",
+      "strandedHint": "After the change, runs of these agents that call this instance's tools are blocked by the Gate.",
+      "strand": "Move anyway, knowing these agents lose this instance's tools",
+      "unsettled_one": "{{count}} attempt the instance would no longer reach has not settled. Wait for it to finish before moving.",
+      "unsettled_other": "{{count}} attempts the instance would no longer reach have not settled. Wait for them to finish before moving.",
+      "stale": "The instance changed since this window opened. Close it and open it again.",
+      "loadFailed": "This instance could not be loaded."
     }
   },
   "interview": {

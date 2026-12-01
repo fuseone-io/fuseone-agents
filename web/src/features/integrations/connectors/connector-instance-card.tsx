@@ -12,6 +12,7 @@ import {
 import { scopeLabel } from "@/features/integrations/scope/scope-label";
 import { GraviteeInstanceFacts } from "@/features/integrations/connectors/gravitee-instance-facts";
 import { SharedAreasDialog } from "@/features/integrations/connectors/shared-areas-dialog";
+import { MoveConnectorDialog } from "@/features/integrations/connectors/move-connector-dialog";
 import { listedFrom } from "@/features/integrations/connectors/shared-areas-model";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,12 +20,15 @@ import { cn } from "@/lib/utils";
 export function ConnectorInstanceCard({
   instance,
   shareable = false,
+  movable = false,
   onEdit,
   onDelete,
 }: {
   instance: ConnectorInstance;
   /** Offers "Areas with access" (NT-020). */
   shareable?: boolean;
+  /** Offers the move to another scope: the platform's administration alone (NT-020). */
+  movable?: boolean;
   onEdit?: () => void;
   /** Removes the instance under the revision read as its confirmation opened. */
   onDelete?: (etag: string) => void;
@@ -55,6 +59,7 @@ export function ConnectorInstanceCard({
           </p>
         </div>
         {shareable && <SharedAreasDialog instance={instance} />}
+        {movable && <MoveConnectorDialog instance={instance} />}
         {onEdit && (
           <Button type="button" variant="ghost" size="icon" onClick={onEdit}>
             <Pencil className="size-4" aria-hidden />

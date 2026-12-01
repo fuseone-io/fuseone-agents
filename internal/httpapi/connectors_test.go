@@ -28,7 +28,17 @@ type connectorInstanceSpy struct {
 	putShared  *[]domain.AreaID
 	putStrand  bool
 	writeErr   error
+	moved      admin.ConnectorMove
+	moveErr    error
 	deleted    string
+}
+
+func (s *connectorInstanceSpy) MoveConnectorInstance(_ context.Context, m admin.ConnectorMove) (domain.Revision, error) {
+	if s.moveErr != nil {
+		return "", s.moveErr
+	}
+	s.moved = m
+	return fakeRevision, nil
 }
 
 func (s *connectorInstanceSpy) ConnectorInstances(context.Context) ([]connectortools.ConfiguredInstance, error) {

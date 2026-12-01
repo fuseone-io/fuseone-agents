@@ -52,6 +52,7 @@ export function ConnectorCatalogPanel({
             isLoading: data.instancesLoading,
             error: data.instancesError,
             canConfigure: data.canConfigure,
+            canMove: data.canMove,
           }}
           actions={{
             retry: actions.retryInstances,
@@ -112,6 +113,8 @@ export type ConnectorPanelData = {
   catalogError: unknown;
   instancesError: unknown;
   canConfigure: boolean;
+  /** The platform's administration, which alone moves an instance. */
+  canMove?: boolean;
   /** Where a new instance may go; free when absent. */
   scope?: ScopeChoice;
 };

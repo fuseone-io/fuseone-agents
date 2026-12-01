@@ -30,6 +30,22 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- **A connector instance can be moved to another scope** (NT-020, release 4). `POST
+  /admin/integrations/connectors/instances/{name}/move` stores it at the installation, a
+  registered company or one of its areas, in any direction: the same name, configuration, token
+  and areas with access, with the token sealed again at the target and the move recorded at both
+  scopes. Only the platform's administration moves one, and only with If-Match (428 without). It
+  refuses, before writing anything: a stale revision (412); a target that is not registered or
+  is where the instance is (400); areas with access the target cannot keep (400, naming them); a
+  binding that would break, the instance's own or, for a Vault, any instance bound to it (400);
+  unsettled Gravitee attempts it would no longer reach (409 `fuseone:unsettled-attempts`, strand
+  or not), counted while holding the row the attempt fence locks; and published agents it
+  reaches now and would not after, unless `strand` is true (409 `fuseone:move-strands-agents`).
+  In the console, the platform's administration gets "Move to…" on an instance card. Requires
+  0.151.0 on every replica; after a move, never roll back below 0.151.0. No migration.
+
 ## [0.151.0] — 2026-11-30
 
 Creating a Gravitee attempt locks the connector instance's row, and removing an area waits for

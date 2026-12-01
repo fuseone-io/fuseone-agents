@@ -201,3 +201,45 @@ func TestUnsettledAttemptsSQL_isServedByAnIndex(t *testing.T) {
 		t.Errorf("the count reads every attempt:\n%s", plan)
 	}
 }
+
+// An attempt being created holds the row: the move waits for it to commit,
+// then counts it out of the new reach, and is refused.
+func TestMovingAnInstance_waitsForAnAttemptBeingCreated_andCountsIt(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	token := "cf-token"
+	revision, err := instances.WriteConnectorInstance(context.Background(), admin.ConnectorWrite{
+		By: "usr_ana", ScopeKind: settings.ScopeArea, Scope: sharedOrigin, Instance: cloudflareInstance(), Token: &token,
+	})
+	if err != nil {
+		t.Fatalf("store edge: %v", err)
+	}
+	key, ticketRevision := awaitingRevision(t, pool)
+	c := testdb.NewContention(t, 1)
+	mover := connectorInstancesOn(t, c.Pool)
+
+	results := c.OverlapCommitting(t, `
+		with locked as (
+			select 1 from settings where kind = 'connector_instance' and name = 'edge' for share
+		)
+		insert into governed_external_attempts (
+			idem_key, attempt_kind, ticket_key, revision, run_id, approval_at_seq, call_seq,
+			instance_name, company_id, area_id, contract_digest, snapshot_ref, snapshot_digest,
+			target_id, decided_by, next_check_at, deadline_at, created_at, updated_at
+		)
+		select $1, 'gravitee.accept_subscription', $1, $2, 'run-fence', 5, 1,
+			'edge', 'acme', 'cx', 'c', 's', 'd', 'sub-42', 'usr_approver',
+			now(), now() + interval '1 day', now(), now()
+		from locked`, []any{key, ticketRevision},
+		[]func() error{func() error {
+			_, err := mover.MoveConnectorInstance(context.Background(), admin.ConnectorMove{
+				By: "usr_root", Audit: platform, Name: "edge", ToKind: settings.ScopeArea,
+				To: domain.Scope{Company: "acme", Area: "fin"}, Expect: expecting(revision), Strand: true,
+			})
+			return err
+		}})
+
+	var unsettled *admin.UnsettledAttempts
+	if !errors.As(results[0], &unsettled) || unsettled.Count != 1 {
+		t.Fatalf("move = %v, want it to count the attempt it waited for", results[0])
+	}
+}

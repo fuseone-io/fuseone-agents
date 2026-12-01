@@ -3164,6 +3164,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/integrations/connectors/instances/{name}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a connector instance to another scope
+         * @description Stores an instance at the installation, a registered company or one
+         *     of its registered areas, in any direction (NT-020): the same name,
+         *     configuration, token and areas with access, at another scope. Only the
+         *     platform's administration moves one (`provider:write` at the
+         *     platform's scope).
+         *
+         *     Refused before anything is written: a missing If-Match (428); a
+         *     stale one (412); a target that is not the installation, a registered
+         *     company or area, or the scope the instance is at (400); areas with
+         *     access the target cannot keep, any when the target is not an area, of
+         *     another company, or the target area itself (400, naming them); a
+         *     binding that would break, the instance's own or, for a Vault, any
+         *     instance bound to it (400); unsettled Gravitee attempts the instance
+         *     would no longer reach (409 `fuseone:unsettled-attempts`, counted in
+         *     `attempts`, strand or not); published agents it reaches now and would
+         *     not after the move, unless `strand` is true (409
+         *     `fuseone:move-strands-agents`, listing them). After the move those
+         *     agents' runs are blocked by the Gate.
+         *
+         *     The token is sealed again under the target, and the move is recorded
+         *     at both scopes. A worker applies it within 30 seconds.
+         */
+        post: operations["moveConnectorInstance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/integrations/mcp-servers/{name}/move": {
         parameters: {
             query?: never;
@@ -4041,6 +4081,15 @@ export interface components {
             url: string;
             /** @enum {string} */
             contentType: "image/png" | "image/jpeg" | "image/webp";
+        };
+        ConnectorInstanceMove: {
+            scopeKind: components["schemas"]["ConnectorScopeKind"];
+            /** @description The registered company, as stored. Absent for the installation. */
+            company?: string;
+            /** @description One of the company's registered areas, when scopeKind is area. */
+            area?: string;
+            /** @description Move even when published agents it reaches now would no longer reach it. */
+            strand?: boolean;
         };
         MCPServerMove: {
             /** @description The registered company the server moves to, as stored. */
@@ -12659,6 +12708,67 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    moveConnectorInstance: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Refuses the write with a 412 unless the resource is still at one of these
+                 *     revisions. `*` means it exists at all. A weak tag matches the revision it
+                 *     weakens, since a compressing proxy marks the ETag it forwards W/. Any value
+                 *     on something that does not exist is refused, and one that does not parse is
+                 *     a 400. Without the header, the last write wins.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorInstanceMove"];
+            };
+        };
+        responses: {
+            /** @description The instance is stored at the target. */
+            204: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description Moving it would leave unsettled attempts out of its reach
+             *     (`fuseone:unsettled-attempts`), or strand the published agents
+             *     listed in `agents` (`fuseone:move-strands-agents`).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ConnectorInstanceConflict"];
+                };
+            };
+            412: components["responses"]["PreconditionFailed"];
+            /** @description No If-Match. A move is made against the revision read. Problem type `fuseone:precondition-required`. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     moveMCPServer: {
