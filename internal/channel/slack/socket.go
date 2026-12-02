@@ -188,7 +188,7 @@ func (r SocketReceiver) handleEvent(
 		return AckSocketEnvelope(envelope.EnvelopeID)
 	}
 	if arrival.Ticket == nil && delivery.Kind == DeliveryMessage {
-		if r.Rules == nil {
+		if r.Rules == nil || !delivery.StartsWatch() {
 			return AckSocketEnvelope(envelope.EnvelopeID)
 		}
 		rule, ok, err := r.Rules.WatchFor(ctx, channel.Via{Name: r.Channel, Scope: r.Scope}, delivery.Conversation, delivery.Source)

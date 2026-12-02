@@ -30,6 +30,14 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A watched conversation opens one run per alert, not two.** A reply the watched source
+  posts inside a thread no longer starts a run; only a message posted straight to the channel
+  does. A finished run that declares a headline posts the headline to the channel and the answer
+  in its thread, so a conversation watching those announcements opened two runs for each one,
+  and both answered in the same thread. Mentions inside a thread and ticket replies are unchanged.
+
 ## [0.152.0] — 2026-12-01
 
 A connector instance can be moved to another scope by the platform's administration, from the

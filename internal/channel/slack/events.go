@@ -69,6 +69,24 @@ type Delivery struct {
 	Reaction string
 }
 
+/*
+StartsWatch says whether an ordinary message may open a run under a watch rule.
+
+Only a message posted straight to the channel. A reply inside a thread belongs
+to the message it hangs from: an alerting system that posts its summary and
+threads the detail, the platform's own headlined announcement among them
+(#166), sends two messages with two event ids, and a watch reading both opens
+two runs that answer the same thread twice. The thread parent itself may come
+with thread_ts equal to its own ts, and it is still the message that started
+the thread.
+
+Mentions and tickets do not ask this: a person mentioning an agent inside a
+thread is asking, and a ticket's replies are its conversation.
+*/
+func (d Delivery) StartsWatch() bool {
+	return d.Thread == d.Message
+}
+
 const (
 	DeliveryMention = "mention"
 	DeliveryMessage = "message"
