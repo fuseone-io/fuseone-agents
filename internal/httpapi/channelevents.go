@@ -164,7 +164,7 @@ func (h *ChannelHooks) slackEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if arrival.Ticket == nil && delivery.Kind == slack.DeliveryMessage {
-		if h.rules == nil {
+		if h.rules == nil || !delivery.StartsWatch() {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
