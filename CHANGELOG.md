@@ -30,13 +30,18 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.153.0] — 2026-12-02
+
+A watched conversation opens one run per alert, not two (#504). No migration. The rollback
+floors of 0.152.0 hold.
+
 ### Fixed
 
 - **A watched conversation opens one run per alert, not two.** A reply the watched source
   posts inside a thread no longer starts a run; only a message posted straight to the channel
   does. A finished run that declares a headline posts the headline to the channel and the answer
   in its thread, so a conversation watching those announcements opened two runs for each one,
-  and both answered in the same thread. Mentions inside a thread and ticket replies are unchanged.
+  and both answered in the same thread. Mentions inside a thread and ticket replies are unchanged (#504).
 
 ## [0.152.0] — 2026-12-01
 
