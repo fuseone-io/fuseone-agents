@@ -121,8 +121,10 @@ labels de proveniência continuem viajando pela execução.</p>
 <p><strong>O modelo não propôs outra ação</strong> — ele devolveu texto em vez de chamar uma ferramenta ou a ação de finish, então a execução estacionou para inspeção. Se o texto dizia “vou prosseguir”, o agente pretendia continuar e não continuou: é caso de ajustar a instrução para chamar a ferramenta agora.</p>
 <p><strong>Parou esperando alguém</strong> — está na fila humana.</p>
 <p><strong>Bateu um teto</strong> — custo, passos, tokens ou chamadas. A recusa carrega o teto, o gasto e a estimativa da chamada que cruzou.</p>
-<p><strong>A investigação parou de progredir</strong> — três chamadas canonicamente diferentes
-à mesma ferramenta de leitura devolveram o mesmo resultado completo. A
+<p><strong>A investigação parou de progredir</strong> — a mesma leitura, com os mesmos
+argumentos canônicos, devolveu o mesmo resultado completo três vezes seguidas.
+Perguntas diferentes que recebem a mesma resposta, como várias consultas de log
+que não encontram nada, são progresso e não contam. A
 plataforma estaciona antes de comprar outro turno do modelo. O passo
 estacionado nomeia ferramenta, quantidade de chamadas, tamanho original,
 acertos de cache e digest do resultado. Retome depois de restringir a
@@ -143,9 +145,9 @@ separa bytes de resultados enviados ao modelo dos bytes omitidos pela
 compactação, com atribuição por ferramenta. Escritas e buscas de memória
 equivalentes, além de chamadas cujo desfecho ficou desconhecido depois do
 reinício de um worker, são puladas pela identidade canônica. Leituras concluídas
-podem consultar novamente, mas três leituras consecutivas de uma ferramenta
-que produzam o mesmo resultado completo estacionam como
-<code dir="auto">investigation_stalled</code> antes que o teto de dinheiro seja a única parada.</p>
+podem consultar novamente, mas a mesma leitura repetida três vezes seguidas com
+o mesmo resultado completo estaciona como <code dir="auto">investigation_stalled</code> antes que o
+teto de dinheiro seja a única parada.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="quais-execuções-trabalharam-neste-card">Quais execuções trabalharam neste card</h3><a class="sl-anchor-link" href="#quais-execuções-trabalharam-neste-card"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Quais execuções trabalharam neste card”</span></a></div>
 <p>Uma execução que assumiu um card mostra <strong>Item: &#x3C;referência></strong> na trilha. A
 referência é um link para o histórico do próprio card: todas as execuções que
