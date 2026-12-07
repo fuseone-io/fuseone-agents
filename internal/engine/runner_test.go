@@ -2062,16 +2062,16 @@ func TestAdvance_canonicalDuplicate_recordsTheEfficiencyEvent(t *testing.T) {
 	}
 }
 
+// The same question polled four times is not a stall when its answer moves:
+// the rule needs the question and the answer to repeat together. Distinct
+// questions would reset the streak on their own and hide a rule that stopped
+// comparing results, so this asks one question throughout.
 func TestAdvance_readResultChanges_resetsTheStalledInvestigation(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	proposals := []Proposal{
-		{Tool: "crm.lookup", Args: []byte(`{"query":"first"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"second"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"third"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"fourth"}`)},
-	}
+	polled := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"same"}`)}
+	proposals := slices.Repeat([]Proposal{polled}, 4)
 	h := newHarness(t, proposals...)
 	h.tools.bodies = [][]byte{
 		[]byte(`{"page":1}`), []byte(`{"page":1}`),
