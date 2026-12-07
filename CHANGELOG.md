@@ -30,6 +30,11 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.154.0] — 2026-12-07
+
+A run no longer parks when different reads find the same thing (#507). No migration. The
+rollback floors of 0.152.0 hold.
+
 ### Fixed
 
 - **A run no longer parks when different reads find the same thing.** A run parked as
@@ -37,7 +42,7 @@ field" is a commit message.
   when each read asked something different. A monitoring agent whose log queries all came back
   empty in a quiet hour parked every hour. Only the same read, with the same canonical
   arguments, returning the same result three times in a row now parks. A planner that keeps
-  rephrasing is still bounded by the run's money, step and tool-call ceilings. No migration.
+  rephrasing is still bounded by the run's money, step and tool-call ceilings. No migration (#507).
 
 ## [0.153.0] — 2026-12-02
 
