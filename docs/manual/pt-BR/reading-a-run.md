@@ -45,8 +45,10 @@ labels de proveniência continuem viajando pela execução.
 
 **Bateu um teto** — custo, passos, tokens ou chamadas. A recusa carrega o teto, o gasto e a estimativa da chamada que cruzou.
 
-**A investigação parou de progredir** — três chamadas canonicamente diferentes
-à mesma ferramenta de leitura devolveram o mesmo resultado completo. A
+**A investigação parou de progredir** — a mesma leitura, com os mesmos
+argumentos canônicos, devolveu o mesmo resultado completo três vezes seguidas.
+Perguntas diferentes que recebem a mesma resposta, como várias consultas de log
+que não encontram nada, são progresso e não contam. A
 plataforma estaciona antes de comprar outro turno do modelo. O passo
 estacionado nomeia ferramenta, quantidade de chamadas, tamanho original,
 acertos de cache e digest do resultado. Retome depois de restringir a
@@ -79,9 +81,9 @@ separa bytes de resultados enviados ao modelo dos bytes omitidos pela
 compactação, com atribuição por ferramenta. Escritas e buscas de memória
 equivalentes, além de chamadas cujo desfecho ficou desconhecido depois do
 reinício de um worker, são puladas pela identidade canônica. Leituras concluídas
-podem consultar novamente, mas três leituras consecutivas de uma ferramenta
-que produzam o mesmo resultado completo estacionam como
-`investigation_stalled` antes que o teto de dinheiro seja a única parada.
+podem consultar novamente, mas a mesma leitura repetida três vezes seguidas com
+o mesmo resultado completo estaciona como `investigation_stalled` antes que o
+teto de dinheiro seja a única parada.
 
 ### Quais execuções trabalharam neste card
 

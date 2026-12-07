@@ -1899,54 +1899,43 @@ func TestAdvance_planKeepsProposingADuplicateCall_parksInsteadOfLooping(t *testi
 	}
 }
 
-func TestAdvance_distinctReadCallsReturningTheSameResult_parkBeforeAnotherPaidTurn(t *testing.T) {
+/*
+Distinct reads that happen to return the same bytes are a sweep, not a loop.
+
+A monitoring agent asks a log store several different questions in a row, and
+in a quiet hour every one of them answers with the same "no entries" body. The
+stall rule compared only the tool and the result, so three different queries
+that found nothing parked the run as investigation_stalled, every hour, in
+production. A loop is the same question asked again and answered the same way;
+a different question is progress whatever it returns.
+*/
+func TestAdvance_distinctReadCallsReturningTheSameResult_keepRunning(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
 	proposals := []Proposal{
-		{Tool: "crm.lookup", Args: []byte(`{"query":"first"}`), Cost: domain.Cost{Micros: 900_000}},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"second"}`), Cost: domain.Cost{Micros: 900_000}},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"third"}`), Cost: domain.Cost{Micros: 900_000}},
+		{Tool: "crm.lookup", Args: []byte(`{"query":"first"}`)},
+		{Tool: "crm.lookup", Args: []byte(`{"query":"second"}`)},
+		{Tool: "crm.lookup", Args: []byte(`{"query":"third"}`)},
+		{Tool: "crm.lookup", Args: []byte(`{"query":"fourth"}`)},
 	}
 	h := newHarness(t, proposals...)
-	metrics := &recordingRuntimeMetrics{}
-	h.runner.deps.Metrics = metrics
 	h.tools.cached = true
-	start := h.start(t, domain.Budget{Micros: 5_000_000, ToolCalls: 20, Steps: 50})
+	start := h.start(t, generousBudget())
 
-	for range proposals {
-		if _, err := h.runner.Advance(ctx, start); err != nil {
+	var st Status
+	for range len(proposals) + 1 {
+		var err error
+		if st, err = h.runner.Advance(ctx, start); err != nil {
 			t.Fatalf("Advance: %v", err)
 		}
 	}
-	st, err := h.runner.Advance(ctx, start)
-	if err != nil {
-		t.Fatalf("stalled Advance: %v", err)
-	}
 
-	if st.Phase != PhaseParked {
-		t.Fatalf("Phase = %v, want parked; steps: %v", st.Phase, h.kinds(t))
-	}
-	if h.planner.calls != len(proposals) {
-		t.Fatalf("planner calls = %d, want %d before parking", h.planner.calls, len(proposals))
+	if st.Phase != PhaseFinished {
+		t.Fatalf("Phase = %v, want finished; steps: %v", st.Phase, h.kinds(t))
 	}
 	if len(h.tools.invocations) != len(proposals) {
 		t.Fatalf("tool calls = %d, want %d", len(h.tools.invocations), len(proposals))
-	}
-	if metrics.planning != len(proposals) || metrics.stalls != 1 {
-		t.Fatalf("metrics = %+v, want %d plans and one stall", metrics, len(proposals))
-	}
-	var parked domain.ParkedPayload
-	if err := h.lastPayloadOf(t, domain.StepParked, &parked); err != nil {
-		t.Fatalf("parked payload: %v", err)
-	}
-	if parked.Reason != "investigation_stalled" {
-		t.Errorf("reason = %q, want investigation_stalled", parked.Reason)
-	}
-	if parked.Investigation == nil || parked.Investigation.Tool != "crm.lookup" ||
-		parked.Investigation.Calls != len(proposals) || parked.Investigation.ResultBytes == 0 ||
-		parked.Investigation.CachedCalls != len(proposals) || parked.Investigation.ResultDigest == "" {
-		t.Fatalf("investigation = %+v", parked.Investigation)
 	}
 }
 
@@ -1954,8 +1943,11 @@ func TestAdvance_identicalReadCallsReturningTheSameResult_parkBeforeAnotherPaidT
 	t.Parallel()
 	ctx := context.Background()
 
-	repeated := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"same"}`)}
+	repeated := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"same"}`), Cost: domain.Cost{Micros: 900_000}}
 	h := newHarness(t, slices.Repeat([]Proposal{repeated}, maxRepeatedReadResults)...)
+	metrics := &recordingRuntimeMetrics{}
+	h.runner.deps.Metrics = metrics
+	h.tools.cached = true
 	start := h.start(t, domain.Budget{Micros: 5_000_000, ToolCalls: 20, Steps: 50})
 
 	for range maxRepeatedReadResults {
@@ -1968,11 +1960,77 @@ func TestAdvance_identicalReadCallsReturningTheSameResult_parkBeforeAnotherPaidT
 		t.Fatalf("stalled Advance: %v", err)
 	}
 	if st.Phase != PhaseParked {
-		t.Fatalf("Phase = %v, want parked", st.Phase)
+		t.Fatalf("Phase = %v, want parked; steps: %v", st.Phase, h.kinds(t))
 	}
 	if h.planner.calls != maxRepeatedReadResults || len(h.tools.invocations) != maxRepeatedReadResults {
 		t.Fatalf("planner/tool calls = %d/%d, want %d/%d before parking",
 			h.planner.calls, len(h.tools.invocations), maxRepeatedReadResults, maxRepeatedReadResults)
+	}
+	if metrics.planning != maxRepeatedReadResults || metrics.stalls != 1 {
+		t.Fatalf("metrics = %+v, want %d plans and one stall", metrics, maxRepeatedReadResults)
+	}
+	var parked domain.ParkedPayload
+	if err := h.lastPayloadOf(t, domain.StepParked, &parked); err != nil {
+		t.Fatalf("parked payload: %v", err)
+	}
+	if parked.Reason != "investigation_stalled" {
+		t.Errorf("reason = %q, want investigation_stalled", parked.Reason)
+	}
+	if parked.Investigation == nil || parked.Investigation.Tool != "crm.lookup" ||
+		parked.Investigation.Calls != maxRepeatedReadResults || parked.Investigation.ResultBytes == 0 ||
+		parked.Investigation.CachedCalls != maxRepeatedReadResults || parked.Investigation.ResultDigest == "" {
+		t.Fatalf("investigation = %+v", parked.Investigation)
+	}
+}
+
+// The same question spelled differently is still the same question: key order
+// and whitespace do not change what the tool receives, so they must not let a
+// loop escape the rule.
+func TestAdvance_sameReadCallSpelledDifferently_stillParks(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	proposals := []Proposal{
+		{Tool: "crm.lookup", Args: []byte(`{"query":"same","limit":5}`)},
+		{Tool: "crm.lookup", Args: []byte(`{"limit":5,"query":"same"}`)},
+		{Tool: "crm.lookup", Args: []byte("{\n  \"query\": \"same\", \"limit\": 5\n}")},
+	}
+	h := newHarness(t, proposals...)
+	start := h.start(t, domain.Budget{Micros: 5_000_000, ToolCalls: 20, Steps: 50})
+
+	var st Status
+	for range len(proposals) + 1 {
+		var err error
+		if st, err = h.runner.Advance(ctx, start); err != nil {
+			t.Fatalf("Advance: %v", err)
+		}
+	}
+	if st.Phase != PhaseParked {
+		t.Fatalf("Phase = %v, want parked; steps: %v", st.Phase, h.kinds(t))
+	}
+}
+
+// A question asked again after a different one starts its count over: the
+// streak is consecutive evidence, and the other call broke it.
+func TestAdvance_sameReadInterleavedWithAnother_keepsRunning(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	a := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"a"}`)}
+	b := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"b"}`)}
+	proposals := []Proposal{a, a, b, a, a}
+	h := newHarness(t, proposals...)
+	start := h.start(t, generousBudget())
+
+	var st Status
+	for range len(proposals) + 1 {
+		var err error
+		if st, err = h.runner.Advance(ctx, start); err != nil {
+			t.Fatalf("Advance: %v", err)
+		}
+	}
+	if st.Phase != PhaseFinished {
+		t.Fatalf("Phase = %v, want finished; steps: %v", st.Phase, h.kinds(t))
 	}
 }
 
@@ -2004,16 +2062,16 @@ func TestAdvance_canonicalDuplicate_recordsTheEfficiencyEvent(t *testing.T) {
 	}
 }
 
+// The same question polled four times is not a stall when its answer moves:
+// the rule needs the question and the answer to repeat together. Distinct
+// questions would reset the streak on their own and hide a rule that stopped
+// comparing results, so this asks one question throughout.
 func TestAdvance_readResultChanges_resetsTheStalledInvestigation(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
-	proposals := []Proposal{
-		{Tool: "crm.lookup", Args: []byte(`{"query":"first"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"second"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"third"}`)},
-		{Tool: "crm.lookup", Args: []byte(`{"query":"fourth"}`)},
-	}
+	polled := Proposal{Tool: "crm.lookup", Args: []byte(`{"query":"same"}`)}
+	proposals := slices.Repeat([]Proposal{polled}, 4)
 	h := newHarness(t, proposals...)
 	h.tools.bodies = [][]byte{
 		[]byte(`{"page":1}`), []byte(`{"page":1}`),

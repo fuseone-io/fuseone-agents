@@ -121,7 +121,7 @@ func (s *State) applyKind(step domain.Step) error {
 		s.pendingIdemKey = step.IdemKey
 		s.pendingEffect = p.Effect
 		s.Phase = PhaseAwaitingTool
-		s.recordInvestigationCall(p)
+		s.recordInvestigationCall(p, step.IdemKey)
 		// A call that reached the Gate's far side is progress, whatever it
 		// returns: the planner is no longer stuck on a refusal.
 		s.ConsecutiveBlocks = 0

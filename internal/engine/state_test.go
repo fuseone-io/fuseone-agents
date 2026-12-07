@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -499,18 +500,28 @@ func TestFold_failedReadDoesNotCountAsRepeatedEvidence(t *testing.T) {
 			domain.Step{Kind: domain.StepToolReturned, Payload: payload(t, returned)},
 		)
 	}
-	addRead("one", result)
-	addRead("two", result)
+	// One question polled five times, keyed as the runner keys a repeated read.
+	addRead(pollKey(1), result)
+	addRead(pollKey(2), result)
 	failed := result
 	failed.Failed = true
-	addRead("three", failed)
-	addRead("four", result)
-	addRead("five", result)
+	addRead(pollKey(3), failed)
+	addRead(pollKey(4), result)
+	addRead(pollKey(5), result)
 
 	s := mustFold(t, chain(t, steps...))
 	if summary, stalled := s.stalledInvestigation(); stalled {
 		t.Fatalf("stalled after a failed result reset the evidence: %+v", summary)
 	}
+}
+
+// pollKey is the idempotency key the runner records for the nth completed read
+// of one call: the base on the first, the base with a poll suffix after.
+func pollKey(n int) string {
+	if n == 1 {
+		return "kb-search-same"
+	}
+	return fmt.Sprintf("kb-search-same%s%d", readPollSeparator, n)
 }
 
 func TestFold_resumedForgetsTheStalledInvestigation(t *testing.T) {
@@ -520,7 +531,7 @@ func TestFold_resumedForgetsTheStalledInvestigation(t *testing.T) {
 		Tool: "kb.search", ResultDigest: ResultDigest([]byte(`{"same":true}`)), ResultBytes: 13,
 	}
 	steps := []domain.Step{{Kind: domain.StepRunStarted, AgentID: "suporte", Payload: []byte(`{}`)}}
-	for _, key := range []string{"one", "two", "three"} {
+	for _, key := range []string{pollKey(1), pollKey(2), pollKey(3)} {
 		steps = append(steps,
 			domain.Step{Kind: domain.StepToolCalled, IdemKey: key, Payload: payload(t, domain.ToolCalledPayload{
 				Tool: "kb.search", Effect: domain.EffectRead,
@@ -667,4 +678,29 @@ func decidedTwice(t *testing.T, first, second domain.ApprovalDecidedPayload) []d
 		domain.Step{Kind: domain.StepApprovalDecided, Payload: payload(t, first)},
 		domain.Step{Kind: domain.StepApprovalDecided, Payload: payload(t, second)},
 	)...)
+}
+
+// The anchor for the two fold tests above: the same question, polled three
+// times with the same answer and nothing between, is a stall. Without it, a
+// rule that stopped matching would pass both of them.
+func TestFold_sameReadPolledThreeTimesWithTheSameResult_stalls(t *testing.T) {
+	t.Parallel()
+
+	result := domain.ToolReturnedPayload{
+		Tool: "kb.search", ResultDigest: ResultDigest([]byte(`{"same":true}`)), ResultBytes: 13,
+	}
+	steps := []domain.Step{{Kind: domain.StepRunStarted, AgentID: "suporte", Payload: []byte(`{}`)}}
+	for n := 1; n <= maxRepeatedReadResults; n++ {
+		steps = append(steps,
+			domain.Step{Kind: domain.StepToolCalled, IdemKey: pollKey(n), Payload: payload(t, domain.ToolCalledPayload{
+				Tool: "kb.search", Effect: domain.EffectRead,
+			})},
+			domain.Step{Kind: domain.StepToolReturned, Payload: payload(t, result)},
+		)
+	}
+
+	s := mustFold(t, chain(t, steps...))
+	if _, stalled := s.stalledInvestigation(); !stalled {
+		t.Fatal("three identical polls with the same result did not stall")
+	}
 }

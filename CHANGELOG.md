@@ -30,6 +30,15 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A run no longer parks when different reads find the same thing.** A run parked as
+  `investigation_stalled` when three reads in a row from one tool returned the same result, even
+  when each read asked something different. A monitoring agent whose log queries all came back
+  empty in a quiet hour parked every hour. Only the same read, with the same canonical
+  arguments, returning the same result three times in a row now parks. A planner that keeps
+  rephrasing is still bounded by the run's money, step and tool-call ceilings. No migration.
+
 ## [0.153.0] — 2026-12-02
 
 A watched conversation opens one run per alert, not two (#504). No migration. The rollback

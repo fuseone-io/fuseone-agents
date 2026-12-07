@@ -45,8 +45,10 @@ The most common question, and the trail answers it in different ways:
 
 **Hit a ceiling** — cost, steps, tokens or calls. The refusal carries the ceiling, the spend against it, and the estimate for the call that crossed.
 
-**The investigation stopped making progress** — three canonically different
-calls to the same read tool returned the same complete result. The platform
+**The investigation stopped making progress** — the same read, with the same
+canonical arguments, returned the same complete result three times in a row.
+Different questions that happen to get the same answer, such as several log
+queries that all find nothing, are progress and do not count. The platform
 parks before buying another model turn. The parked step names the tool, call
 count, original result size, cache-hit count and result digest. Resume after
 narrowing the investigation or checking why the source keeps returning the
@@ -78,9 +80,9 @@ Open the **The model proposed** steps and compare prompt composition. The trail
 separates tool-result bytes sent to the model from bytes omitted by compaction,
 and attributes them by tool. Equivalent writes, memory lookups and calls whose
 outcome became unknown after a worker restart are skipped by canonical call
-identity. Completed reads may poll again, but three consecutive reads of one
-tool that produce the same complete result park as `investigation_stalled`
-before the money ceiling becomes the only stop.
+identity. Completed reads may poll again, but the same read polled three times
+in a row with the same complete result parks as `investigation_stalled` before
+the money ceiling becomes the only stop.
 
 ### Which runs worked on this card
 
