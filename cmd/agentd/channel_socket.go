@@ -86,6 +86,11 @@ type slackSocketManager struct {
 	seen     slack.SeenAccounts
 	tickets  channel.TicketRouter
 	log      *slog.Logger
+	// decisions takes what somebody pressed as the console's decision, and
+	// replies answers it where it was pressed. A manager without decisions
+	// acknowledges a press and decides nothing.
+	decisions slack.SocketDecisions
+	replies   slack.Replies
 
 	openURL func(context.Context, string) (string, error)
 	dial    func(context.Context, string) (slackSocketConn, error)
@@ -105,7 +110,9 @@ func (p *workerParts) receiveSlackSockets(ctx context.Context) {
 		seen: admin.NewChannelFacts(p.configPool, p.settings),
 		tickets: channel.NewTicketRoutes(
 			p.settings, ticket.NewPostgres(p.configPool)),
-		log: slog.Default(),
+		decisions: socketDecisions(p.store, p.configPool, p.settings),
+		replies:   slack.NewResponseReplier(nil),
+		log:       slog.Default(),
 		openURL: func(ctx context.Context, appToken string) (string, error) {
 			return slack.OpenSocketURL(ctx, appToken, slack.SocketAPI,
 				&http.Client{Timeout: 10 * time.Second})
@@ -355,6 +362,7 @@ func (m *slackSocketManager) receiverFor(target slackSocketTarget) slack.SocketR
 	return slack.SocketReceiver{
 		Channel: target.name, Scope: target.scope, Inbox: m.inbox,
 		Rules: channel.NewConfigured(m.settings), Tickets: m.tickets, Seen: m.seen,
+		Decisions: m.decisions, Replies: m.replies,
 		Now: time.Now, Log: m.log,
 	}
 }
