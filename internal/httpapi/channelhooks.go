@@ -148,7 +148,7 @@ func (h *ChannelHooks) slackInteraction(w http.ResponseWriter, r *http.Request) 
 	}
 	h.markAccountSeen(r.Context(), name, action.User, "")
 
-	answer := h.decide(r.Context(), held, name, action)
+	answer := h.DecideClick(r.Context(), channel.Via{Name: name, Scope: held.Scope}, action)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	// Slack replaces the message with whatever comes back, which is how the
 	// buttons stop being pressable once somebody has answered.
@@ -158,10 +158,14 @@ func (h *ChannelHooks) slackInteraction(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// decide resolves who pressed and takes the decision as them.
-func (h *ChannelHooks) decide(
-	ctx context.Context, held channel.Held, name string, action slack.Interaction,
+// DecideClick resolves who pressed and takes the decision as them, inside the
+// scope via says the connection serves. The HTTP door hands in the scope the
+// connection's secret is held at; the worker's Socket Mode session hands in
+// the scope it was opened with. Neither door decides anything itself.
+func (h *ChannelHooks) DecideClick(
+	ctx context.Context, via channel.Via, action slack.Interaction,
 ) slack.Answer {
+	name := via.Name
 	principalID, bound, err := h.bindings.PrincipalFor(ctx, name, action.User)
 	if err != nil {
 		// Neither "unbound" nor "the directory lost them": both are specific
@@ -189,13 +193,13 @@ func (h *ChannelHooks) decide(
 
 	// The person decides with what they hold inside the scope the connection
 	// serves, and nothing more (NT-019). Whoever owns an area's app holds its
-	// signing secret and can sign a click as any account bound to it; this is
-	// what keeps such a click inside the area. The installation's connection
+	// signing secret — or its app-level token — and can send a click as any
+	// account bound to it; this is what keeps such a click inside the area. The installation's connection
 	// serves every scope and narrows nothing.
 	//
 	// From here it is the console's path, with the console's checks. Nothing
 	// below knows the decision arrived through a conversation.
-	as := auth.WithPrincipal(ctx, principal.Within(held.Scope))
+	as := auth.WithPrincipal(ctx, principal.Within(via.Scope))
 	resp, err := h.api.DecideApproval(as, openapi.DecideApprovalRequestObject{
 		RunId: string(action.RunID),
 		Body: &openapi.DecideApprovalJSONRequestBody{
