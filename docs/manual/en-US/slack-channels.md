@@ -15,7 +15,7 @@ place.
 |---|---|---|
 | Socket Mode | App-level token `xapp-...` | Receive events over an outbound WebSocket, with no public URL |
 | Event Subscriptions | `/hooks/channel/<name>/slack/events` | Receive mentions and messages |
-| Interactivity | `/hooks/channel/<name>/slack` | Receive button clicks, such as approvals |
+| Interactivity | `/hooks/channel/<name>/slack`, or the socket in Socket Mode | Receive button clicks, such as approvals |
 | Bot API | Bot token `xoxb-...` | List channels, post messages and reply in threads |
 | HTTP verification | Signing secret | Verify that an HTTP call came from Slack |
 
@@ -54,11 +54,14 @@ You still need:
 - app token `xapp-...` with `connections:write`;
 - bot token `xoxb-...`;
 - bot invited to the channel;
-- events subscribed in the Slack App.
+- events subscribed in the Slack App;
+- Interactivity switched on in the Slack App, for approval buttons. Socket
+  Mode needs no Request URL there: Slack sends the click down the same socket.
 
-Approval buttons still need the HTTP Interactivity path. If Slack cannot call
-`/hooks/channel/<name>/slack`, the platform should not show approval buttons
-in Slack.
+A click is decided exactly as one in the console: the account must be bound to
+a person, that person must hold `approval:act` in the run's scope, and an area's
+connection decides only runs of that area. Approval buttons appear on a socket
+connection only when its app token is saved.
 
 ## Mentions
 

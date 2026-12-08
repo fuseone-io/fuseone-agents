@@ -183,7 +183,7 @@ saying which vendors exist is one place offering a kind the binary cannot make.
 var drivers = map[string]func(conn channel.Connection, creds channel.Credentials) Driver{
 	"slack": func(conn channel.Connection, creds channel.Credentials) Driver {
 		driver := slack.New(creds.Token)
-		if channel.DeliversOverHTTP(conn.DeliveryMode) && creds.Signing != "" {
+		if channel.ReceivesPresses(conn, creds) {
 			driver = driver.Decidable()
 		}
 		return driver

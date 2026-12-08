@@ -922,7 +922,7 @@
     "newChannel": "Connect a channel",
     "newConversation": "New conversation",
     "appToken": "Socket Mode app token",
-    "appTokenExplains": "Slack xapp- token with connections:write. It opens an outbound WebSocket, so Slack does not need a public callback URL for mentions. Approval buttons still use the HTTP interaction path.",
+    "appTokenExplains": "Slack xapp- token with connections:write. It opens an outbound WebSocket, so Slack does not need a public callback URL for mentions. Approval button clicks arrive over the same socket.",
     "appTokenHint": "xapp-…",
     "deliveryHttp": "HTTP callback",
     "deliveryMode": "How asks arrive",

@@ -84,8 +84,13 @@ type SocketReceiver struct {
 	Rules   WatchRules
 	Tickets channel.TicketRouter
 	Seen    SeenAccounts
-	Now     func() time.Time
-	Log     *slog.Logger
+	// Decisions takes what somebody pressed, and Replies says what became of
+	// it where it was pressed. Without Decisions a press is acknowledged and
+	// decides nothing.
+	Decisions SocketDecisions
+	Replies   Replies
+	Now       func() time.Time
+	Log       *slog.Logger
 }
 
 // Handle returns the acknowledgement to write back, or nil for frames that do
@@ -109,6 +114,8 @@ func (r SocketReceiver) Handle(ctx context.Context, body []byte) ([]byte, error)
 		return nil, fmt.Errorf("slack: socket disconnected: %s", envelope.Reason)
 	case "events_api":
 		return r.handleEvent(ctx, envelope, log)
+	case "interactive":
+		return r.handlePress(ctx, envelope, log)
 	default:
 		if envelope.EnvelopeID == "" {
 			log.Warn("slack socket sent an envelope this worker does not handle",
@@ -153,7 +160,7 @@ func (r SocketReceiver) handleEvent(
 		return AckSocketEnvelope(envelope.EnvelopeID)
 	}
 	if delivery.Kind == DeliveryMention {
-		r.markSeen(ctx, delivery, log)
+		r.markSeen(ctx, delivery.User, delivery.Conversation, log)
 	}
 	if r.Inbox == nil {
 		return nil, errors.New("slack: socket ask arrived with no inbox")
@@ -221,19 +228,17 @@ func (r SocketReceiver) handleEvent(
 	return AckSocketEnvelope(envelope.EnvelopeID)
 }
 
-func (r SocketReceiver) markSeen(ctx context.Context, delivery Delivery, log *slog.Logger) {
-	if r.Seen == nil || strings.TrimSpace(delivery.User) == "" {
+func (r SocketReceiver) markSeen(ctx context.Context, account, conversation string, log *slog.Logger) {
+	if r.Seen == nil || strings.TrimSpace(account) == "" {
 		return
 	}
 	now := r.Now
 	if now == nil {
 		now = time.Now
 	}
-	if err := r.Seen.MarkAccountSeen(
-		ctx, r.Channel, delivery.User, delivery.Conversation, now(),
-	); err != nil {
+	if err := r.Seen.MarkAccountSeen(ctx, r.Channel, account, conversation, now()); err != nil {
 		log.Warn("a channel account could not be marked as seen",
-			"channel", r.Channel, "account", delivery.User, "err", err)
+			"channel", r.Channel, "account", account, "err", err)
 	}
 }
 
