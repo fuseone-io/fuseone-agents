@@ -108,7 +108,7 @@ lugar certo.</p>
 
 
 
-<table><thead><tr><th>Caminho</th><th>O que usa</th><th>Para que serve</th></tr></thead><tbody><tr><td>Socket Mode</td><td>App-level token <code dir="auto">xapp-...</code></td><td>Receber eventos por WebSocket de saída, sem URL pública</td></tr><tr><td>Event Subscriptions</td><td><code dir="auto">/hooks/channel/&#x3C;nome>/slack/events</code></td><td>Receber menções e mensagens</td></tr><tr><td>Interactivity</td><td><code dir="auto">/hooks/channel/&#x3C;nome>/slack</code></td><td>Receber cliques em botões, como aprovação</td></tr><tr><td>API do bot</td><td>Bot token <code dir="auto">xoxb-...</code></td><td>Listar canais, postar mensagens e responder threads</td></tr><tr><td>Verificação HTTP</td><td>Signing secret</td><td>Conferir que a chamada HTTP veio do Slack</td></tr></tbody></table>
+<table><thead><tr><th>Caminho</th><th>O que usa</th><th>Para que serve</th></tr></thead><tbody><tr><td>Socket Mode</td><td>App-level token <code dir="auto">xapp-...</code></td><td>Receber eventos por WebSocket de saída, sem URL pública</td></tr><tr><td>Event Subscriptions</td><td><code dir="auto">/hooks/channel/&#x3C;nome>/slack/events</code></td><td>Receber menções e mensagens</td></tr><tr><td>Interactivity</td><td><code dir="auto">/hooks/channel/&#x3C;nome>/slack</code>, ou o próprio socket em Socket Mode</td><td>Receber cliques em botões, como aprovação</td></tr><tr><td>API do bot</td><td>Bot token <code dir="auto">xoxb-...</code></td><td>Listar canais, postar mensagens e responder threads</td></tr><tr><td>Verificação HTTP</td><td>Signing secret</td><td>Conferir que a chamada HTTP veio do Slack</td></tr></tbody></table>
 <p>O signing secret não substitui o app token. O app token não substitui o bot
 token. Em Socket Mode, o Slack entrega eventos pelo <code dir="auto">xapp-...</code>, mas postar e
 listar canais ainda usa o <code dir="auto">xoxb-...</code>.</p>
@@ -136,11 +136,14 @@ abre uma conexão de saída para o Slack.</p>
 <li>app token <code dir="auto">xapp-...</code> com <code dir="auto">connections:write</code>;</li>
 <li>bot token <code dir="auto">xoxb-...</code>;</li>
 <li>bot dentro do canal;</li>
-<li>eventos assinados no Slack App.</li>
+<li>eventos assinados no Slack App;</li>
+<li>Interactivity ligada no Slack App, para os botões de aprovação. Em Socket
+Mode não é preciso Request URL: o Slack manda o clique pelo mesmo socket.</li>
 </ul>
-<p>Aprovações por botão continuam precisando do caminho HTTP de Interactivity. Se
-o Slack não consegue chamar <code dir="auto">/hooks/channel/&#x3C;nome>/slack</code>, a plataforma não
-deve mostrar botões de aprovação no Slack.</p>
+<p>Um clique é decidido exatamente como no console: a conta precisa estar
+vinculada a uma pessoa, essa pessoa precisa ter <code dir="auto">approval:act</code> no escopo do run,
+e a conexão de uma área só decide runs daquela área. Numa conexão em socket, os
+botões de aprovação só aparecem quando o app token está salvo.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="menções">Menções</h2><a class="sl-anchor-link" href="#menções"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Menções”</span></a></div>
 <p>Uma conversa pode nomear o agente que ela inicia. Com um agente escolhido, quem
 menciona o bot não precisa nomeá-lo, e a frase inteira é a pergunta:</p>
