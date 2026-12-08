@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.155.0] — 2026-12-08
+
+An approval can be decided from Slack on a connection in Socket Mode (#509). No migration. Switch
+on Interactivity in each Socket Mode Slack app before upgrading. The rollback floors of 0.152.0
+hold.
+
 ### Upgrade notes
 
 - **A Slack connection in Socket Mode now posts approval buttons.** Before upgrading, switch
@@ -46,7 +52,7 @@ field" is a commit message.
   installation without a public URL could only decide from the console. The worker now reads
   the click and takes the console's decision: the account must be bound to a person who holds
   `approval:act` in the run's scope, and an area's connection decides only runs of that area.
-  The pressed card is replaced by the answer, as on the HTTP path. No migration.
+  The pressed card is replaced by the answer, as on the HTTP path. No migration (#509).
 
 ## [0.154.0] — 2026-12-07
 
