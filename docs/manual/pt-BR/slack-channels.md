@@ -15,7 +15,7 @@ lugar certo.
 |---|---|---|
 | Socket Mode | App-level token `xapp-...` | Receber eventos por WebSocket de saída, sem URL pública |
 | Event Subscriptions | `/hooks/channel/<nome>/slack/events` | Receber menções e mensagens |
-| Interactivity | `/hooks/channel/<nome>/slack` | Receber cliques em botões, como aprovação |
+| Interactivity | `/hooks/channel/<nome>/slack`, ou o próprio socket em Socket Mode | Receber cliques em botões, como aprovação |
 | API do bot | Bot token `xoxb-...` | Listar canais, postar mensagens e responder threads |
 | Verificação HTTP | Signing secret | Conferir que a chamada HTTP veio do Slack |
 
@@ -53,11 +53,14 @@ Você ainda precisa:
 - app token `xapp-...` com `connections:write`;
 - bot token `xoxb-...`;
 - bot dentro do canal;
-- eventos assinados no Slack App.
+- eventos assinados no Slack App;
+- Interactivity ligada no Slack App, para os botões de aprovação. Em Socket
+  Mode não é preciso Request URL: o Slack manda o clique pelo mesmo socket.
 
-Aprovações por botão continuam precisando do caminho HTTP de Interactivity. Se
-o Slack não consegue chamar `/hooks/channel/<nome>/slack`, a plataforma não
-deve mostrar botões de aprovação no Slack.
+Um clique é decidido exatamente como no console: a conta precisa estar
+vinculada a uma pessoa, essa pessoa precisa ter `approval:act` no escopo do run,
+e a conexão de uma área só decide runs daquela área. Numa conexão em socket, os
+botões de aprovação só aparecem quando o app token está salvo.
 
 ## Menções
 

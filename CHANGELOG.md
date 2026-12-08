@@ -30,6 +30,24 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **A Slack connection in Socket Mode now posts approval buttons.** Before upgrading, switch
+  on Interactivity in each such Slack app; Socket Mode needs no Request URL there. Without it,
+  Slack refuses the click itself and nothing reaches the platform. A worker on an earlier
+  version acknowledges a click and decides nothing, so after a rollback the buttons stay on
+  the cards and do nothing; approve from the console.
+
+### Fixed
+
+- **An approval can be decided from Slack on a connection in Socket Mode.** In Socket Mode,
+  Slack sends a button click down the socket instead of calling the Interactivity URL. The
+  worker discarded that click, so the driver offered no buttons on a socket connection, and an
+  installation without a public URL could only decide from the console. The worker now reads
+  the click and takes the console's decision: the account must be bound to a person who holds
+  `approval:act` in the run's scope, and an area's connection decides only runs of that area.
+  The pressed card is replaced by the answer, as on the HTTP path. No migration.
+
 ## [0.154.0] — 2026-12-07
 
 A run no longer parks when different reads find the same thing (#507). No migration. The

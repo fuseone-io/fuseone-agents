@@ -922,7 +922,7 @@
     "newChannel": "Conectar canal",
     "newConversation": "Nova conversa",
     "appToken": "Token de app do Socket Mode",
-    "appTokenExplains": "Token Slack xapp- com connections:write. Ele abre um WebSocket de saída, então o Slack não precisa de callback público para menções. Botões de aprovação ainda usam o caminho HTTP de interação.",
+    "appTokenExplains": "Token Slack xapp- com connections:write. Ele abre um WebSocket de saída, então o Slack não precisa de callback público para menções. Os cliques nos botões de aprovação chegam pelo mesmo socket.",
     "appTokenHint": "xapp-…",
     "deliveryHttp": "Callback HTTP",
     "deliveryMode": "Como pedidos chegam",
