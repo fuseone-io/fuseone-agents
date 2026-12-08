@@ -34,6 +34,11 @@ type Interaction struct {
 	RunID    domain.RunID
 	AtSeq    int64
 	Approved bool
+
+	// ResponseURL is where Slack takes the answer to this press. The HTTP door
+	// answers in its response instead; Socket Mode has no response to answer
+	// in, so the receiver posts here.
+	ResponseURL string
 }
 
 // Decision encodes a button's value: what it answers, and about which step.
@@ -51,7 +56,12 @@ func ReadInteraction(body []byte) (Interaction, error) {
 	if err != nil {
 		return Interaction{}, fmt.Errorf("slack: unreadable form: %w", err)
 	}
+	return ReadInteractionPayload([]byte(form.Get("payload")))
+}
 
+// ReadInteractionPayload reads the press from the JSON document itself, which
+// is how Socket Mode delivers it: the same document, without the form around it.
+func ReadInteractionPayload(raw []byte) (Interaction, error) {
 	var payload struct {
 		User struct {
 			ID string `json:"id"`
@@ -63,8 +73,9 @@ func ReadInteraction(body []byte) (Interaction, error) {
 		Actions []struct {
 			Value string `json:"value"`
 		} `json:"actions"`
+		ResponseURL string `json:"response_url"`
 	}
-	if err := json.Unmarshal([]byte(form.Get("payload")), &payload); err != nil {
+	if err := json.Unmarshal(raw, &payload); err != nil {
 		return Interaction{}, fmt.Errorf("slack: unreadable payload: %w", err)
 	}
 	if len(payload.Actions) == 0 {
@@ -74,6 +85,7 @@ func ReadInteraction(body []byte) (Interaction, error) {
 	action := Interaction{
 		User:         payload.User.ID,
 		Conversation: conversationOf(payload.Channel.Name, payload.Channel.ID),
+		ResponseURL:  payload.ResponseURL,
 	}
 	if err := action.readValue(payload.Actions[0].Value); err != nil {
 		return Interaction{}, err
