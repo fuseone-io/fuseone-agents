@@ -132,6 +132,29 @@ Essa opção também inclui mensagens escritas por outras pessoas. Elas podem se
 enviadas ao provedor de modelo configurado. Ligue só em canais onde essa
 consequência foi aceita.
 
+## Anexos de texto
+
+Se "Ler anexos de texto" estiver ligado numa conversa que inicia runs por
+menções ou por watched messages, os arquivos de texto que vierem com a
+mensagem entram no run como input não confiável. O CSV de um parceiro ou o
+log de um incidente passa a ser a própria pergunta: uma menção só com um
+arquivo, ou um arquivo compartilhado num canal observado, abre um run.
+
+- O app precisa do escopo de bot `files:read`. Sem ele, cada arquivo aparece
+  como não lido com `missing_scope`, e o run abre mesmo assim.
+- Só arquivos de texto são lidos: CSV, JSON, YAML, logs, texto puro e
+  parecidos. Os bytes são conferidos, não só o tipo.
+- Até cinco arquivos de 96 KiB. Cada arquivo é lido inteiro ou aparece com o
+  motivo de não ter sido lido (`too_large`, `not_text`, `missing_scope`,
+  `unavailable`, `limit_reached`). Nenhum arquivo é lido pela metade, e os que
+  passarem do quinto são contados, não lidos.
+- Os bytes são baixados só de `files.slack.com`, com o token do bot, sem seguir
+  redirect.
+
+Como no contexto da thread, os arquivos podem ter sido escritos por outras
+pessoas e podem ser enviados ao provedor de modelo configurado. Ligue só em
+canais onde essa consequência foi aceita. Salas de chamados não leem anexos.
+
 ## Checklist de diagnóstico
 
 Se o agente não iniciou:

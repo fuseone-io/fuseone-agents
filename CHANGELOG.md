@@ -39,6 +39,15 @@ field" is a commit message.
   another list or by the block list) show beside the row before saving, and the sheet stops
   at sixteen lists. The card counts the extra lists.
   No migration.
+- **A Slack conversation can read the text files that come with an ask.** A conversation
+  that starts runs from mentions or watched messages gains "Read text attachments" (API
+  field `attachments`). Where it is on, up to five text files of 96 KiB each enter the run
+  as untrusted input, each read whole or named with the reason it was not read, and a file
+  shared in a watched channel opens a run (#516). The model is sent at most 96 KiB of file
+  text per ask. The Slack app needs the `files:read` bot scope; without it the files are
+  named `missing_scope`. Off by default, so nothing changes until a conversation turns it
+  on. No migration. A rollback ignores the choice and stops reading files; saving the
+  conversation from an older console turns it off.
 
 ## [0.156.0] — 2026-12-10
 
