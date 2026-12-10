@@ -62,7 +62,10 @@ func watchedHooks(t *testing.T) watchedDoor {
 	return watchedDoor{hooks: hooks, spy: spy}
 }
 
-type watchRulesStub struct{ source string }
+type watchRulesStub struct {
+	source      string
+	attachments bool
+}
 
 func (r watchRulesStub) WatchFor(
 	_ context.Context, _ channel.Via, _ string, source channel.Source,
@@ -72,6 +75,7 @@ func (r watchRulesStub) WatchFor(
 	}
 	return channel.WatchRule{
 		Agent: "troubleshooting-sre", RunAs: "usr_opsbot", Sources: []string{r.source},
+		Attachments: r.attachments,
 	}, true, nil
 }
 

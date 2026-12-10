@@ -501,3 +501,52 @@ func blockDelivery(t *testing.T, content string) string {
 	}
 	return got.Text
 }
+
+// A file posted with a line of text arrives as a message with the file_share
+// subtype. It is read as a watch candidate and marked, so the door can drop it
+// for every conversation that did not ask for attachments.
+func TestReadAnyDelivery_aFileShare_isAMarkedWatchCandidate(t *testing.T) {
+	t.Parallel()
+
+	got, err := slack.ReadAnyDelivery([]byte(`{
+	  "type":"event_callback","event_id":"Ev301",
+	  "event":{"type":"message","subtype":"file_share","channel":"C07-ops",
+	           "user":"U9","text":"o log do incidente","ts":"1786.6",
+	           "files":[{"id":"F1","name":"incident.log"}]}
+	}`))
+	if err != nil {
+		t.Fatalf("ReadAnyDelivery: %v", err)
+	}
+	if got.Kind != slack.DeliveryMessage || !got.FileShare || got.Source.User != "U9" {
+		t.Fatalf("delivery = %+v, want a watch candidate marked as a file share", got)
+	}
+}
+
+// Only file_share is let through: every other subtype is still not an alert.
+func TestReadAnyDelivery_otherSubtypes_stillNotAnAsk(t *testing.T) {
+	t.Parallel()
+
+	for _, subtype := range []string{"message_changed", "channel_join", "file_comment"} {
+		_, err := slack.ReadAnyDelivery([]byte(`{
+		  "type":"event_callback","event_id":"Ev302",
+		  "event":{"type":"message","subtype":"` + subtype + `","channel":"C07-ops",
+		           "user":"U9","text":"x","ts":"1786.7"}
+		}`))
+		if !errors.Is(err, slack.ErrNotAnAsk) {
+			t.Errorf("%s: err = %v, want ErrNotAnAsk", subtype, err)
+		}
+	}
+}
+
+// A plain message is not marked: the mark is what the door filters on.
+func TestReadAnyDelivery_aPlainMessage_isNotMarkedAsFileShare(t *testing.T) {
+	t.Parallel()
+
+	got, err := slack.ReadAnyDelivery([]byte(`{
+	  "type":"event_callback","event_id":"Ev303",
+	  "event":{"type":"message","channel":"C07-ops","user":"U9","text":"x","ts":"1786.8"}
+	}`))
+	if err != nil || got.FileShare {
+		t.Fatalf("delivery = %+v, err = %v, want an unmarked message", got, err)
+	}
+}

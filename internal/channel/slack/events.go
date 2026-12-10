@@ -67,6 +67,10 @@ type Delivery struct {
 	// a reaction delivery and empty on every other: it is a name, not text,
 	// and nothing reads it as words.
 	Reaction string
+	// FileShare marks a watched message that arrived because somebody shared
+	// a file. It is read only where the conversation opted into attachments:
+	// everywhere else the door drops it, as it did before attachments existed.
+	FileShare bool
 }
 
 /*
@@ -230,10 +234,11 @@ func reaction(e envelope) (Delivery, error) {
 }
 
 func ordinaryMessage(e envelope) (Delivery, error) {
-	// Edits, deletes, joins and file shares are not a new alert. Bot messages
-	// are the ordinary form an alerting system posts, so they are allowed
-	// through to the watch-rule filter.
-	if e.Event.Subtype != "" && e.Event.Subtype != "bot_message" {
+	// Edits, deletes and joins are not a new alert. Bot messages are the
+	// ordinary form an alerting system posts, and a file share is a message
+	// with a file on it; both go through to the watch-rule filter, which
+	// drops a file share unless the conversation reads attachments.
+	if !watchableSubtype(e.Event.Subtype) {
 		return Delivery{}, fmt.Errorf("%w: not a plain message", ErrNotAnAsk)
 	}
 	source := sourceOf(e)
@@ -256,7 +261,12 @@ func ordinaryMessage(e envelope) (Delivery, error) {
 		Source:       source,
 		Text:         messageText(e),
 		Thread:       thread,
+		FileShare:    e.Event.Subtype == "file_share",
 	}, nil
+}
+
+func watchableSubtype(subtype string) bool {
+	return subtype == "" || subtype == "bot_message" || subtype == "file_share"
 }
 
 func sourceOf(e envelope) channel.Source {

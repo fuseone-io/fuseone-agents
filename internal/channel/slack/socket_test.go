@@ -232,9 +232,10 @@ func (s *socketSeen) MarkAccountSeen(
 }
 
 type socketRules struct {
-	source string
-	agent  domain.AgentID
-	runAs  domain.UserID
+	source      string
+	agent       domain.AgentID
+	runAs       domain.UserID
+	attachments bool
 }
 
 type socketTicketRouter struct {
@@ -257,6 +258,7 @@ func (r socketRules) WatchFor(
 	}
 	return channel.WatchRule{
 		Agent: r.agent, RunAs: r.runAs, Sources: []string{r.source},
+		Attachments: r.attachments,
 	}, true, nil
 }
 
