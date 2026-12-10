@@ -5,6 +5,16 @@ import (
 	"strings"
 )
 
+/*
+attachmentTranscriptBudget is how much file text one ask sends the model.
+
+Separate from what is stored. The record keeps every file the channel read, up
+to 1 MiB, as the evidence of what was asked; the model is sent what fits here,
+below the 128 KiB the tool results get, because a first call is paid for by
+whoever the conversation accepts and the engine knows no model's window.
+*/
+const attachmentTranscriptBudget = 96 << 10
+
 type channelAttachmentsTranscript struct {
 	Files []struct {
 		Name    string `json:"name"`
@@ -35,12 +45,20 @@ func attachmentParts(a *channelAttachmentsTranscript) []string {
 	if a.Unavailable != "" {
 		b.WriteString("\nAttachments unavailable: " + oneLine(a.Unavailable))
 	}
+	sent, full := 0, false
 	for _, f := range a.Files {
 		name := oneLine(f.Name)
 		if f.Skipped != "" {
 			fmt.Fprintf(&b, "\n- %s: not read (%s)", name, oneLine(f.Skipped))
 			continue
 		}
+		// In order, until one does not fit: a later, smaller file shown in
+		// its place would read as though the earlier one were not there.
+		if full = full || sent+len(f.Text) > attachmentTranscriptBudget; full {
+			fmt.Fprintf(&b, "\n- %s: not shown (limit_reached), %d bytes stored", name, len(f.Text))
+			continue
+		}
+		sent += len(f.Text)
 		fence := digest([]byte(f.Text))
 		fmt.Fprintf(&b, "\n--- begin file %s (%s, %d bytes) %s ---\n%s\n--- end file %s ---",
 			name, oneLine(f.Type), f.Bytes, fence, f.Text, fence)

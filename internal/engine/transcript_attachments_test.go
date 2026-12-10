@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -46,7 +47,7 @@ func TestBuildTranscript_anAttachment_isShownWholeAsEvidence(t *testing.T) {
 // says it was compacted.
 func TestBuildTranscript_aLargeAttachment_isNotCompacted(t *testing.T) {
 	t.Parallel()
-	body := strings.Repeat("H", 100<<10) + "MIDDLE-MUST-REACH-THE-MODEL" + strings.Repeat("T", 100<<10)
+	body := strings.Repeat("H", 40<<10) + "MIDDLE-MUST-REACH-THE-MODEL" + strings.Repeat("T", 40<<10)
 	turns := channelTurns(t, map[string]any{
 		"text": "inclua",
 		"attachments": map[string]any{"files": []map[string]any{{
@@ -166,5 +167,55 @@ func TestBuildTranscript_filesPastTheCount_areCounted(t *testing.T) {
 
 	if !strings.Contains(turns[0].Text, "495 more files were not read (limit_reached)") {
 		t.Fatalf("input does not count the files left out:\n%s", turns[0].Text)
+	}
+}
+
+/*
+What the model is sent is bounded on its own. The stored record keeps every
+file it read — up to 1 MiB — but that is hundreds of thousands of tokens on a
+first call, from anybody the conversation accepts. Files are shown whole, in
+order, while they fit the transcript budget; the rest are named.
+*/
+func TestBuildTranscript_attachmentsPastTheModelBudget_areNamedNotSent(t *testing.T) {
+	t.Parallel()
+	// Four of 250 KB: what a stored record within its 1 MiB can hold.
+	files := make([]map[string]any, 0, 4)
+	for i := range 4 {
+		body := strings.Repeat(string(rune('a'+i)), 250*1000)
+		files = append(files, map[string]any{
+			"name": fmt.Sprintf("part%d.csv", i), "type": "text/csv", "bytes": len(body), "text": body,
+		})
+	}
+	turns := channelTurns(t, map[string]any{"text": "inclua", "attachments": map[string]any{"files": files}})
+
+	input := turns[0].Text
+	if len(input) > attachmentTranscriptBudget+8<<10 {
+		t.Fatalf("input is %d bytes, want within the %d budget and its framing", len(input), attachmentTranscriptBudget)
+	}
+	for i := range 4 {
+		want := fmt.Sprintf("part%d.csv: not shown (limit_reached)", i)
+		if !strings.Contains(input, want) {
+			t.Fatalf("input does not name %q:\n%.300s", want, input)
+		}
+	}
+}
+
+// The ones that fit are sent whole, in order, until one does not: a smaller
+// file after it is not shown in its place.
+func TestBuildTranscript_attachmentsWithinTheModelBudget_areSentInOrder(t *testing.T) {
+	t.Parallel()
+	half := attachmentTranscriptBudget/2 - 1
+	turns := channelTurns(t, map[string]any{"text": "", "attachments": map[string]any{"files": []map[string]any{
+		{"name": "a.txt", "bytes": half, "text": strings.Repeat("a", half)},
+		{"name": "b.txt", "bytes": half, "text": strings.Repeat("b", half)},
+		{"name": "c.txt", "bytes": half, "text": strings.Repeat("c", half)},
+		{"name": "d.txt", "bytes": 1, "text": "d"},
+	}}})
+
+	input := turns[0].Text
+	if !strings.Contains(input, strings.Repeat("a", half)) || !strings.Contains(input, strings.Repeat("b", half)) ||
+		!strings.Contains(input, "c.txt: not shown (limit_reached)") ||
+		!strings.Contains(input, "d.txt: not shown (limit_reached)") {
+		t.Fatalf("want a and b whole, c and the smaller d after it named:\n%.200s", input)
 	}
 }
