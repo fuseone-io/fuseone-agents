@@ -40,24 +40,69 @@ func TestSettingValue_cloudflareMaxEntries_roundTrip(t *testing.T) {
 	}
 }
 
-// A list that pages past the instance's size is refused by name, never read
-// in part: a partial read would call an entry absent that is there.
+// A list holding more than the instance's size is refused by name, never read
+// in part: a partial read would call an entry absent that is there. Entries
+// are counted, not pages, so a short last page cannot carry a list past it.
 func TestHTTPCloudflareClient_items_pastMaxEntries_isTooLarge(t *testing.T) {
 	t.Parallel()
-	for maxEntries, pages := range map[int]int{0: 20, 1000: 2, 1001: 3} {
-		requests := 0
-		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			requests++
-			fmt.Fprint(w, `{"success":true,"result":[{"id":"x","ip":"45.10.20.7"}],"result_info":{"cursors":{"after":"more"}}}`)
-		}))
-		cfg := cloudflareTestConfig(server.URL)
-		cfg.MaxEntries = maxEntries
-		_, err := NewHTTPCloudflareClient(server.Client()).Items(t.Context(), cfg, SecretValue{value: "t"})
-		server.Close()
-		if !errors.Is(err, errCloudflareListTooLarge) || requests != pages {
-			t.Errorf("maxEntries %d: %d requests, err %v; want %d and too large", maxEntries, requests, err, pages)
+	for _, tc := range []struct{ maxEntries, total int }{
+		{1, 2}, {1001, 1500}, {0, 10001}, {500, 501},
+	} {
+		_, err := itemsFrom(t, tc.maxEntries, tc.total)
+		if !errors.Is(err, errCloudflareListTooLarge) {
+			t.Errorf("maxEntries %d, %d entries: err %v, want too large", tc.maxEntries, tc.total, err)
 		}
 	}
+	for _, tc := range []struct{ maxEntries, total int }{
+		{1, 1}, {1001, 1001}, {0, 10000}, {500, 500},
+	} {
+		items, err := itemsFrom(t, tc.maxEntries, tc.total)
+		if err != nil || len(items) != tc.total {
+			t.Errorf("maxEntries %d, %d entries: read %d, err %v; want all of them", tc.maxEntries, tc.total, len(items), err)
+		}
+	}
+}
+
+// A page that is empty yet points to another is not Cloudflare's: it would
+// page forever without growing the count.
+func TestHTTPCloudflareClient_items_anEmptyPageWithACursor_isRefused(t *testing.T) {
+	t.Parallel()
+	requests := 0
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		fmt.Fprint(w, `{"success":true,"result":[],"result_info":{"cursors":{"after":"more"}}}`)
+	}))
+	defer server.Close()
+
+	_, err := NewHTTPCloudflareClient(server.Client()).Items(t.Context(), cloudflareTestConfig(server.URL), SecretValue{value: "t"})
+	if err == nil || errors.Is(err, errCloudflareListTooLarge) || requests != 1 {
+		t.Fatalf("%d requests, err %v; want one request refused as unusable", requests, err)
+	}
+}
+
+// itemsFrom reads a list of total entries served in Cloudflare's pages of 500.
+func itemsFrom(t *testing.T, maxEntries, total int) ([]CloudflareListItem, error) {
+	t.Helper()
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := 0
+		if cursor := r.URL.Query().Get("cursor"); cursor != "" {
+			_, _ = fmt.Sscan(cursor, &start)
+		}
+		end := min(start+cloudflarePageSize, total)
+		items := make([]string, 0, end-start)
+		for i := start; i < end; i++ {
+			items = append(items, fmt.Sprintf(`{"id":"i%d","ip":"45.10.%d.%d"}`, i, i/256, i%256))
+		}
+		next := ""
+		if end < total {
+			next = fmt.Sprint(end)
+		}
+		fmt.Fprintf(w, `{"success":true,"result":[%s],"result_info":{"cursors":{"after":%q}}}`, strings.Join(items, ","), next)
+	}))
+	defer server.Close()
+	cfg := cloudflareTestConfig(server.URL)
+	cfg.MaxEntries = maxEntries
+	return NewHTTPCloudflareClient(server.Client()).Items(t.Context(), cfg, SecretValue{value: "t"})
 }
 
 // The cursor is Cloudflare's opaque text and may come back through a model:
