@@ -30,6 +30,13 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.156.0] — 2026-12-10
+
+A Cloudflare instance can read and write lists other than its block list: allow lists fed with
+partner addresses and ranges, and reference lists it only reads (#511). No migration. Once any
+instance names extra lists or a list size, do not roll back below this release; the rollback
+floors of 0.152.0 hold.
+
 ### Upgrade notes
 
 - **Once any Cloudflare instance names extra lists or a list size, do not roll back below
@@ -50,13 +57,13 @@ field" is a commit message.
   default), and runs only when a click or a standing approval released it. Allowed entries
   do not expire. A save that omits `lists` keeps them. An instance that names no extra list
   is offered the same three block tools as before, and a tool it does not offer is never
-  answered by an MCP server publishing the same name. No migration.
+  answered by an MCP server publishing the same name. No migration (#511).
 - **A Cloudflare instance's list size is configurable.** `cloudflare.maxEntries` (default
   10000, at most 500000) bounds how many entries any of its lists may hold and still be
   read whole. Every tool that reads a list whole fails with `connector_list_too_large` on a
   list past it instead of reading it in part, and so does an `allow_ips` call that would
   grow the list past it; `list_entries` reads one page per call and is not bounded by it. A
-  save that omits it keeps the stored value.
+  save that omits it keeps the stored value (#511).
 
 ## [0.155.0] — 2026-12-08
 
