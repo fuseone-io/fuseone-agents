@@ -172,7 +172,7 @@ func (r SocketReceiver) handleEvent(
 		AskedBy: delivery.User, Text: delivery.Text, Thread: delivery.Thread,
 		Source: delivery.Source, Payload: envelope.Payload,
 	}
-	if r.Tickets != nil {
+	if r.Tickets != nil && !delivery.FileShare {
 		intent, ok, err := r.Tickets.Route(ctx, channel.TicketCandidate{
 			Connection: r.Channel, ConnectionScope: r.Scope, Conversation: delivery.Conversation,
 			Message: delivery.Message, Thread: delivery.Thread,
@@ -202,7 +202,9 @@ func (r SocketReceiver) handleEvent(
 		if err != nil {
 			return nil, fmt.Errorf("slack: read watch rule: %w", err)
 		}
-		if !ok {
+		// A file share opens a run only where the conversation reads
+		// attachments; everywhere else it is dropped as it always was.
+		if !ok || (delivery.FileShare && !rule.Attachments) {
 			return AckSocketEnvelope(envelope.EnvelopeID)
 		}
 		arrival.Agent = rule.Agent

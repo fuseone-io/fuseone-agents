@@ -740,6 +740,8 @@ type consumerParts struct {
 	subjects     *subjectStub
 	threadPolicy *threadPolicyStub
 	threads      *threadReaderStub
+	attachPolicy *attachmentPolicyStub
+	attachments  *attachmentReaderStub
 	opener       *openerSpy
 	answers      *answerSpy
 	published    []domain.AgentSummary
@@ -768,6 +770,8 @@ func consumerWith(
 		subjects:     &subjectStub{found: true},
 		threadPolicy: &threadPolicyStub{},
 		threads:      &threadReaderStub{},
+		attachPolicy: &attachmentPolicyStub{},
+		attachments:  &attachmentReaderStub{},
 		opener:       &openerSpy{},
 		answers:      &answerSpy{},
 		published: []domain.AgentSummary{
@@ -794,6 +798,7 @@ func consumerWith(
 	c := channel.NewConsumer(p.inbox, "worker-1", slog.New(slog.NewTextHandler(io.Discard, nil))).
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
+		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		})
@@ -808,6 +813,7 @@ func consumerLike(t *testing.T, p *consumerParts, owner string) *channel.Consume
 	return channel.NewConsumer(p.inbox, owner, slog.New(slog.NewTextHandler(io.Discard, nil))).
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
+		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		})

@@ -39,14 +39,24 @@ func compactRunInputForTranscript(trigger string, content []byte) ([]byte, strin
 
 func runInputForTranscript(trigger string, content []byte) ([]byte, string) {
 	if trigger == "channel" {
-		if projected, ok := channelAskForTranscript(content); ok {
+		if projected, files, ok := channelAskForTranscript(content); ok {
+			note := ""
 			if len(projected) > channelInputCompactAfter {
-				return compactRawChannelInput(projected), channelInputCompactionNote(content, nil)
+				projected, note = compactRawChannelInput(projected), channelInputCompactionNote(content, nil)
 			}
-			return projected, ""
+			return joinParts(projected, files), note
 		}
 	}
 	return compactRunInputForTranscript(trigger, content)
+}
+
+// joinParts puts the attachments after the ask, which alone was compacted.
+func joinParts(ask []byte, files []string) []byte {
+	parts := files
+	if len(ask) > 0 {
+		parts = append([]string{string(ask)}, files...)
+	}
+	return []byte(strings.Join(parts, "\n\n"))
 }
 
 type channelAskTranscript struct {
@@ -54,8 +64,9 @@ type channelAskTranscript struct {
 		Kind string `json:"kind"`
 		Run  string `json:"run"`
 	} `json:"subject,omitempty"`
-	Text   string                   `json:"text"`
-	Thread *channelThreadTranscript `json:"thread,omitempty"`
+	Text        string                        `json:"text"`
+	Thread      *channelThreadTranscript      `json:"thread,omitempty"`
+	Attachments *channelAttachmentsTranscript `json:"attachments,omitempty"`
 }
 
 type channelThreadTranscript struct {
@@ -84,10 +95,10 @@ other field would have the same defect waiting behind it, so nothing chooses:
 an ask with nothing in it projects to nothing, which is honest and carries no
 metadata. Only content that is not an ask at all — not JSON — falls back.
 */
-func channelAskForTranscript(content []byte) ([]byte, bool) {
+func channelAskForTranscript(content []byte) ([]byte, []string, bool) {
 	var ask channelAskTranscript
 	if err := json.Unmarshal(content, &ask); err != nil {
-		return nil, false
+		return nil, nil, false
 	}
 
 	parts := make([]string, 0, 4)
@@ -98,7 +109,7 @@ func channelAskForTranscript(content []byte) ([]byte, bool) {
 		parts = append(parts, fmt.Sprintf("Thread subject: run %s.", ask.Subject.Run))
 	}
 	parts = append(parts, threadContextParts(ask.Thread)...)
-	return []byte(strings.Join(parts, "\n\n")), true
+	return []byte(strings.Join(parts, "\n\n")), attachmentParts(ask.Attachments), true
 }
 
 // threadContextParts is the surrounding evidence, as sections.

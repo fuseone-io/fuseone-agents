@@ -35,6 +35,7 @@ type Driver interface {
 	Say(ctx context.Context, conversation, thread, text string) error
 	SayOutcome(ctx context.Context, conversation, thread, text string) error
 	Thread(ctx context.Context, conversation, thread, before string) (channel.ThreadContext, error)
+	Attachments(ctx context.Context, payload []byte) (channel.Attachments, error)
 	OpenReview(ctx context.Context, opening channel.ReviewOpening) (string, error)
 }
 
@@ -112,6 +113,17 @@ func (d *Drivers) Thread(
 		return channel.ThreadContext{}, err
 	}
 	return driver.Thread(ctx, conversation, thread, before)
+}
+
+// Attachments reads the files of an ask with the connection that received it.
+func (d *Drivers) Attachments(
+	ctx context.Context, name string, payload []byte,
+) (channel.Attachments, error) {
+	driver, err := d.driver(ctx, name)
+	if err != nil {
+		return channel.Attachments{}, err
+	}
+	return driver.Attachments(ctx, payload)
 }
 
 func (d *Drivers) driver(ctx context.Context, name string) (Driver, error) {

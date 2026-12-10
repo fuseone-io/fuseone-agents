@@ -39,6 +39,8 @@ type Consumer struct {
 	willing      Willing
 	subjects     Subjects
 	threadPolicy ThreadContextPolicy
+	attachPolicy AttachmentPolicy
+	attachments  AttachmentReader
 	threads      ThreadReader
 	opener       Opens
 	answers      Answers
@@ -69,6 +71,9 @@ type structuredAsk struct {
 	AskedBy string         `json:"asked_by,omitempty"`
 	Source  string         `json:"source,omitempty"`
 	Thread  *ThreadContext `json:"thread,omitempty"`
+	// Attachments are the files that came with the ask, when the
+	// conversation chose to read them.
+	Attachments *Attachments `json:"attachments,omitempty"`
 }
 
 type askSubject struct {
@@ -113,6 +118,14 @@ func (c *Consumer) WithOutcomes(outcomes Outcomes, content engine.ContentStore) 
 // a mention to start a run.
 func (c *Consumer) WithThreadContext(policy ThreadContextPolicy, reader ThreadReader) *Consumer {
 	c.threadPolicy, c.threads = policy, reader
+	return c
+}
+
+// WithAttachments wires optional reading of the files that come with an ask.
+// Optional and explicit for the same reason as the thread context: reading a
+// person's files is a decision of its own, made per conversation.
+func (c *Consumer) WithAttachments(policy AttachmentPolicy, reader AttachmentReader) *Consumer {
+	c.attachPolicy, c.attachments = policy, reader
 	return c
 }
 

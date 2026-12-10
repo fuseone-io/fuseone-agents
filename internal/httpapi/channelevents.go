@@ -140,7 +140,7 @@ func (h *ChannelHooks) slackEvent(w http.ResponseWriter, r *http.Request) {
 		AskedBy: delivery.User, Text: delivery.Text, Thread: delivery.Thread,
 		Source: delivery.Source, Payload: body,
 	}
-	if h.tickets != nil {
+	if h.tickets != nil && !delivery.FileShare {
 		intent, ok, err := h.tickets.Route(r.Context(), channel.TicketCandidate{
 			Connection: name, ConnectionScope: held.Scope, Conversation: delivery.Conversation,
 			Message: delivery.Message, Thread: delivery.Thread,
@@ -174,7 +174,9 @@ func (h *ChannelHooks) slackEvent(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		if !ok {
+		// A file share opens a run only where the conversation reads
+		// attachments; everywhere else it is dropped as it always was.
+		if !ok || (delivery.FileShare && !rule.Attachments) {
 			w.WriteHeader(http.StatusOK)
 			return
 		}

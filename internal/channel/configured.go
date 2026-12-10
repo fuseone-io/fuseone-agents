@@ -392,6 +392,8 @@ type conversationValue struct {
 	Agent         domain.AgentID `json:"agent,omitempty"`
 	RunAs         domain.UserID  `json:"runAs,omitempty"`
 	ThreadContext bool           `json:"threadContext,omitempty"`
+	// Attachments says the files that come with an ask are read into it.
+	Attachments bool `json:"attachments,omitempty"`
 	// DirectApprovals is outbound, like Wants and unlike Mode: it says an
 	// approval announced here also reaches the people who may decide it,
 	// privately.
@@ -487,6 +489,10 @@ type WatchRule struct {
 	Agent   domain.AgentID
 	RunAs   domain.UserID
 	Sources []string
+	// Attachments is the conversation reading files: the door admits a
+	// watched file share only where it is on, so a conversation that did not
+	// choose it keeps ignoring them as it always did.
+	Attachments bool
 }
 
 // WatchFor returns the automation rule for this source in this conversation.
@@ -522,7 +528,7 @@ func (c *Configured) WatchFor(
 	if v.Agent == "" || v.RunAs == "" || !source.Matches(v.Sources) {
 		return WatchRule{}, false, nil
 	}
-	return WatchRule{Agent: v.Agent, RunAs: v.RunAs, Sources: v.Sources}, true, nil
+	return WatchRule{Agent: v.Agent, RunAs: v.RunAs, Sources: v.Sources, Attachments: v.Attachments}, true, nil
 }
 
 // storedConversation is one row read back, kept with the scope it was stored

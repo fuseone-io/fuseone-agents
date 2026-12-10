@@ -92,6 +92,7 @@ func (c *Consumer) recorded(
 	if err != nil {
 		return nil, Refusal{}, err
 	}
+	fitInput(&record)
 	if !record.carriesAQuestion() {
 		why := "Nothing in this message could be read as a question, so no agent was started."
 		if fromMention(a) {
@@ -353,6 +354,8 @@ func (r structuredAsk) carriesAQuestion() bool {
 		return true
 	case r.Subject != nil:
 		return true
+	case r.Attachments != nil && len(r.Attachments.Files) > 0:
+		return true
 	default:
 		return r.Thread != nil && len(r.Thread.Messages) > 0
 	}
@@ -402,6 +405,13 @@ func (c *Consumer) structured(
 	out := structuredAsk{Text: ask.Text, AskedBy: string(asker)}
 	if a.Source.Key() != "" {
 		out.Source = a.Source.Key()
+	}
+	attach, err := c.includeAttachments(ctx, a)
+	if err != nil {
+		return structuredAsk{}, err
+	}
+	if attach {
+		out.Attachments = c.readAttachments(ctx, a)
 	}
 
 	// An ask that started its own thread is its own parent, and has no subject
