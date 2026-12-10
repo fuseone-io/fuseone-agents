@@ -41,10 +41,11 @@ field" is a commit message.
   No migration.
 - **A Slack conversation can read the text files that come with an ask.** A conversation
   that starts runs from mentions or watched messages gains "Read text attachments" (API
-  field `attachments`). Where it is on, up to five text files of 96 KiB each enter the run
-  as untrusted input, each read whole or named with the reason it was not read, and a file
-  shared in a watched channel opens a run (#516). The model is sent at most 96 KiB of file
-  text per ask. The Slack app needs the `files:read` bot scope; without it the files are
+  field `attachments`). Where it is on, up to five text files of 96 KiB each are stored with
+  the run as untrusted input, each read whole or named with the reason it was not read, and
+  a file shared in a watched channel opens a run (#516). The model is sent at most 96 KiB of
+  attachment text in total, in order; the file that does not fit and every one after it
+  appear by name only. The Slack app needs the `files:read` bot scope; without it the files are
   named `missing_scope`. Off by default, so nothing changes until a conversation turns it
   on. No migration. A rollback ignores the choice and stops reading files; saving the
   conversation from an older console turns it off.

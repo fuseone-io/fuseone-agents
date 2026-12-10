@@ -144,10 +144,14 @@ arquivo, ou um arquivo compartilhado num canal observado, abre um run.
   como não lido com `missing_scope`, e o run abre mesmo assim.
 - Só arquivos de texto são lidos: CSV, JSON, YAML, logs, texto puro e
   parecidos. Os bytes são conferidos, não só o tipo.
-- Até cinco arquivos de 96 KiB. Cada arquivo é lido inteiro ou aparece com o
-  motivo de não ter sido lido (`too_large`, `not_text`, `missing_scope`,
-  `unavailable`, `limit_reached`). Nenhum arquivo é lido pela metade, e os que
-  passarem do quinto são contados, não lidos.
+- Até cinco arquivos de 96 KiB são guardados. Cada arquivo é lido inteiro ou
+  aparece com o motivo de não ter sido lido (`too_large`, `not_text`,
+  `missing_scope`, `unavailable`, `limit_reached`). Nenhum arquivo é lido pela
+  metade, e os que passarem do quinto são contados, não lidos.
+- O modelo recebe no máximo 96 KiB de texto de anexos no total, em ordem. O
+  arquivo que não couber e os seguintes aparecem apenas pelo nome, como
+  `not shown (limit_reached)`: dois arquivos de 60 KiB são guardados, e só o
+  primeiro chega inteiro ao modelo.
 - Os bytes são baixados só de `files.slack.com`, com o token do bot, sem seguir
   redirect.
 

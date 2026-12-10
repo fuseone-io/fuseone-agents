@@ -144,10 +144,14 @@ channel, opens a run.
   not read with `missing_scope`, and the run still opens.
 - Only text files are read: CSV, JSON, YAML, logs, plain text and the like.
   The bytes are checked as well as the type.
-- Up to five files, 96 KiB each. Each file is read whole or named with the
-  reason it was not read (`too_large`, `not_text`, `missing_scope`,
+- Up to five files of 96 KiB each are stored. Each file is read whole or named
+  with the reason it was not read (`too_large`, `not_text`, `missing_scope`,
   `unavailable`, `limit_reached`). A file is never read in part, and files past
   the fifth are counted, not read.
+- The model is sent at most 96 KiB of attachment text in total, in order. The
+  file that does not fit and every one after it appear by name only, as
+  `not shown (limit_reached)`: two files of 60 KiB are both stored, and only the
+  first reaches the model whole.
 - The bytes are fetched only from `files.slack.com` with the bot token, and no
   redirect is followed.
 
