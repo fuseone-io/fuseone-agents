@@ -15,19 +15,6 @@ import (
 // and an allowed partner stays until somebody decides otherwise.
 const cloudflareAllowPrefix = "fuseone:allow:"
 
-// cloudflareNeverAllowed is refuseAlways as ranges, so a CIDR that merely
-// overlaps private, loopback, link-local, multicast or unspecified space is
-// refused as an address inside it would be.
-var cloudflareNeverAllowed = []netip.Prefix{
-	netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"),
-	netip.MustParsePrefix("192.168.0.0/16"), netip.MustParsePrefix("127.0.0.0/8"),
-	netip.MustParsePrefix("169.254.0.0/16"), netip.MustParsePrefix("224.0.0.0/4"),
-	netip.MustParsePrefix("0.0.0.0/32"),
-	netip.MustParsePrefix("fc00::/7"), netip.MustParsePrefix("::1/128"),
-	netip.MustParsePrefix("fe80::/10"), netip.MustParsePrefix("ff00::/8"),
-	netip.MustParsePrefix("::/128"),
-}
-
 func (l *Layer) invokeCloudflareLists(
 	ctx context.Context, instance Instance, op connectors.Operation, call engine.Call,
 ) (engine.ToolResult, error) {
@@ -50,8 +37,9 @@ cloudflareAllow adds a batch to an allow list.
 Opening access carries a decision's identity, as removing a block does: a
 click or a standing approval, never a policy allow on its own. Every entry is
 judged before anything is written, and one refusal refuses the batch — what a
-person approved is exactly what goes in, or nothing does. The count is never
-bounded; the width of each range is, by the list's minimum.
+person approved is exactly what goes in, or nothing does. A call carries at
+most maxAllowEntriesPerCall entries, under a click or a standing approval
+alike; the width of each range is bounded by the list's minimum.
 */
 func (l *Layer) cloudflareAllow(
 	ctx context.Context, instance Instance, credential SecretValue, call engine.Call,
@@ -59,19 +47,7 @@ func (l *Layer) cloudflareAllow(
 	if call.DecidedBy == "" {
 		return failed(CodeConnectorNeedsDecision), nil
 	}
-	var args struct {
-		List    string   `json:"list"`
-		Entries []string `json:"entries"`
-		Reason  string   `json:"reason,omitempty"`
-	}
-	if !decodeStrict(call.Args, &args) || len(args.Entries) == 0 {
-		return failed(CodeConnectorBadArguments), nil
-	}
-	list, ok := instance.Cloudflare.list(args.List)
-	if !ok || list.Role != CloudflareRoleAllow {
-		return failed(CodeConnectorBadArguments), nil
-	}
-	wanted, code := judgeAllowEntries(args.Entries, list)
+	list, wanted, reason, code := allowRequest(instance, call)
 	if code != "" {
 		return failed(code), nil
 	}
@@ -86,7 +62,7 @@ func (l *Layer) cloudflareAllow(
 		"added": prefixStrings(add), "alreadyPresent": prefixStrings(present),
 	}
 	if len(add) > 0 {
-		comment := commentWith(cloudflareAllowPrefix, l.cloudflare.now().UTC(), args.Reason)
+		comment := commentWith(cloudflareAllowPrefix, l.cloudflare.now().UTC(), reason)
 		batch := make([]CloudflareListItem, 0, len(add))
 		for _, entry := range add {
 			batch = append(batch, CloudflareListItem{IP: cloudflareEntryText(entry), Comment: comment})
@@ -98,6 +74,26 @@ func (l *Layer) cloudflareAllow(
 		result["operationId"], result["comment"] = operationID, comment
 	}
 	return l.storeJSON(ctx, call, domain.Labels{}, result)
+}
+
+// allowRequest reads an allow_ips call: an allow list of the instance, at
+// most maxAllowEntriesPerCall entries, every one judged.
+func allowRequest(instance Instance, call engine.Call) (CloudflareList, []netip.Prefix, string, string) {
+	var args struct {
+		List    string   `json:"list"`
+		Entries []string `json:"entries"`
+		Reason  string   `json:"reason,omitempty"`
+	}
+	if !decodeStrict(call.Args, &args) || len(args.Entries) == 0 ||
+		len(args.Entries) > maxAllowEntriesPerCall {
+		return CloudflareList{}, nil, "", CodeConnectorBadArguments
+	}
+	list, ok := instance.Cloudflare.list(args.List)
+	if !ok || list.Role != CloudflareRoleAllow {
+		return CloudflareList{}, nil, "", CodeConnectorBadArguments
+	}
+	wanted, code := judgeAllowEntries(args.Entries, list)
+	return list, wanted, args.Reason, code
 }
 
 // judgeAllowEntries parses every entry and refuses the batch on the first one
@@ -122,51 +118,19 @@ func judgeAllowEntries(raw []string, list CloudflareList) ([]netip.Prefix, strin
 	return out, ""
 }
 
-// parseAllowEntry reads one address or CIDR into its masked prefix. The
-// IPv4-mapped IPv6 spelling is refused: it names an IPv4 range under an IPv6
-// width, and which minimum would apply is exactly what must not be ambiguous.
-func parseAllowEntry(raw string) (netip.Prefix, bool) {
-	raw = strings.TrimSpace(raw)
-	var prefix netip.Prefix
-	if strings.Contains(raw, "/") {
-		parsed, err := netip.ParsePrefix(raw)
-		if err != nil {
-			return netip.Prefix{}, false
-		}
-		prefix = parsed
-	} else {
-		addr, err := netip.ParseAddr(raw)
-		if err != nil {
-			return netip.Prefix{}, false
-		}
-		prefix = netip.PrefixFrom(addr, addr.BitLen())
-	}
-	if prefix.Addr().Is4In6() || prefix.Addr().Zone() != "" {
-		return netip.Prefix{}, false
-	}
-	return prefix.Masked(), true
-}
-
-func neverAllowed(prefix netip.Prefix) bool {
-	for _, refused := range cloudflareNeverAllowed {
-		if refused.Overlaps(prefix) {
-			return true
-		}
-	}
-	return false
-}
-
 // splitCovered separates what the list already covers — the same entry or a
-// wider one containing it — from what must be added.
+// wider one containing it — from what must be added. The list is indexed by
+// width, so each wanted entry costs one lookup per width, not one per item.
 func splitCovered(wanted []netip.Prefix, items []CloudflareListItem) (add, present []netip.Prefix) {
-	existing := make([]netip.Prefix, 0, len(items))
+	existing := map[netip.Prefix]bool{}
+	widths := map[int]bool{}
 	for _, item := range items {
 		if prefix, ok := parseAllowEntry(item.IP); ok {
-			existing = append(existing, prefix)
+			existing[prefix], widths[prefix.Bits()] = true, true
 		}
 	}
 	for _, entry := range wanted {
-		if coveredBy(entry, existing) {
+		if coveredBy(entry, existing, widths) {
 			present = append(present, entry)
 		} else {
 			add = append(add, entry)
@@ -175,9 +139,12 @@ func splitCovered(wanted []netip.Prefix, items []CloudflareListItem) (add, prese
 	return add, present
 }
 
-func coveredBy(entry netip.Prefix, existing []netip.Prefix) bool {
-	for _, have := range existing {
-		if have.Bits() <= entry.Bits() && have.Contains(entry.Addr()) {
+func coveredBy(entry netip.Prefix, existing map[netip.Prefix]bool, widths map[int]bool) bool {
+	for bits := range widths {
+		if bits > entry.Bits() {
+			continue
+		}
+		if wider, err := entry.Addr().Prefix(bits); err == nil && existing[wider] {
 			return true
 		}
 	}

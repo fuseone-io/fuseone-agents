@@ -96,8 +96,9 @@ func cloudflareAllowSchema() map[string]any {
 		"entries": map[string]any{
 			"type":        "array",
 			"minItems":    1,
+			"maxItems":    maxAllowEntriesPerCall,
 			"items":       map[string]any{"type": "string"},
-			"description": "Addresses and CIDR ranges to allow, any number. One that is invalid, private or wider than the list allows refuses the whole call.",
+			"description": "Addresses and CIDR ranges to allow, at most 10000 per call. One that is invalid, private, reserved or wider than the list allows refuses the whole call.",
 		},
 		"reason": stringProp("Short plain-text reason, kept in each entry's comment."),
 	}, "list", "entries")
