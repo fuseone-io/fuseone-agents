@@ -30,6 +30,13 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.157.0] — 2026-12-10
+
+A Cloudflare instance's extra lists and list size are edited on the console (#513), and a
+Slack conversation can read the text files that come with an ask (#516, #517). No migration.
+Reading files is off until a conversation turns it on, and needs the Slack app's `files:read`
+bot scope. Nothing in this release adds a rollback floor; the floors of 0.156.0 hold.
+
 ### Added
 
 - **A Cloudflare instance's extra lists and list size are edited on the console.** The
@@ -38,12 +45,12 @@ field" is a commit message.
   The checks the server makes on a list (a reserved or repeated name, a List ID taken by
   another list or by the block list) show beside the row before saving, and the sheet stops
   at sixteen lists. The card counts the extra lists.
-  No migration.
+  No migration (#513).
 - **A Slack conversation can read the text files that come with an ask.** A conversation
   that starts runs from mentions or watched messages gains "Read text attachments" (API
   field `attachments`). Where it is on, up to five text files of 96 KiB each are stored with
   the run as untrusted input, each read whole or named with the reason it was not read, and
-  a file shared in a watched channel opens a run (#516). The model is sent at most 96 KiB of
+  a file shared in a watched channel opens a run (#516, #517). The model is sent at most 96 KiB of
   attachment text in total, in order; the file that does not fit and every one after it
   appear by name only. The Slack app needs the `files:read` bot scope; without it the files are
   named `missing_scope`. Off by default, so nothing changes until a conversation turns it
