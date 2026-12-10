@@ -80,6 +80,27 @@ func TestHTTPCloudflareClient_items_anEmptyPageWithACursor_isRefused(t *testing.
 	}
 }
 
+// Requests are bounded by the size in full pages, whatever the pages hold: a
+// server answering one entry and a cursor at a time is cut off at the page
+// bound, never followed entry by entry.
+func TestHTTPCloudflareClient_items_shortPages_stopAtThePageBound(t *testing.T) {
+	t.Parallel()
+	for maxEntries, pages := range map[int]int{0: 20, 1000: 2, 1001: 3} {
+		requests := 0
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			requests++
+			fmt.Fprintf(w, `{"success":true,"result":[{"id":"i%d","ip":"45.10.20.7"}],"result_info":{"cursors":{"after":"more"}}}`, requests)
+		}))
+		cfg := cloudflareTestConfig(server.URL)
+		cfg.MaxEntries = maxEntries
+		_, err := NewHTTPCloudflareClient(server.Client()).Items(t.Context(), cfg, SecretValue{value: "t"})
+		server.Close()
+		if err == nil || requests != pages {
+			t.Errorf("maxEntries %d: %d requests, err %v; want %d and refused", maxEntries, requests, err, pages)
+		}
+	}
+}
+
 // itemsFrom reads a list of total entries served in Cloudflare's pages of 500.
 func itemsFrom(t *testing.T, maxEntries, total int) ([]CloudflareListItem, error) {
 	t.Helper()

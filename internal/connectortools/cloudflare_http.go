@@ -70,10 +70,11 @@ func cloudflareItemsURL(cfg CloudflareConfig, cursor string) string {
 /*
 Items reads the whole configured list through its cursor pagination, counting
 entries against the instance's size after every page: a list holding more is
-refused, whatever the page sizes. An empty page that points to another would
-page forever without growing the count, so it is refused as unusable; every
-page therefore adds an entry, and the loop's bound is reached only by a list
-already past the size.
+refused, whatever the page sizes. Requests are bounded too, by the size in
+full pages: a list Cloudflare serves in full pages fits that bound, and one
+still pointing further past it is refused as too large rather than followed
+an entry at a time. An empty page that points to another is refused as
+unusable.
 */
 func (c *HTTPCloudflareClient) Items(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue,
@@ -81,7 +82,8 @@ func (c *HTTPCloudflareClient) Items(
 	limit := cloudflareMaxEntries(cfg)
 	var items []CloudflareListItem
 	cursor := ""
-	for range limit + 1 {
+	pages := (limit + cloudflarePageSize - 1) / cloudflarePageSize
+	for range pages {
 		page, next, err := c.ItemsPage(ctx, cfg, credential, cursor)
 		if err != nil {
 			return nil, err
