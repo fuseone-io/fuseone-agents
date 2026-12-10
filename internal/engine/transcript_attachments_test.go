@@ -14,7 +14,7 @@ import (
 The files that came with an ask reach the model whole.
 
 The 32 KiB compaction exists for a pasted alert nobody bounded. Attachments are
-bounded before they are stored — five files, 256 KiB each, 1 MiB in all — and a
+bounded before they are stored — five files, 96 KiB each, 1 MiB in all — and a
 partner list shown only by its head and tail is a list that silently lost the
 entries in the middle. So they are exempt, and framed as evidence.
 */

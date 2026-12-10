@@ -23,10 +23,11 @@ const (
 
 // The bounds of what one ask may carry: a partner's CSV, not a data dump. A
 // file past its bound is not read at all — a list read in part is a list that
-// silently lost entries.
+// silently lost entries. One file is bounded at what the model is sent of an
+// ask's files (96 KiB): a file it could never read is not worth downloading.
 const (
 	MaxAttachmentFiles      = 5
-	MaxAttachmentBytes      = 256 << 10
+	MaxAttachmentBytes      = 96 << 10
 	MaxAttachmentTotalBytes = 1 << 20
 	// MaxAttachmentLabelBytes bounds a file's name and type, which are the
 	// sharer's words and have no bound of their own.

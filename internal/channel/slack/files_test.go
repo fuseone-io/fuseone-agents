@@ -353,9 +353,14 @@ func TestAttachments_pastTheDeadline_restAreUnavailableUnasked(t *testing.T) {
 	}
 }
 
-// Past the total, the file that would cross it is named, never read in part.
-func TestAttachments_pastTheTotal_theCrossingFileIsNamed(t *testing.T) {
+// Five files at the bound are all read: the total is a ceiling five files at
+// the per-file bound stay under.
+func TestAttachments_fiveFilesAtTheBound_areAllRead(t *testing.T) {
 	t.Parallel()
+	if channel.MaxAttachmentFiles*channel.MaxAttachmentBytes > channel.MaxAttachmentTotalBytes {
+		t.Fatalf("five files at the bound (%d) pass the total (%d)",
+			channel.MaxAttachmentFiles*channel.MaxAttachmentBytes, channel.MaxAttachmentTotalBytes)
+	}
 	slackFiles := newFakeSlackFiles(t)
 	body := strings.Repeat("a", channel.MaxAttachmentBytes)
 	ids := []string{"F0", "F1", "F2", "F3", "F4"}
@@ -365,14 +370,10 @@ func TestAttachments_pastTheTotal_theCrossingFileIsNamed(t *testing.T) {
 
 	got := readAttachments(t, slackFiles.poster(), filePayload(ids...))
 
-	read := 0
-	for _, f := range got.Files[:4] {
-		if f.Text != "" {
-			read++
+	for i, f := range got.Files {
+		if f.Skipped != "" || len(f.Text) != channel.MaxAttachmentBytes {
+			t.Fatalf("file %d = skipped %q, %d bytes; want all five read whole", i, f.Skipped, len(f.Text))
 		}
-	}
-	if read != 4 || got.Files[4].Skipped != channel.AttachmentLimitReached || got.Files[4].Text != "" {
-		t.Fatalf("read = %d, fifth = %+v, want four read and the fifth limit_reached", read, got.Files[4].Skipped)
 	}
 }
 
