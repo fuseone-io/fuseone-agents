@@ -28,6 +28,7 @@ const maxCloudflareReasonChars = 200
 type CloudflareListClient interface {
 	Items(ctx context.Context, cfg CloudflareConfig, credential SecretValue) ([]CloudflareListItem, error)
 	AddItem(ctx context.Context, cfg CloudflareConfig, credential SecretValue, ip, comment string) (string, error)
+	AddItems(ctx context.Context, cfg CloudflareConfig, credential SecretValue, items []CloudflareListItem) (string, error)
 	DeleteItem(ctx context.Context, cfg CloudflareConfig, credential SecretValue, id string) (string, error)
 }
 
@@ -85,6 +86,9 @@ func (l *Layer) invokeCloudflareNative(
 			return failed(CodeConnectorBadArguments), nil
 		}
 		return l.cloudflareUnblock(ctx, instance, credential, call, args)
+	case "cloudflare.list_entries", "cloudflare.check_ip",
+		"cloudflare.allow_ips", "cloudflare.remove_allowed":
+		return l.invokeCloudflareLists(ctx, instance, op, call)
 	default:
 		return failed(CodeConnectorUnavailable), nil
 	}
@@ -263,7 +267,13 @@ func countAutomaticEntries(items []CloudflareListItem, day string) int {
 // text. The reason is the model's words and is flattened accordingly; the
 // timestamp is what the expiry job trusts.
 func cloudflareComment(now time.Time, reason string) string {
-	comment := cloudflareCommentPrefix + now.Format(time.RFC3339)
+	return commentWith(cloudflareCommentPrefix, now, reason)
+}
+
+// commentWith is `<prefix><RFC3339> <reason>`, the reason flattened to one
+// line and bounded.
+func commentWith(prefix string, now time.Time, reason string) string {
+	comment := prefix + now.Format(time.RFC3339)
 	reason = strings.Join(strings.Fields(reason), " ")
 	if reason == "" {
 		return comment

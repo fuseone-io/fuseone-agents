@@ -7,7 +7,8 @@ var cloudflareConnector = Connector{
 	Summary:  "Add attacker addresses to one configured Cloudflare IP list that a firewall rule blocks at the edge.",
 	Maturity: MaturityRuntime,
 	Guarantees: []string{
-		"only the one configured list is ever written, never rules, zones or DNS",
+		"only the configured block list and the instance's allow lists are ever written, never a reference list, rules, zones or DNS",
+		"allowing an address or range carries a human decision's identity, by click or by standing mandate, and private or reserved space is refused in code",
 		"unblocking removes only entries the connector itself wrote; a person's entry or range is never undone",
 		"private, reserved and instance-protected ranges are refused in code",
 		"entries carry a machine-readable comment so an external job can expire them",
@@ -52,6 +53,48 @@ var cloudflareConnector = Connector{
 			// because the use case this exists for is the night shift no
 			// human is awake for.
 			Summary:        "Adds one literal IP address to the configured block list with an expiry comment.",
+			Effects:        []Effect{EffectWrite},
+			Approval:       ApprovalPolicy,
+			SecretHandling: SecretNone,
+			CachePolicy:    CacheNever,
+		},
+		// The four below are offered only by an instance that names extra
+		// lists; an instance with the block list alone never shows them.
+		{
+			ID:             "cloudflare.list_entries",
+			Name:           "List entries",
+			Summary:        "Reads one of the instance's extra lists — an allow list or a reference list — with its comments.",
+			Effects:        []Effect{EffectRead},
+			Approval:       ApprovalNone,
+			SecretHandling: SecretNone,
+			CachePolicy:    CacheNever,
+		},
+		{
+			ID:             "cloudflare.check_ip",
+			Name:           "Check IP",
+			Summary:        "Says which of the instance's lists, the block list included, hold one address or a range that covers it.",
+			Effects:        []Effect{EffectRead},
+			Approval:       ApprovalNone,
+			SecretHandling: SecretNone,
+			CachePolicy:    CacheNever,
+		},
+		{
+			ID:   "cloudflare.allow_ips",
+			Name: "Allow IPs",
+			// Write, released by a decision: it opens access, so like removing
+			// a block it runs only with a click or a standing approval behind
+			// it. The entries never expire; the comment the expiry job prunes
+			// by is not theirs.
+			Summary:        "Adds addresses and CIDR ranges, any number in one call, to an allow list. Entries do not expire.",
+			Effects:        []Effect{EffectWrite},
+			Approval:       ApprovalPolicy,
+			SecretHandling: SecretNone,
+			CachePolicy:    CacheNever,
+		},
+		{
+			ID:             "cloudflare.remove_allowed",
+			Name:           "Remove allowed entry",
+			Summary:        "Removes one entry the connector added to an allow list. Never touches a person's entry.",
 			Effects:        []Effect{EffectWrite},
 			Approval:       ApprovalPolicy,
 			SecretHandling: SecretNone,

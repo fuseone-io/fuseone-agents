@@ -40,6 +40,9 @@ type CloudflareConfig struct {
 	// MaxBlocksPerDay caps the automatic entries added per calendar day,
 	// counted from the list itself. Zero means the default.
 	MaxBlocksPerDay int
+	// Lists are further lists the instance reads, and writes when their role
+	// is allow. None means the block list alone, exactly as before.
+	Lists []CloudflareList `json:",omitempty"`
 }
 
 var cloudflareID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -67,7 +70,7 @@ func validateCloudflareConfig(instance Instance) error {
 			return fmt.Errorf("connector: cloudflare %s protected range %q is not a CIDR", instance.Name, raw)
 		}
 	}
-	return nil
+	return validateCloudflareLists(instance.Name, cfg)
 }
 
 func validateCloudflareBaseURL(name, raw string) error {
@@ -109,7 +112,7 @@ func storedCloudflare(cfg *CloudflareConfig) CloudflareConfig {
 
 func cloudflareToStore(cfg CloudflareConfig) *CloudflareConfig {
 	if cfg.BaseURL == "" && cfg.AccountID == "" && cfg.ListID == "" &&
-		len(cfg.ProtectedRanges) == 0 && cfg.MaxBlocksPerDay == 0 {
+		len(cfg.ProtectedRanges) == 0 && cfg.MaxBlocksPerDay == 0 && len(cfg.Lists) == 0 {
 		return nil
 	}
 	return &cfg

@@ -56,8 +56,11 @@ func NewHTTPCloudflareClient(client *http.Client) *HTTPCloudflareClient {
 func cloudflareItemsURL(cfg CloudflareConfig, cursor string) string {
 	u := fmt.Sprintf("%s/client/v4/accounts/%s/rules/lists/%s/items",
 		cloudflareBaseURL(cfg), cfg.AccountID, cfg.ListID)
+	// Cloudflare's largest page: with the page bound that reads ten thousand
+	// entries, the most a list holds on the plans that allow the most.
+	u += "?per_page=500"
 	if cursor != "" {
-		u += "?cursor=" + cursor
+		u += "&cursor=" + cursor
 	}
 	return u
 }
@@ -114,7 +117,20 @@ func (c *HTTPCloudflareClient) itemsPage(
 func (c *HTTPCloudflareClient) AddItem(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue, ip, comment string,
 ) (string, error) {
-	payload, err := json.Marshal([]map[string]string{{"ip": ip, "comment": comment}})
+	return c.AddItems(ctx, cfg, credential, []CloudflareListItem{{IP: ip, Comment: comment}})
+}
+
+// AddItems appends a batch in one request. One request on purpose: Cloudflare
+// keeps one pending bulk operation per account, so a second chunk sent while
+// the first still applies would be refused.
+func (c *HTTPCloudflareClient) AddItems(
+	ctx context.Context, cfg CloudflareConfig, credential SecretValue, items []CloudflareListItem,
+) (string, error) {
+	batch := make([]map[string]string, 0, len(items))
+	for _, item := range items {
+		batch = append(batch, map[string]string{"ip": item.IP, "comment": item.Comment})
+	}
+	payload, err := json.Marshal(batch)
 	if err != nil {
 		return "", fmt.Errorf("connector: encode Cloudflare item: %w", err)
 	}

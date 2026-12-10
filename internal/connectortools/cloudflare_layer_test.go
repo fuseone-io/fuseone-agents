@@ -32,6 +32,17 @@ func (f *fakeCloudflareList) AddItem(
 	return "op-1", nil
 }
 
+func (f *fakeCloudflareList) AddItems(
+	ctx context.Context, cfg CloudflareConfig, cred SecretValue, items []CloudflareListItem,
+) (string, error) {
+	for _, item := range items {
+		if _, err := f.AddItem(ctx, cfg, cred, item.IP, item.Comment); err != nil {
+			return "", err
+		}
+	}
+	return "op-1", nil
+}
+
 func cloudflareLayer(t *testing.T, remote *fakeCloudflareList) *Layer {
 	t.Helper()
 	layer := New(nil, nil, engine.NewMemoryContent(), nil).

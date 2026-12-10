@@ -69,6 +69,14 @@ func schemaFor(operationID string) (map[string]any, bool) {
 		return cloudflareUnblockSchema(), true
 	case "cloudflare.list_blocks":
 		return cloudflareListSchema(), true
+	case "cloudflare.list_entries":
+		return cloudflareListEntriesSchema(), true
+	case "cloudflare.check_ip":
+		return cloudflareCheckSchema(), true
+	case "cloudflare.allow_ips":
+		return cloudflareAllowSchema(), true
+	case "cloudflare.remove_allowed":
+		return cloudflareRemoveAllowedSchema(), true
 	case "elasticsearch.top_ips":
 		return elasticsearchTopIPsSchema(), true
 	case "elasticsearch.resource_history":
@@ -96,6 +104,9 @@ func toolEntriesFor(instances []Instance) []domain.ToolEntry {
 			continue
 		}
 		for _, op := range connector.Operations {
+			if !instance.offers(op) {
+				continue
+			}
 			id, err := instance.ToolID(op.ID)
 			if err != nil {
 				continue

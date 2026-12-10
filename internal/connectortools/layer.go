@@ -253,6 +253,9 @@ func (l *Layer) Schema(id domain.ToolID) (string, string, map[string]any, bool) 
 		if instance.Connector == "evidence" {
 			description = evidenceDescription(instance, op)
 		}
+		if instance.Connector == "cloudflare" {
+			description = cloudflareDescription(instance, op)
+		}
 		return string(id), description, schema, ok && instance.Enabled
 	}
 	if schemas, ok := l.catalog.(interface {
@@ -384,7 +387,10 @@ func (l *Layer) native(id domain.ToolID) (Instance, connectors.Operation, bool) 
 		return Instance{}, connectors.Operation{}, false
 	}
 	_, op, found := connectors.OperationByID(connector + "." + operation)
-	return cloneInstance(instance), op, found
+	if !found || !instance.offers(op) {
+		return Instance{}, connectors.Operation{}, false
+	}
+	return cloneInstance(instance), op, true
 }
 
 func cloneInstance(in Instance) Instance {
@@ -396,6 +402,8 @@ func cloneInstance(in Instance) Instance {
 		out.SQL.Templates[i].Parameters = slices.Clone(in.SQL.Templates[i].Parameters)
 	}
 	out.Evidence = cloneEvidence(in.Evidence)
+	out.Cloudflare.ProtectedRanges = slices.Clone(in.Cloudflare.ProtectedRanges)
+	out.Cloudflare.Lists = slices.Clone(in.Cloudflare.Lists)
 	out.SharedWith = slices.Clone(in.SharedWith)
 	return out
 }
