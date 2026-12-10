@@ -29,6 +29,7 @@ the name resolved to, which no fake Slack over HTTP would show more honestly.
 
 type spoke struct {
 	token, conversation, thread, text string
+	payload                           []byte
 }
 
 func (s *spoke) Post(context.Context, channel.Conversation, channel.Message) (string, error) {
@@ -49,6 +50,11 @@ func (s *spoke) Thread(
 	context.Context, string, string, string,
 ) (channel.ThreadContext, error) {
 	return channel.ThreadContext{}, nil
+}
+
+func (s *spoke) Attachments(_ context.Context, payload []byte) (channel.Attachments, error) {
+	s.payload = payload
+	return channel.Attachments{Files: []channel.AttachmentFile{{Name: s.token + ".csv"}}}, nil
 }
 
 func (s *spoke) OpenReview(
@@ -157,5 +163,26 @@ func TestReply_aChannelNobodyConfigured_saysWhichOne(t *testing.T) {
 		"ghost", "C07", "1786.1", "triage will not start.")
 	if err == nil || !strings.Contains(err.Error(), "ghost") {
 		t.Fatalf("err = %v, want the name that could not be reached", err)
+	}
+}
+
+// The files of an ask are read by the connection that received it: another
+// workspace's bot holds another company's token.
+func TestAttachments_twoWorkspaces_readsWithTheOneTheAskCameFrom(t *testing.T) {
+	store, _ := stored(t)
+	configure(t, store, "acme")
+	configure(t, store, "globex")
+	drivers, reached := spies(store)
+
+	got, err := drivers.Attachments(context.Background(), "globex", []byte(`{"event":{}}`))
+	if err != nil {
+		t.Fatalf("attachments: %v", err)
+	}
+	if _, wrong := reached["xoxb-acme"]; wrong {
+		t.Error("acme's bot was built for globex's files")
+	}
+	if len(got.Files) != 1 || got.Files[0].Name != "xoxb-globex.csv" ||
+		string(reached["xoxb-globex"].payload) != `{"event":{}}` {
+		t.Fatalf("files = %+v, want globex's driver handed the payload", got.Files)
 	}
 }

@@ -39,6 +39,10 @@ type Poster struct {
 	// would promise a surface that is switched off.
 	decidable bool
 	client    *http.Client
+	// filesBase and files are the one host a file's bytes are fetched from
+	// and the client that fetches them: guarded, and never redirected.
+	filesBase string
+	files     *http.Client
 }
 
 func New(token string) *Poster {
@@ -47,7 +51,9 @@ func New(token string) *Poster {
 		base:  API,
 		// Bounded, because a channel that hangs must not hold the sweep that
 		// still has other conversations to reach.
-		client: &http.Client{Timeout: 10 * time.Second},
+		client:    &http.Client{Timeout: 10 * time.Second},
+		filesBase: FilesBase,
+		files:     filesClient(),
 	}
 }
 
