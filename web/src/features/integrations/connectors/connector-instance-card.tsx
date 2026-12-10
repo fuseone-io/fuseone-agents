@@ -169,6 +169,10 @@ function CloudflareFacts({
         value={String(instance.cloudflare?.protectedRanges?.length ?? 0)}
       />
       <Fact
+        label={t("connectors.cloudflareLists")}
+        value={String(instance.cloudflare?.lists?.length ?? 0)}
+      />
+      <Fact
         label={t("connectors.token")}
         value={
           instance.hasToken
