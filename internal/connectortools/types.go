@@ -31,6 +31,7 @@ const (
 	CodeConnectorNeedsAttention   = "connector_needs_attention"
 	CodeConnectorAbandoned        = "connector_reconciliation_abandoned"
 	CodeConnectorQueryRefused     = "connector_query_refused"
+	CodeConnectorListTooLarge     = "connector_list_too_large"
 )
 
 var instanceNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)

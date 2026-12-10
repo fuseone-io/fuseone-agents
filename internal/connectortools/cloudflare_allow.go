@@ -57,6 +57,9 @@ func (l *Layer) cloudflareAllow(
 		return cloudflareFailure(err)
 	}
 	add, present := splitCovered(wanted, items)
+	if len(items)+len(add) > cloudflareMaxEntries(cfg) {
+		return failed(CodeConnectorListTooLarge), nil
+	}
 	result := map[string]any{
 		"operation": "cloudflare.allow_ips", "list": list.Name,
 		"added": prefixStrings(add), "alreadyPresent": prefixStrings(present),

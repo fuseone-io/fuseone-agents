@@ -8,15 +8,19 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
 const maxCloudflareResponseBytes = 1 << 20
 
-// maxCloudflareListPages bounds pagination. The list a firewall rule reads
-// stays small by design — the daily ceiling sees to it — so a list that
-// pages past this is not the list this connector manages.
-const maxCloudflareListPages = 20
+// cloudflarePageSize is Cloudflare's largest page of list items.
+const cloudflarePageSize = 500
+
+// errCloudflareListTooLarge is a list that pages past the instance's size.
+// It is refused by name, never read in part: a partial read would call an
+// entry absent that is there.
+var errCloudflareListTooLarge = errors.New("connector: the Cloudflare list holds more than the instance's size")
 
 // cloudflareRemoteError carries the status and nothing else: the remote body
 // may hold anything, and an error string reaches logs and run records.
@@ -56,23 +60,23 @@ func NewHTTPCloudflareClient(client *http.Client) *HTTPCloudflareClient {
 func cloudflareItemsURL(cfg CloudflareConfig, cursor string) string {
 	u := fmt.Sprintf("%s/client/v4/accounts/%s/rules/lists/%s/items",
 		cloudflareBaseURL(cfg), cfg.AccountID, cfg.ListID)
-	// Cloudflare's largest page: with the page bound that reads ten thousand
-	// entries, the most a list holds on the plans that allow the most.
-	u += "?per_page=500"
+	u += fmt.Sprintf("?per_page=%d", cloudflarePageSize)
 	if cursor != "" {
-		u += "&cursor=" + cursor
+		u += "&cursor=" + url.QueryEscape(cursor)
 	}
 	return u
 }
 
-// Items reads the whole configured list through its cursor pagination.
+// Items reads the whole configured list through its cursor pagination, as
+// many pages as the instance's size takes and no more.
 func (c *HTTPCloudflareClient) Items(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue,
 ) ([]CloudflareListItem, error) {
 	var items []CloudflareListItem
 	cursor := ""
-	for range maxCloudflareListPages {
-		page, next, err := c.itemsPage(ctx, cfg, credential, cursor)
+	pages := (cloudflareMaxEntries(cfg) + cloudflarePageSize - 1) / cloudflarePageSize
+	for range pages {
+		page, next, err := c.ItemsPage(ctx, cfg, credential, cursor)
 		if err != nil {
 			return nil, err
 		}
@@ -82,10 +86,12 @@ func (c *HTTPCloudflareClient) Items(
 		}
 		cursor = next
 	}
-	return nil, fmt.Errorf("connector: the Cloudflare list pages past the managed size")
+	return nil, errCloudflareListTooLarge
 }
 
-func (c *HTTPCloudflareClient) itemsPage(
+// ItemsPage reads one page from cursor, empty for the first, and answers the
+// cursor to the next, empty after the last.
+func (c *HTTPCloudflareClient) ItemsPage(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue, cursor string,
 ) ([]CloudflareListItem, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cloudflareItemsURL(cfg, cursor), nil)

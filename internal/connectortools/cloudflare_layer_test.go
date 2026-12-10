@@ -25,6 +25,12 @@ func (f *fakeCloudflareList) Items(
 	return f.items, f.itemsErr
 }
 
+func (f *fakeCloudflareList) ItemsPage(
+	_ context.Context, _ CloudflareConfig, _ SecretValue, _ string,
+) ([]CloudflareListItem, string, error) {
+	return f.items, "", f.itemsErr
+}
+
 func (f *fakeCloudflareList) AddItem(
 	_ context.Context, _ CloudflareConfig, _ SecretValue, ip, comment string,
 ) (string, error) {

@@ -18,6 +18,10 @@ type fakeCloudflareLists struct {
 	byList  map[string][]CloudflareListItem
 	writes  []listWrite
 	deletes []listWrite
+	// pageSize splits ItemsPage; zero means one page. oversized lists answer
+	// Items as a list past the instance's size would.
+	pageSize  int
+	oversized map[string]bool
 }
 
 type listWrite struct {
@@ -28,7 +32,31 @@ type listWrite struct {
 func (f *fakeCloudflareLists) Items(
 	_ context.Context, cfg CloudflareConfig, _ SecretValue,
 ) ([]CloudflareListItem, error) {
+	if f.oversized[cfg.ListID] {
+		return nil, errCloudflareListTooLarge
+	}
 	return f.byList[cfg.ListID], nil
+}
+
+// ItemsPage pages by position: the cursor is the index the page starts at.
+func (f *fakeCloudflareLists) ItemsPage(
+	_ context.Context, cfg CloudflareConfig, _ SecretValue, cursor string,
+) ([]CloudflareListItem, string, error) {
+	items := f.byList[cfg.ListID]
+	start := 0
+	if cursor != "" {
+		if _, err := fmt.Sscan(cursor, &start); err != nil || start > len(items) {
+			return nil, "", fmt.Errorf("fake: bad cursor %q", cursor)
+		}
+	}
+	end := len(items)
+	if f.pageSize > 0 && start+f.pageSize < end {
+		end = start + f.pageSize
+	}
+	if end == len(items) {
+		return items[start:], "", nil
+	}
+	return items[start:end], fmt.Sprint(end), nil
 }
 
 func (f *fakeCloudflareLists) AddItem(
