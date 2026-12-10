@@ -203,6 +203,7 @@ func (p *workerParts) consumeAsks(ctx context.Context, owner string, metrics *wo
 		).
 		WithOutcomes(channel.NewPostgres(pool), p.content).
 		WithThreadContext(configured, drivers).
+		WithAttachments(configured, drivers).
 		Binding(people.PrincipalFor).
 		WithTickets(channel.NewTicketHandler(
 			tickets, p.durable, channel.FromTrigger(p.opener()),
