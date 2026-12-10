@@ -167,6 +167,7 @@ func (s *Server) PutConnectorInstance(ctx context.Context, req openapi.PutConnec
 		By: caller, ScopeKind: scopeKind, Scope: scope, Instance: instance,
 		Token: token, ClearToken: clearToken, Expect: expect,
 		SharedWith: sharedWithInput(req.Body.SharedWith), Strand: deref(req.Body.Strand),
+		KeepCloudflareLists: keepsCloudflareLists(*req.Body),
 	})
 	if stale, ok := staleFrom(err); ok {
 		return openapi.PutConnectorInstance412ApplicationProblemPlusJSONResponse{

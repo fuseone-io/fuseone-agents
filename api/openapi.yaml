@@ -9261,6 +9261,39 @@ components:
           minimum: 0
           maximum: 10000
           description: Automatic entries allowed per day; zero means the default.
+        lists:
+          type: array
+          maxItems: 16
+          description: >
+            Further lists of the account the instance reads, and writes when
+            their role is allow. Omitting this field on a write keeps the lists
+            already stored; an empty array removes them. The block list above
+            is never one of them.
+          items: { $ref: '#/components/schemas/ConnectorCloudflareList' }
+
+    ConnectorCloudflareList:
+      type: object
+      required: [name, listId, role]
+      properties:
+        name:
+          type: string
+          maxLength: 63
+          description: How tools name the list. "block" is reserved for the block list.
+        listId: { type: string, maxLength: 64 }
+        role:
+          type: string
+          enum: [allow, reference]
+          description: allow is read and written with decided entries; reference is only read.
+        minPrefixV4:
+          type: integer
+          minimum: 0
+          maximum: 32
+          description: Widest IPv4 range allow_ips may add; zero means /16.
+        minPrefixV6:
+          type: integer
+          minimum: 0
+          maximum: 128
+          description: Widest IPv6 range allow_ips may add; zero means /32.
 
     ConnectorElasticsearchConfig:
       type: object
