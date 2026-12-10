@@ -9270,6 +9270,15 @@ components:
             already stored; an empty array removes them. The block list above
             is never one of them.
           items: { $ref: '#/components/schemas/ConnectorCloudflareList' }
+        maxEntries:
+          type: integer
+          minimum: 1
+          maximum: 500000
+          description: >
+            The most entries any list of the instance may hold and still be
+            read; past it, reads and allow writes fail with
+            connector_list_too_large. Absent means 10000. Omitting this field
+            on a write keeps the stored size.
 
     ConnectorCloudflareList:
       type: object

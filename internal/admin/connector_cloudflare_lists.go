@@ -7,19 +7,24 @@ import (
 	"github.com/fuseone/agents/internal/settings"
 )
 
-/*
-keptCloudflareLists carries a Cloudflare instance's stored extra lists into a
-write that did not name them, and judges the result as one configuration.
+// cloudflareKeep names the Cloudflare fields a write left out, to be kept.
+type cloudflareKeep struct{ lists, maxEntries bool }
 
-A client that predates the lists sends the block list's fields alone; read as
-"no lists", its save would drop an allow list somebody configured. The kept
-lists are validated again with the new fields, because a block list moved onto
-an allow list's id is a conflict neither write made on its own.
+/*
+keptCloudflare carries a Cloudflare instance's stored extra lists and list
+size into a write that did not name them, and judges the result as one
+configuration.
+
+A client that predates them sends the block list's fields alone; read as
+"none", its save would drop an allow list somebody configured, or put a
+raised size back to the default. The kept fields are validated again with the
+new ones, because a block list moved onto an allow list's id is a conflict
+neither write made on its own.
 */
-func keptCloudflareLists(
-	stored settings.Setting, instance connectortools.Instance, keep bool,
+func keptCloudflare(
+	stored settings.Setting, instance connectortools.Instance, keep cloudflareKeep,
 ) (connectortools.Instance, error) {
-	if !keep || instance.Connector != "cloudflare" || stored.Kind == "" {
+	if !(keep.lists || keep.maxEntries) || instance.Connector != "cloudflare" || stored.Kind == "" {
 		return instance, nil
 	}
 	was, err := connectortools.SettingInstance(stored)
@@ -29,6 +34,11 @@ func keptCloudflareLists(
 	if was.Connector != "cloudflare" {
 		return instance, nil
 	}
-	instance.Cloudflare.Lists = slices.Clone(was.Cloudflare.Lists)
+	if keep.lists {
+		instance.Cloudflare.Lists = slices.Clone(was.Cloudflare.Lists)
+	}
+	if keep.maxEntries {
+		instance.Cloudflare.MaxEntries = was.Cloudflare.MaxEntries
+	}
 	return instance, connectortools.ValidateInstanceConfig(instance)
 }

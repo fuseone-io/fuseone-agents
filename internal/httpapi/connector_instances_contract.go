@@ -254,6 +254,9 @@ func cloudflareConfigToAPI(cfg connectortools.CloudflareConfig) openapi.Connecto
 		out.MaxBlocksPerDay = ptr(cfg.MaxBlocksPerDay)
 	}
 	out.Lists = cloudflareListsToAPI(cfg.Lists)
+	if cfg.MaxEntries != 0 {
+		out.MaxEntries = ptr(cfg.MaxEntries)
+	}
 	return out
 }
 
@@ -274,6 +277,7 @@ func cloudflareConfigFromInput(in *openapi.ConnectorCloudflareConfig) connectort
 		out.MaxBlocksPerDay = *in.MaxBlocksPerDay
 	}
 	out.Lists = cloudflareListsFromInput(in.Lists)
+	out.MaxEntries = deref(in.MaxEntries)
 	return out
 }
 

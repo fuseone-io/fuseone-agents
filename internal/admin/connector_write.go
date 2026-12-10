@@ -30,6 +30,8 @@ type ConnectorWrite struct {
 	// when the write did not name any; false replaces them with what
 	// Instance carries, none included.
 	KeepCloudflareLists bool
+	// KeepCloudflareMaxEntries keeps the stored list size the same way.
+	KeepCloudflareMaxEntries bool
 }
 
 // connectorRevised names an instance by its declaration and its token. Workers read these
@@ -153,7 +155,9 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			if err != nil {
 				return settings.Setting{}, nil, err
 			}
-			if after, err = keptCloudflareLists(stored, after, w.KeepCloudflareLists); err != nil {
+			if after, err = keptCloudflare(stored, after, cloudflareKeep{
+				lists: w.KeepCloudflareLists, maxEntries: w.KeepCloudflareMaxEntries,
+			}); err != nil {
 				return settings.Setting{}, nil, err
 			}
 			// The list kept is judged as the list sent: a connector changed into

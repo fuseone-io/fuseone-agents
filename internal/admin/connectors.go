@@ -106,6 +106,7 @@ func connectorInstanceDetail(
 			"protectedRanges": len(instance.Cloudflare.ProtectedRanges),
 			"maxBlocksPerDay": instance.Cloudflare.MaxBlocksPerDay,
 			"lists":           len(instance.Cloudflare.Lists),
+			"maxEntries":      instance.Cloudflare.MaxEntries,
 		}
 	}
 	if instance.Connector == "vault" {

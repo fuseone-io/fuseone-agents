@@ -46,3 +46,8 @@ func cloudflareListsFromInput(in *[]openapi.ConnectorCloudflareList) []connector
 func keepsCloudflareLists(body openapi.ConnectorInstanceInput) bool {
 	return body.Cloudflare != nil && body.Cloudflare.Lists == nil
 }
+
+// keepsCloudflareMaxEntries is the same for the list size.
+func keepsCloudflareMaxEntries(body openapi.ConnectorInstanceInput) bool {
+	return body.Cloudflare != nil && body.Cloudflare.MaxEntries == nil
+}

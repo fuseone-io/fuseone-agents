@@ -5527,6 +5527,8 @@ export interface components {
             maxBlocksPerDay?: number;
             /** @description Further lists of the account the instance reads, and writes when their role is allow. Omitting this field on a write keeps the lists already stored; an empty array removes them. The block list above is never one of them. */
             lists?: components["schemas"]["ConnectorCloudflareList"][];
+            /** @description The most entries any list of the instance may hold and still be read; past it, reads and allow writes fail with connector_list_too_large. Absent means 10000. Omitting this field on a write keeps the stored size. */
+            maxEntries?: number;
         };
         ConnectorCloudflareList: {
             /** @description How tools name the list. "block" is reserved for the block list. */

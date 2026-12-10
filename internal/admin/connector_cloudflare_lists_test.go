@@ -73,15 +73,49 @@ func writeLists(
 
 func storedLists(t *testing.T, instances *admin.ConnectorInstances) []connectortools.CloudflareList {
 	t.Helper()
+	return storedCloudflare(t, instances).Lists
+}
+
+func storedCloudflare(t *testing.T, instances *admin.ConnectorInstances) connectortools.CloudflareConfig {
+	t.Helper()
 	all, err := instances.ConnectorInstances(context.Background())
 	if err != nil {
 		t.Fatalf("ConnectorInstances: %v", err)
 	}
 	for _, instance := range all {
 		if instance.Name == "edge" {
-			return instance.Cloudflare.Lists
+			return instance.Cloudflare
 		}
 	}
 	t.Fatal("the instance is not stored")
-	return nil
+	return connectortools.CloudflareConfig{}
+}
+
+// The list size is kept the same way: a console that predates it would
+// otherwise put a raised size back to the default on its next save, and a
+// list past ten thousand would stop being readable.
+func TestWriteConnectorInstance_cloudflareMaxEntriesOmitted_isKept(t *testing.T) {
+	instances, _ := sharedFixture(t)
+	write := func(maxEntries int, keep bool) {
+		t.Helper()
+		instance := cloudflareInstance()
+		instance.Cloudflare.MaxEntries = maxEntries
+		token := "cf-token"
+		if _, err := instances.WriteConnectorInstance(context.Background(), admin.ConnectorWrite{
+			By: "usr_ana", ScopeKind: settings.ScopeArea, Scope: sharedOrigin,
+			Instance: instance, Token: &token, KeepCloudflareMaxEntries: keep,
+		}); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+	write(250000, false)
+
+	write(0, true)
+	if got := storedCloudflare(t, instances).MaxEntries; got != 250000 {
+		t.Fatalf("after a write that named no size = %d, want 250000 kept", got)
+	}
+	write(0, false)
+	if got := storedCloudflare(t, instances).MaxEntries; got != 0 {
+		t.Fatalf("after a write that named the default = %d, want 0", got)
+	}
 }
