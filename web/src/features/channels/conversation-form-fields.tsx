@@ -11,6 +11,7 @@ import {
 import { ConversationIdField } from "@/features/channels/conversation-id-field";
 import { ConversationModeField } from "@/features/channels/conversation-mode-field";
 import { ConversationScopeField } from "@/features/channels/conversation-scope-field";
+import { ConversationAttachmentsField } from "@/features/channels/conversation-attachments-field";
 import { ConversationThreadContextField } from "@/features/channels/conversation-thread-context-field";
 import { ConversationTicketFields } from "@/features/channels/conversation-ticket-fields";
 import { ConversationWantsField } from "@/features/channels/conversation-wants-field";
@@ -47,6 +48,9 @@ export function ConversationFormFields({
       )}
       {!reportsOnly && startsFromWatch(mode) && (
         <ConversationWatchFields form={form} />
+      )}
+      {!reportsOnly && (startsFromMentions(mode) || startsFromWatch(mode)) && (
+        <ConversationAttachmentsField form={form} />
       )}
       {!reportsOnly && startsTickets(mode) && (
         <ConversationTicketFields form={form} channel={channel} />

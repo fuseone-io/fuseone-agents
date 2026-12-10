@@ -132,6 +132,33 @@ That option can include messages written by other people. They may be sent to
 the configured model provider. Enable it only in channels where that
 consequence has been accepted.
 
+## Text attachments
+
+If "read text attachments" is enabled on a conversation that starts runs from
+mentions or watched messages, the text files that come with an ask enter the
+run as untrusted input. A partner's CSV or an incident log can then be the
+question itself: a mention with only a file, or a file shared in a watched
+channel, opens a run.
+
+- The app needs the `files:read` bot scope. Without it, each file is named as
+  not read with `missing_scope`, and the run still opens.
+- Only text files are read: CSV, JSON, YAML, logs, plain text and the like.
+  The bytes are checked as well as the type.
+- Up to five files of 96 KiB each are stored. Each file is read whole or named
+  with the reason it was not read (`too_large`, `not_text`, `missing_scope`,
+  `unavailable`, `limit_reached`). A file is never read in part, and files past
+  the fifth are counted, not read.
+- The model is sent at most 96 KiB of attachment text in total, in order. The
+  file that does not fit and every one after it appear by name only, as
+  `not shown (limit_reached)`: two files of 60 KiB are both stored, and only the
+  first reaches the model whole.
+- The bytes are fetched only from `files.slack.com` with the bot token, and no
+  redirect is followed.
+
+Like thread context, the files may be written by other people and may be sent
+to the configured model provider. Enable it only in channels where that
+consequence has been accepted. Ticket rooms do not read attachments.
+
 ## Diagnostic checklist
 
 If the agent did not start:

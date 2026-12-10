@@ -15,8 +15,8 @@ import {
 import {
   EVENTS_BY_DEFAULT,
   knownEvent,
-  knownMode,
 } from "@/features/channels/conversation-form-model";
+import { conversationModeText } from "@/features/channels/conversation-mode-text";
 import { configuresConversation } from "@/features/channels/conversation-scope-options";
 import { useMe } from "@/features/session/api";
 import { problemMessage } from "@/lib/api/problem-message";
@@ -42,32 +42,7 @@ export function ConversationRow({
     conversation.scope.company === "*"
       ? t("channels.installationScope")
       : scopeText(conversation.scope);
-  const threadContext = conversation.threadContext
-    ? ` · ${t("channels.threadContextShort")}`
-    : "";
-  // Shown wherever it is on, whatever starts the runs: it says a run's facts
-  // reach people privately, which is not something a listing should keep quiet.
-  const direct = conversation.directApprovals
-    ? ` · ${t("channels.directApprovalsShort")}`
-    : "";
-  // Shown wherever it was configured, not only where it is required. A mention
-  // in a bound conversation starts that agent without naming it, so a listing
-  // that hid the binding would hide the reason the channel behaves as it does.
-  const agent = conversation.agent ? ` · ${conversation.agent}` : "";
-  // A mode this console cannot name is printed as it is stored. Reading it as
-  // "mentions" would tell somebody the room starts runs, which is the one thing
-  // an unknown mode is guaranteed not to do.
-  const mode = !knownMode(conversation.mode)
-    ? conversation.mode
-    : conversation.mode === "announce"
-      ? `${t("channels.modeAnnounce")}${direct}`
-      : conversation.mode === "ticket"
-        ? `${t("channels.modeTicket")}${agent || " · -"}${direct}`
-        : conversation.mode === "watch"
-          ? `${t("channels.modeWatch")}${agent || " · -"}${direct}`
-          : conversation.mode === "both"
-            ? `${t("channels.modeBoth")}${agent || " · -"}${threadContext}${direct}`
-            : `${t("channels.modeMentions")}${agent}${threadContext}${direct}`;
+  const mode = conversationModeText(conversation, t);
 
   return (
     <TableRow>

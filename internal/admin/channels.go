@@ -126,6 +126,9 @@ type Conversation struct {
 	Agent         domain.AgentID
 	RunAs         domain.UserID
 	ThreadContext bool
+	// Attachments reads the text files that come with an ask into it. Kept
+	// only where mentions or watched messages start runs.
+	Attachments bool
 	// DirectApprovals sends an approval announced here privately as well, to
 	// the people who may decide it. Outbound, like Wants: it says who is told
 	// when a run stops, not what may start one.
@@ -240,6 +243,7 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 			Agent              string              `json:"agent"`
 			RunAs              string              `json:"runAs"`
 			ThreadContext      bool                `json:"threadContext"`
+			Attachments        bool                `json:"attachments"`
 			DirectApprovals    bool                `json:"directApprovals"`
 			FinishedAnswerOnly bool                `json:"finishedAnswerOnly"`
 			FormattedAnswers   bool                `json:"formattedAnswers"`
@@ -267,6 +271,7 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 				Sources: compactStrings(v.Sources),
 				Agent:   domain.AgentID(v.Agent), RunAs: domain.UserID(v.RunAs),
 				ThreadContext:      v.ThreadContext,
+				Attachments:        v.Attachments,
 				DirectApprovals:    v.DirectApprovals,
 				FinishedAnswerOnly: v.FinishedAnswerOnly,
 				FormattedAnswers:   v.FormattedAnswers,
@@ -507,6 +512,12 @@ func (c *Channels) PutConversation(
 	if !channel.StartsFromMentions(mode) {
 		conv.ThreadContext = false
 	}
+	// Only where something starts a run from a message: a ticket room reads
+	// its own evidence, and a room that announces starts nothing — the mode
+	// an installation-wide row is turned into above.
+	if !channel.StartsFromMentions(mode) && !channel.StartsFromWatch(mode) {
+		conv.Attachments = false
+	}
 	// A private card rides on this conversation's own obligation: the fan-out
 	// happens once a conversation has been found owed an announcement about a
 	// parked run. One that never hears about them cannot send a private card
@@ -583,6 +594,7 @@ func (c *Channels) PutConversation(
 		"mode": mode, "sources": sources,
 		"agent": string(conv.Agent), "runAs": string(conv.RunAs),
 		"threadContext":      conv.ThreadContext,
+		"attachments":        conv.Attachments,
 		"directApprovals":    conv.DirectApprovals,
 		"finishedAnswerOnly": conv.FinishedAnswerOnly,
 		"formattedAnswers":   conv.FormattedAnswers,
@@ -618,6 +630,9 @@ func (c *Channels) PutConversation(
 			"mode": mode, "sources": sources,
 			"agent": string(conv.Agent), "runAs": string(conv.RunAs),
 			"threadContext": conv.ThreadContext,
+			// Reading files is choosing how much a sharer's text reaches a
+			// model; the trail says when it was turned on, and by whom.
+			"attachments": conv.Attachments,
 			// Turning this on decides that a run's facts reach people privately
 			// rather than only in a room somebody can be added to or removed
 			// from. The trail has to say when it was turned on, and by whom.
