@@ -11,7 +11,7 @@ export const cloudflareIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 // What Cloudflare holds in one list outside Enterprise plans, and on any plan.
 export const defaultCloudflareMaxEntries = 10000;
 const maxCloudflareMaxEntries = 500000;
-const maxCloudflareLists = 16;
+export const maxCloudflareLists = 16;
 
 const prefix = (max: number) =>
   z.coerce

@@ -69,6 +69,7 @@ export function CloudflareListRow({ index, onRemove }: { index: number; onRemove
           <>
             <RowText index={index} field="minPrefixV4" number label={t("connectors.cloudflareListMinV4", { number })} />
             <RowText index={index} field="minPrefixV6" number label={t("connectors.cloudflareListMinV6", { number })} />
+            <p className="text-xs text-muted-foreground sm:col-span-3">{t("connectors.cloudflareListPrefixHint")}</p>
           </>
         )}
       </div>

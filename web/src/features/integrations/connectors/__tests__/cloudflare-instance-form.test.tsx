@@ -36,6 +36,20 @@ const withPartners: ConnectorInstance = {
   },
 };
 
+function withLists(count: number): ConnectorInstance {
+  return {
+    ...edge,
+    cloudflare: {
+      ...edge.cloudflare!,
+      lists: Array.from({ length: count }, (_, i) => ({
+        name: `ref${i}`,
+        listId: `refid${i}`,
+        role: "reference" as const,
+      })),
+    },
+  };
+}
+
 function form(
   instance: ConnectorInstance,
   save = vi.fn<(input: ConnectorInstanceSaveInput) => Promise<void>>(async () => undefined),
@@ -86,9 +100,9 @@ describe("the Cloudflare instance form's extra lists", () => {
   it("asks for minimum widths only on an allow list", async () => {
     const user = userEvent.setup();
     form(withPartners);
-    expect(screen.getByLabelText("Mínimo IPv4 da lista 1")).toHaveValue(22);
+    expect(screen.getByLabelText("Faixa mais larga IPv4 da lista 1")).toHaveValue(22);
     await user.click(screen.getByRole("button", { name: "Adicionar lista" }));
-    expect(screen.queryByLabelText("Mínimo IPv4 da lista 2")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Faixa mais larga IPv4 da lista 2")).not.toBeInTheDocument();
   });
 
   it("says beside the row when a list reuses the block list's id", async () => {
@@ -100,6 +114,25 @@ describe("the Cloudflare instance form's extra lists", () => {
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(await screen.findByText("Outra lista já usa esse List ID.")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("explains that the width is the widest range an allow list accepts", () => {
+    form(withPartners);
+    expect(screen.getByText(/\/24 recusa uma \/23 e aceita \/24, \/25/)).toBeInTheDocument();
+  });
+
+  it("stops offering a new row at the sixteenth list", () => {
+    form(withLists(16));
+    expect(screen.getByRole("button", { name: "Adicionar lista" })).toBeDisabled();
+  });
+
+  it("says why it will not save more than sixteen lists", async () => {
+    const user = userEvent.setup();
+    const save = form(withLists(17));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("No máximo 16 listas extras.")).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
   });
 });

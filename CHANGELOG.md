@@ -34,9 +34,10 @@ field" is a commit message.
 
 - **A Cloudflare instance's extra lists and list size are edited on the console.** The
   instance's sheet gains an Extra lists section, one row per list with its name, List ID,
-  role and, for an allow list, its minimum widths, and a Largest list size field. The checks
-  the server makes on a list (a reserved or repeated name, a List ID taken by another list
-  or by the block list) show beside the row before saving. The card counts the extra lists.
+  role and, for an allow list, the widest range it accepts, and a Largest list size field.
+  The checks the server makes on a list (a reserved or repeated name, a List ID taken by
+  another list or by the block list) show beside the row before saving, and the sheet stops
+  at sixteen lists. The card counts the extra lists.
   No migration.
 
 ## [0.156.0] — 2026-12-10

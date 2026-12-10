@@ -97,7 +97,8 @@ acima.
 
 No console, a ficha da instância (Integrações → Conectores) tem a seção
 **Listas extras**: adicione uma linha por lista com o nome, o List ID e o
-papel e, numa allow list, a faixa mais estreita aceita em IPv4 e IPv6 (vazio
+papel e, numa allow list, a faixa mais larga aceita em IPv4 e IPv6: /24
+recusa uma /23 e aceita uma /24, uma /25 e qualquer faixa mais estreita (vazio
 usa /16 e /32). Uma linha nova começa como lista de referência. **Tamanho
 máximo das listas** define o `maxEntries`; vazio usa 10000. Salvar a ficha
 envia as listas que ela mostra, então remover todas as linhas as remove.

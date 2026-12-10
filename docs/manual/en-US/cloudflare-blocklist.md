@@ -96,8 +96,9 @@ tools above.
 
 On the console, the instance's sheet (Integrations → Connectors) has an
 **Extra lists** section: add a row per list with its name, its List ID and
-its role, and for an allow list the narrowest IPv4 and IPv6 range it accepts
-(empty means /16 and /32). A new row starts as a reference list. **Largest
+its role, and for an allow list the widest IPv4 and IPv6 range it accepts:
+/24 refuses a /23 and accepts a /24, a /25 and anything narrower (empty means
+/16 and /32). A new row starts as a reference list. **Largest
 list size** sets `maxEntries`; empty means 10000. Saving the sheet sends the
 lists it shows, so removing every row removes them.
 
