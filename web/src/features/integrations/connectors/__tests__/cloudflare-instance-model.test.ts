@@ -41,6 +41,8 @@ describe("the cloudflare instance model", () => {
       listId: "list5678",
       protectedRanges: ["203.0.113.0/24", "2001:db8::/32"],
       maxBlocksPerDay: 50,
+      // The screen holds the instance's lists, none here: sent explicitly.
+      lists: [],
     });
     // Nothing typed, nothing cleared: the stored token stays stored.
     expect(payload?.body.token).toBeUndefined();

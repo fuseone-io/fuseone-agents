@@ -95,8 +95,16 @@ A lista de bloqueio continua sendo o List ID da instância, e nada nela muda.
 Uma instância sem listas extras oferece exatamente as três tools de bloqueio
 acima.
 
-Por enquanto as listas são configuradas pela API, no campo `cloudflare.lists`
-da instância:
+No console, a ficha da instância (Integrações → Conectores) tem a seção
+**Listas extras**: adicione uma linha por lista com o nome, o List ID e o
+papel e, numa allow list, a faixa mais larga aceita em IPv4 e IPv6: /24
+recusa uma /23 e aceita uma /24, uma /25 e qualquer faixa mais estreita (vazio
+usa /16 e /32). Uma linha nova começa como lista de referência. **Tamanho
+máximo das listas** define o `maxEntries`; vazio usa 10000. Salvar a ficha
+envia as listas que ela mostra, então remover todas as linhas as remove.
+
+Pela API, são os campos `cloudflare.lists` e `cloudflare.maxEntries` da
+instância:
 
 ```json
 "lists": [
@@ -106,8 +114,8 @@ da instância:
 "maxEntries": 50000
 ```
 
-Salvar sem `lists` mantém as listas guardadas, então editar a instância no
-console não as apaga; um array vazio as remove. Uma lista não pode repetir o
+Um save pela API sem `lists` mantém as listas guardadas; um array vazio as
+remove. Uma lista não pode repetir o
 ID da lista de bloqueio, e o nome `block` é reservado. A única permissão do
 token, edição das listas de filtro da conta, já alcança todas as listas da
 conta; quais delas o conector toca é esta configuração que diz.

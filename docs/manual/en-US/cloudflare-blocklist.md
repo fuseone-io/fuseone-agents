@@ -94,8 +94,16 @@ The block list stays the instance's List ID, and nothing about it changes.
 An instance that names no extra list is offered exactly the three block
 tools above.
 
-For now the lists are configured through the API, in the `cloudflare.lists`
-field of the instance:
+On the console, the instance's sheet (Integrations → Connectors) has an
+**Extra lists** section: add a row per list with its name, its List ID and
+its role, and for an allow list the widest IPv4 and IPv6 range it accepts:
+/24 refuses a /23 and accepts a /24, a /25 and anything narrower (empty means
+/16 and /32). A new row starts as a reference list. **Largest
+list size** sets `maxEntries`; empty means 10000. Saving the sheet sends the
+lists it shows, so removing every row removes them.
+
+Through the API they are the `cloudflare.lists` and `cloudflare.maxEntries`
+fields of the instance:
 
 ```json
 "lists": [
@@ -105,8 +113,8 @@ field of the instance:
 "maxEntries": 50000
 ```
 
-A save that omits `lists` keeps the stored ones, so editing the instance on
-the console does not drop them; an empty array removes them. A list cannot
+An API save that omits `lists` keeps the stored ones; an empty array removes
+them. A list cannot
 reuse the block list's ID and the name `block` is reserved. The token's one
 permission, editing account filter lists, already reaches every list of the
 account; which of them the connector touches is this configuration's to say.

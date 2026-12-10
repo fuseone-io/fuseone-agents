@@ -3,18 +3,7 @@ import { useForm, type Resolver } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Form } from "@/components/ui/form";
 import {
   PropertiesSheet,
   PropertiesSheetBody,
@@ -22,6 +11,7 @@ import {
 } from "@/components/shared/properties-sheet";
 import { useActiveScope } from "@/features/scope/active-scope";
 import { ConnectorIdentityFields } from "@/features/integrations/connectors/connector-identity-fields";
+import { CloudflareFields } from "@/features/integrations/connectors/cloudflare-fields";
 import {
   cloudflareInstanceDefaults,
   cloudflareInstancePayload,
@@ -90,10 +80,7 @@ export function CloudflareInstanceForm({
               editing={instance !== null}
               connector="cloudflare"
             />
-            <CloudflareFields
-              form={form}
-              hasToken={instance?.hasToken === true}
-            />
+            <CloudflareFields hasToken={instance?.hasToken === true} />
           </PropertiesSheetBody>
           <PropertiesSheetFooter>
             <Button type="button" variant="outline" onClick={onClose}>
@@ -106,135 +93,5 @@ export function CloudflareInstanceForm({
         </form>
       </Form>
     </PropertiesSheet>
-  );
-}
-
-function CloudflareFields({
-  form,
-  hasToken,
-}: {
-  form: ReturnType<typeof useForm<CloudflareInstanceValues>>;
-  hasToken: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Text
-          form={form}
-          name="accountId"
-          label={t("connectors.cloudflareAccountId")}
-          description={t("connectors.cloudflareIdsHint")}
-        />
-        <Text
-          form={form}
-          name="listId"
-          label={t("connectors.cloudflareListId")}
-          description={t("connectors.cloudflareIdsHint")}
-        />
-      </div>
-      <Text
-        form={form}
-        name="baseUrl"
-        label={t("connectors.cloudflareBaseUrl")}
-        description={t("connectors.cloudflareBaseUrlHint")}
-      />
-      <FormField
-        control={form.control}
-        name="protectedRanges"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("connectors.protectedRanges")}</FormLabel>
-            <FormControl>
-              <Textarea {...field} className="min-h-24 font-mono" />
-            </FormControl>
-            <FormDescription>
-              {t("connectors.protectedRangesHint")}
-            </FormDescription>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name="maxBlocksPerDay"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("connectors.maxBlocksPerDay")}</FormLabel>
-            <FormControl>
-              <Input {...field} type="number" min={0} className="font-mono" />
-            </FormControl>
-            <FormDescription>
-              {t("connectors.maxBlocksPerDayHint")}
-            </FormDescription>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <Text
-        form={form}
-        name="token"
-        label={t("connectors.cloudflareToken")}
-        type="password"
-        description={
-          hasToken ? t("connectors.tokenKept") : t("connectors.tokenNew")
-        }
-      />
-      {hasToken && (
-        <FormField
-          control={form.control}
-          name="clearToken"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-lg border p-3">
-              <FormLabel className="m-0">
-                {t("connectors.clearToken")}
-              </FormLabel>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-      )}
-    </div>
-  );
-}
-
-function Text({
-  form,
-  name,
-  label,
-  description,
-  type = "text",
-}: {
-  form: ReturnType<typeof useForm<CloudflareInstanceValues>>;
-  name: "accountId" | "listId" | "baseUrl" | "token";
-  label: string;
-  description?: string;
-  type?: string;
-}) {
-  return (
-    <FormField
-      control={form.control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            <Input
-              {...field}
-              type={type}
-              autoComplete="off"
-              className="font-mono"
-            />
-          </FormControl>
-          {description && <FormDescription>{description}</FormDescription>}
-          <FormMessage />
-        </FormItem>
-      )}
-    />
   );
 }

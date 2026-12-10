@@ -8,6 +8,13 @@ import {
   connectorInstanceName,
   type ConnectorInstanceSaveInput,
 } from "@/features/integrations/connectors/connector-instance-model";
+import {
+  applyCloudflareLists,
+  cloudflareIdPattern,
+  cloudflareListIssues,
+  cloudflareListsDefaults,
+  cloudflareListsFields,
+} from "@/features/integrations/connectors/cloudflare-lists-model";
 
 /**
  * One Cloudflare IP list a firewall rule blocks at the edge. Everything an
@@ -26,12 +33,8 @@ export const cloudflareInstanceSchema = z
     company: z.string(),
     area: z.string(),
     baseUrl: z.string(),
-    accountId: z
-      .string()
-      .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, "connectors.accountIdInvalid"),
-    listId: z
-      .string()
-      .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, "connectors.listIdInvalid"),
+    accountId: z.string().regex(cloudflareIdPattern, "connectors.accountIdInvalid"),
+    listId: z.string().regex(cloudflareIdPattern, "connectors.listIdInvalid"),
     protectedRanges: z.string(),
     maxBlocksPerDay: z.coerce
       .number()
@@ -40,8 +43,12 @@ export const cloudflareInstanceSchema = z
       .max(10000, "connectors.maxBlocksPerDayInvalid"),
     token: z.string(),
     clearToken: z.boolean(),
+    ...cloudflareListsFields,
   })
   .superRefine((values, ctx) => {
+    for (const issue of cloudflareListIssues(values.lists, values.listId)) {
+      ctx.addIssue({ code: "custom", ...issue });
+    }
     if (
       values.baseUrl.trim() !== "" &&
       !/^https:\/\//.test(values.baseUrl.trim())
@@ -114,6 +121,7 @@ export function cloudflareInstanceDefaults(
     // value is typed or the clear switch says to remove it.
     token: "",
     clearToken: false,
+    ...cloudflareListsDefaults(instance?.cloudflare),
   };
 }
 
@@ -143,6 +151,7 @@ export function cloudflareInstancePayload(
   if (values.maxBlocksPerDay > 0) {
     body.cloudflare!.maxBlocksPerDay = values.maxBlocksPerDay;
   }
+  applyCloudflareLists(body.cloudflare!, values);
   if (values.token.trim()) body.token = values.token;
   if (values.clearToken && !body.token) body.clearToken = true;
   return { name: values.name.trim(), body };

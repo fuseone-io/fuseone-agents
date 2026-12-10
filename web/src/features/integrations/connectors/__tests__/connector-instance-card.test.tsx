@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { setLocale } from "@/i18n";
 import { ConnectorInstanceCard } from "@/features/integrations/connectors/connector-instance-card";
 import type { ConnectorInstance } from "@/features/integrations/api";
 
@@ -22,5 +23,31 @@ describe("ConnectorInstanceCard", () => {
     expect(screen.getByText("https://source.example.com")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("counts a Cloudflare instance's extra lists beside its block list", () => {
+    setLocale("pt-BR");
+    render(
+      <ConnectorInstanceCard
+        instance={{
+          ...evidence,
+          name: "edge",
+          connector: "cloudflare",
+          evidence: undefined,
+          cloudflare: {
+            accountId: "acct1234",
+            listId: "block5678",
+            protectedRanges: ["198.51.100.0/24", "203.0.113.0/24", "192.0.2.0/24"],
+            lists: [
+              { name: "partners", listId: "allow9999", role: "allow" },
+              { name: "exceptions", listId: "ref1111", role: "reference" },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Listas extras")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
   });
 });
