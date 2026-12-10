@@ -131,6 +131,27 @@ func toolEntriesFor(instances []Instance) []domain.ToolEntry {
 	return out
 }
 
+// withheldToolIDs are the ids configured instances own and do not offer. The
+// listing keeps them off the catalogue whoever else publishes them.
+func withheldToolIDs(instances []Instance) []domain.ToolID {
+	var out []domain.ToolID
+	for _, instance := range instances {
+		connector, ok := connectorByID(instance.Connector)
+		if !ok {
+			continue
+		}
+		for _, op := range connector.Operations {
+			if instance.offers(op) {
+				continue
+			}
+			if id, err := instance.ToolID(op.ID); err == nil {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
 func connectorByID(id string) (connectors.Connector, bool) {
 	for _, connector := range connectors.Catalog() {
 		if connector.ID == id {

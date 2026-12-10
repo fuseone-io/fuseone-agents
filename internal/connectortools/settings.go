@@ -40,6 +40,15 @@ func (s *Settings) Instances(ctx context.Context) ([]Instance, error) {
 }
 
 func (s *Settings) ToolEntries(ctx context.Context) ([]domain.ToolEntry, error) {
+	instances, err := s.listedInstances(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return toolEntriesFor(instances), nil
+}
+
+// listedInstances are the instances whose tools the catalogue lists.
+func (s *Settings) listedInstances(ctx context.Context) ([]Instance, error) {
 	if s == nil || s.store == nil {
 		return nil, nil
 	}
@@ -61,7 +70,7 @@ func (s *Settings) ToolEntries(ctx context.Context) ([]domain.ToolEntry, error) 
 		}
 		instances = append(instances, instance)
 	}
-	return toolEntriesFor(instances), nil
+	return instances, nil
 }
 
 type StoredInstance struct {

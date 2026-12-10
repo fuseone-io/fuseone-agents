@@ -34,19 +34,22 @@ func (l *ToolList) Tools(ctx context.Context) ([]domain.ToolEntry, error) {
 	// calls rather than being offered a tool that cannot work.
 	base = append(base, TicketAnswerEntry())
 	if l != nil && l.settings != nil {
-		native, err := l.settings.ToolEntries(ctx)
+		instances, err := l.settings.listedInstances(ctx)
 		if err != nil {
 			return nil, err
 		}
-		return mergeToolEntries(base, native), nil
+		return mergeToolEntries(base, toolEntriesFor(instances), withheldToolIDs(instances)), nil
 	}
 	return sortedToolEntries(base), nil
 }
 
-func mergeToolEntries(base, native []domain.ToolEntry) []domain.ToolEntry {
+func mergeToolEntries(base, native []domain.ToolEntry, withheld []domain.ToolID) []domain.ToolEntry {
 	byID := map[domain.ToolID]domain.ToolEntry{}
 	for _, entry := range base {
 		byID[entry.ID] = entry
+	}
+	for _, id := range withheld {
+		delete(byID, id)
 	}
 	for _, entry := range native {
 		byID[entry.ID] = entry

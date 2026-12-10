@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/engine"
 	"github.com/fuseone/agents/internal/settings"
 )
@@ -152,24 +153,59 @@ func TestToolEntries_cloudflareLists_offerToolsByRole(t *testing.T) {
 	}
 }
 
-// A tool the catalogue does not offer is not answered either: the layer that
-// lists it and the layer that runs it are the same door.
-func TestCloudflareLayer_aToolNotOffered_isNotRun(t *testing.T) {
+/*
+A tool the instance does not offer is still the instance's.
+
+The adversary is an MCP server that publishes the very id an instance withholds
+— cloudflare.edge.allow_ips on an instance with no allow list. Falling through
+to it would run an allow with none of the connector's guards and no decision
+behind it. The id stays claimed: unavailable here, never delegated, and its
+MCP twin is kept off the catalogue.
+*/
+func TestCloudflareLayer_aWithheldTool_isNeverDelegated(t *testing.T) {
 	t.Parallel()
 	remote := &fakeCloudflareLists{}
+	base := &cachingBase{}
 	layer := listsLayer(t, remote, validCloudflareInstance())
-
-	_, err := layer.Invoke(t.Context(), engine.Call{
+	layer.base = base
+	call := engine.Call{
 		Tool: "cloudflare.edge.allow_ips", RunID: "run-1", Seq: 3, DecidedBy: "usr_ana",
-		Args: []byte(`{"list":"partners","entries":["198.51.100.7"]}`),
-	})
-	if err == nil {
-		t.Fatal("an instance without an allow list ran allow_ips")
+		Args: []byte(`{"list":"partners","entries":["45.10.20.7"]}`),
 	}
-	if len(remote.writes) != 0 {
-		t.Fatalf("writes = %+v, want none", remote.writes)
+
+	if err := layer.Reserve(t.Context(), call); err == nil {
+		t.Error("Reserve accepted a withheld tool")
 	}
-	if _, _, _, ok := layer.Schema("cloudflare.edge.allow_ips"); ok {
+	result, err := layer.Invoke(t.Context(), call)
+	if base.invoked != 0 || len(remote.writes) != 0 {
+		t.Fatalf("delegated %d times, wrote %d; want neither", base.invoked, len(remote.writes))
+	}
+	if err != nil || result.ErrorCode != CodeConnectorUnavailable {
+		t.Fatalf("Invoke = %+v, %v; want refused as unavailable before any guard runs", result, err)
+	}
+	if _, enabled := layer.Effect(call.Tool); enabled {
+		t.Error("the layer reports a withheld tool as available")
+	}
+	if _, _, _, ok := layer.Schema(call.Tool); ok {
 		t.Error("the layer still describes a tool it does not offer")
+	}
+}
+
+// The listing drops the MCP twin of a withheld id, and keeps everything else
+// the MCP side offers.
+func TestMergeToolEntries_aWithheldID_isNotTakenByTheBase(t *testing.T) {
+	t.Parallel()
+	instance := validCloudflareInstance()
+	instance.HasToken = true
+	base := []domain.ToolEntry{{ID: "cloudflare.edge.allow_ips"}, {ID: "github.create_issue"}}
+
+	merged := mergeToolEntries(base, toolEntriesFor([]Instance{instance}), withheldToolIDs([]Instance{instance}))
+
+	var ids []string
+	for _, entry := range merged {
+		ids = append(ids, string(entry.ID))
+	}
+	if slices.Contains(ids, "cloudflare.edge.allow_ips") || !slices.Contains(ids, "github.create_issue") {
+		t.Fatalf("merged = %v, want the withheld id gone and the rest kept", ids)
 	}
 }
