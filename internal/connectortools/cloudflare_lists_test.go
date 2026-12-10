@@ -227,6 +227,8 @@ func TestAllowIPs_oneRefusedEntry_writesNothing(t *testing.T) {
 		"teredo and orchid":        {"2001::1", CodeConnectorGuardRefused},
 		"nat64":                    {"64:ff9b::1", CodeConnectorGuardRefused},
 		"discard only":             {"100::1", CodeConnectorGuardRefused},
+		"as112 direct delegation":  {"2620:4f:8000::53", CodeConnectorGuardRefused},
+		"as112 v4 direct":          {"192.175.48.1", CodeConnectorGuardRefused},
 	} {
 		remote := &fakeCloudflareLists{}
 		layer := partnersLayer(t, remote)
