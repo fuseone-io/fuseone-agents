@@ -113,12 +113,18 @@ token, edição das listas de filtro da conta, já alcança todas as listas da
 conta; quais delas o conector toca é esta configuração que diz.
 
 `maxEntries` é o máximo de entradas que uma lista da instância pode ter e
-ainda ser lida. Sem o campo vale 10000, o limite fora dos planos Enterprise,
-e o máximo é 500000. Uma lista acima disso falha com
-`connector_list_too_large` em vez de ser lida pela metade, assim como uma
-chamada de `allow_ips` que faria a lista passar do limite. Aumente numa conta
-Enterprise cujas listas tenham mais entradas. Salvar sem `maxEntries` mantém
-o valor guardado.
+ainda ser lida inteira. Sem o campo vale 10000, o limite fora dos planos
+Enterprise, e o máximo é 500000. Toda tool que lê uma lista inteira (as de
+bloqueio, `check_ip`, `allow_ips`, `remove_allowed`) falha com
+`connector_list_too_large` numa lista acima disso, em vez de lê-la pela
+metade, assim como uma chamada de `allow_ips` que faria a lista passar do
+limite. A exceção é o `list_entries`: ele lê uma página por chamada e pagina
+uma lista de qualquer tamanho. Aumente o `maxEntries` numa conta Enterprise
+cujas listas tenham mais entradas. Salvar sem ele mantém o valor guardado.
+
+O `check_ip` sem `list` lê todas as listas da instância inteiras, uma depois
+da outra: no tamanho padrão são até 20 requisições por lista. Com listas
+grandes, diga em qual procurar.
 
 Com listas extras, a instância também oferece:
 

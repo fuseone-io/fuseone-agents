@@ -112,11 +112,18 @@ permission, editing account filter lists, already reaches every list of the
 account; which of them the connector touches is this configuration's to say.
 
 `maxEntries` is the most entries any list of the instance may hold and still
-be read: 10000 when absent, the limit outside Enterprise plans, and at most
-500000. A list past it fails with `connector_list_too_large` instead of being
-read in part, and so does an `allow_ips` call that would grow the list past
-it. Raise it on an Enterprise account whose lists hold more. A save that
-omits `maxEntries` keeps the stored value.
+be read whole: 10000 when absent, the limit outside Enterprise plans, and at
+most 500000. Every tool that reads a list whole (the block tools, `check_ip`,
+`allow_ips`, `remove_allowed`) fails with `connector_list_too_large` on a list
+past it instead of reading it in part, and so does an `allow_ips` call that
+would grow the list past it. `list_entries` is the exception: it reads one
+page per call and pages a list of any size. Raise `maxEntries` on an
+Enterprise account whose lists hold more. A save that omits it keeps the
+stored value.
+
+`check_ip` without `list` reads every list of the instance whole, one after
+another: with the default size that is up to 20 requests per list. With large
+lists, name the one to look in.
 
 With extra lists the instance also offers:
 

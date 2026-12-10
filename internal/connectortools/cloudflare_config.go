@@ -44,8 +44,9 @@ type CloudflareConfig struct {
 	// is allow. None means the block list alone, exactly as before.
 	Lists []CloudflareList `json:",omitempty"`
 	// MaxEntries bounds how many entries any one of the instance's lists may
-	// hold and still be read. Zero means the default; past it, a read is
-	// refused by name rather than taken in part.
+	// hold and still be read whole. Zero means the default; past it, a
+	// whole-list read is refused by name rather than taken in part.
+	// list_entries reads one page per call and is not bounded by it.
 	MaxEntries int `json:",omitempty"`
 }
 

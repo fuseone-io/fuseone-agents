@@ -15,7 +15,9 @@ const maxCloudflareCursorBytes = 1024
 
 /*
 cloudflareListEntries reads one page of one extra list, and the cursor to the
-next: a list of any size is read without one result holding all of it.
+next: a list of any size is read without one result holding all of it. It
+is the one read maxEntries does not bound: a call holds one page, whatever the
+list's size.
 Comments are remote text that may have come through a model or a person:
 labeled untrusted, so checkTaint sees any write they later steer.
 */

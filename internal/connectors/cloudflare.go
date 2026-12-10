@@ -19,7 +19,8 @@ var cloudflareConnector = Connector{
 		"expiry is an external job's duty; the connector only writes the timestamped comment it prunes by",
 		"promoting a block to permanent lives in the operator's infrastructure repository, not here",
 		"an allow list the connector writes is the connector's: an entry a person adds by hand while a write of the same entry applies may take the connector's comment, and with it become removable by the connector",
-		"a list past the instance's size (maxEntries, 10000 by default) is refused by name rather than read in part",
+		"a list past the instance's size (maxEntries, 10000 by default) is refused by name rather than read in part by every tool that reads it whole; list_entries reads one page per call and pages a list of any size",
+		"check_ip without a list reads every list of the instance whole, one after another; with large lists, name the list",
 	},
 	Operations: []Operation{
 		{
