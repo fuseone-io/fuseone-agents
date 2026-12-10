@@ -453,6 +453,8 @@ describe("conversation configuration", () => {
       area: "devops",
       mode: "mentions",
       threadContext: true,
+      // Nobody switched it on, and nothing on screen did either.
+      attachments: false,
     });
   });
 
@@ -482,6 +484,44 @@ describe("conversation configuration", () => {
     expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
       mode: "watch",
       attachments: true,
+    });
+  });
+
+  it("keeps a stored attachments choice when the conversation is saved untouched", async () => {
+    const requests: { method: string; url: string; body?: unknown }[] = [];
+    stubApi({ requests });
+    const user = userEvent.setup();
+    renderForm({ ...mentionsConversation, attachments: true });
+
+    expect(await screen.findByText("Editar conversa")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(requests.some((r) => r.method === "PUT")).toBe(true),
+    );
+    expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
+      attachments: true,
+    });
+  });
+
+  it("does not send attachments for a conversation that only reports", async () => {
+    const requests: { method: string; url: string; body?: unknown }[] = [];
+    stubApi({ requests });
+    const user = userEvent.setup();
+    renderForm({ ...mentionsConversation, attachments: true });
+
+    await user.click(
+      await screen.findByRole("combobox", { name: /O que inicia runs/ }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Só relata" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(requests.some((r) => r.method === "PUT")).toBe(true),
+    );
+    expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
+      mode: "announce",
+      attachments: false,
     });
   });
 
