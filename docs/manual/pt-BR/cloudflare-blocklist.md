@@ -81,3 +81,64 @@ de aprovação é levantado — o caso de uso é a madrugada em que nenhum human
 está acordado — mas uma policy pode exigir um, e uma policy com alcance
 "agentes" entrega a ferramenta a exatamente um agente. O ledger do run
 registra cada bloqueio e cada recusa de qualquer forma.
+
+## Listas extras: allow e reference
+
+Uma instância também pode nomear outras listas de IP da mesma conta, cada uma
+com um papel:
+
+- **allow** — o conector adiciona entradas liberadas por uma decisão, como os
+  endereços de um parceiro, e pode remover as que ele mesmo adicionou;
+- **reference** — o conector só lê, como uma lista de exceção.
+
+A lista de bloqueio continua sendo o List ID da instância, e nada nela muda.
+Uma instância sem listas extras oferece exatamente as três tools de bloqueio
+acima.
+
+Por enquanto as listas são configuradas pela API, no campo `cloudflare.lists`
+da instância:
+
+```json
+"lists": [
+  { "name": "partners", "listId": "<id>", "role": "allow", "minPrefixV4": 16, "minPrefixV6": 32 },
+  { "name": "exceptions", "listId": "<id>", "role": "reference" }
+]
+```
+
+Salvar sem `lists` mantém as listas guardadas, então editar a instância no
+console não as apaga; um array vazio as remove. Uma lista não pode repetir o
+ID da lista de bloqueio, e o nome `block` é reservado. A única permissão do
+token, edição das listas de filtro da conta, já alcança todas as listas da
+conta; quais delas o conector toca é esta configuração que diz.
+
+Com listas extras, a instância também oferece:
+
+| Tool | Efeito | O que faz |
+|---|---|---|
+| `list_entries` | leitura | Lê uma lista extra com os comentários |
+| `check_ip` | leitura | Diz em quais listas, incluindo a de bloqueio, um endereço está, ou uma faixa que o contém |
+| `allow_ips` | escrita | Adiciona endereços e faixas CIDR a uma allow list, em qualquer quantidade numa chamada |
+| `remove_allowed` | escrita | Remove uma entrada que o conector adicionou a uma allow list |
+
+O que o `allow_ips` recusa, em código:
+
+- a chamada inteira quando uma entrada não é endereço nem CIDR, se sobrepõe a
+  espaço privado, loopback, link-local, multicast ou não especificado, ou é
+  mais larga que o mínimo da lista (`/16` para IPv4 e `/32` para IPv6, salvo
+  configuração). Nada é escrito: o que a pessoa aprovou é exatamente o que
+  entra;
+- qualquer chamada que nenhum clique e nenhuma standing approval liberou.
+  Abrir acesso carrega a identidade de uma decisão, como remover um bloqueio.
+
+Não há limite de entradas por chamada; o CSV inteiro de um parceiro vai numa
+requisição só, porque a Cloudflare mantém uma operação em lote pendente por
+conta. Entradas que a lista já cobre são puladas e informadas. As entradas
+são escritas com o comentário `fuseone:allow:<timestamp RFC3339> <motivo>` e
+não expiram: o job de expiração só remove `fuseone:auto:`. O
+`remove_allowed` só tira entradas com esse comentário; a entrada de uma
+pessoa fica.
+
+`allow_ips` e `remove_allowed` seguem as políticas de aprovação, e uma
+standing approval pode liberar `allow_ips` para um agente. Endereços lidos de
+uma mensagem do Slack são não confiáveis, então a checagem de taint ainda
+manda a chamada para uma pessoa ou para uma standing approval.

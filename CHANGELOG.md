@@ -30,6 +30,25 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Once any Cloudflare instance names extra lists, do not roll back below this release.** An
+  earlier binary reads the instance and its block list unchanged, but saving the instance
+  through it drops the extra lists. Instances that name none are unaffected.
+
+### Added
+
+- **A Cloudflare instance can read and write lists other than its block list.** An instance
+  may name further IP lists of the same account through the API (`cloudflare.lists`), each
+  with the role `allow` or `reference`. Four tools come with them: `list_entries` and
+  `check_ip` read any of the instance's lists; `allow_ips` adds addresses and CIDR ranges to an
+  allow list, any number in one call; `remove_allowed` removes an entry the connector added.
+  `allow_ips` refuses the whole call when one entry is invalid, overlaps private or reserved
+  space, or is wider than the list's minimum (`/16` for IPv4 and `/32` for IPv6 by default),
+  and runs only when a click or a standing approval released it. Allowed entries do not
+  expire. A save that omits `lists` keeps them. An instance that names no extra list is
+  offered the same three block tools as before. No migration.
+
 ## [0.155.0] — 2026-12-08
 
 An approval can be decided from Slack on a connection in Socket Mode (#509). No migration. Switch
