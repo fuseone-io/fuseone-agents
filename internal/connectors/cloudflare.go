@@ -8,9 +8,9 @@ var cloudflareConnector = Connector{
 	Maturity: MaturityRuntime,
 	Guarantees: []string{
 		"only the configured block list and the instance's allow lists are ever written, never a reference list, rules, zones or DNS",
-		"allowing an address or range carries a human decision's identity, by click or by standing mandate, and private or reserved space is refused in code",
+		"allowing an address or range carries a human decision's identity, by click or by standing mandate, at most 10000 entries a call, and IANA special-purpose space is refused in code",
 		"unblocking removes only entries the connector itself wrote; a person's entry or range is never undone",
-		"private, reserved and instance-protected ranges are refused in code",
+		"blocking private, loopback, link-local, multicast, unspecified and instance-protected addresses is refused in code",
 		"entries carry a machine-readable comment so an external job can expire them",
 		"a daily ceiling bounds how many automatic entries the list holds at once",
 		"removing an entry always carries a human decision's identity, by click or by standing mandate",
@@ -18,6 +18,8 @@ var cloudflareConnector = Connector{
 	Caveats: []string{
 		"expiry is an external job's duty; the connector only writes the timestamped comment it prunes by",
 		"promoting a block to permanent lives in the operator's infrastructure repository, not here",
+		"an allow list the connector writes is the connector's: an entry a person adds by hand while a write of the same entry applies may take the connector's comment, and with it become removable by the connector",
+		"a list past the instance's size (maxEntries, 10000 by default) is refused by name rather than read in part",
 	},
 	Operations: []Operation{
 		{
@@ -63,7 +65,7 @@ var cloudflareConnector = Connector{
 		{
 			ID:             "cloudflare.list_entries",
 			Name:           "List entries",
-			Summary:        "Reads one of the instance's extra lists — an allow list or a reference list — with its comments.",
+			Summary:        "Reads one page of one of the instance's extra lists — an allow list or a reference list — with its comments and the cursor to the next page.",
 			Effects:        []Effect{EffectRead},
 			Approval:       ApprovalNone,
 			SecretHandling: SecretNone,
@@ -72,7 +74,7 @@ var cloudflareConnector = Connector{
 		{
 			ID:             "cloudflare.check_ip",
 			Name:           "Check IP",
-			Summary:        "Says which of the instance's lists, the block list included, hold one address or a range that covers it.",
+			Summary:        "Says which of the instance's lists, the block list included, hold one address or a range that covers it; or looks in one named list.",
 			Effects:        []Effect{EffectRead},
 			Approval:       ApprovalNone,
 			SecretHandling: SecretNone,
@@ -85,7 +87,7 @@ var cloudflareConnector = Connector{
 			// a block it runs only with a click or a standing approval behind
 			// it. The entries never expire; the comment the expiry job prunes
 			// by is not theirs.
-			Summary:        "Adds addresses and CIDR ranges, any number in one call, to an allow list. Entries do not expire.",
+			Summary:        "Adds up to 10000 addresses and CIDR ranges in one call to an allow list. Entries do not expire.",
 			Effects:        []Effect{EffectWrite},
 			Approval:       ApprovalPolicy,
 			SecretHandling: SecretNone,
@@ -94,7 +96,7 @@ var cloudflareConnector = Connector{
 		{
 			ID:             "cloudflare.remove_allowed",
 			Name:           "Remove allowed entry",
-			Summary:        "Removes one entry the connector added to an allow list. Never touches a person's entry.",
+			Summary:        "Removes one entry carrying the connector's comment from an allow list. An entry without it is refused.",
 			Effects:        []Effect{EffectWrite},
 			Approval:       ApprovalPolicy,
 			SecretHandling: SecretNone,

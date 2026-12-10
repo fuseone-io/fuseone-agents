@@ -102,7 +102,8 @@ da instância:
 "lists": [
   { "name": "partners", "listId": "<id>", "role": "allow", "minPrefixV4": 16, "minPrefixV6": 32 },
   { "name": "exceptions", "listId": "<id>", "role": "reference" }
-]
+],
+"maxEntries": 50000
 ```
 
 Salvar sem `lists` mantém as listas guardadas, então editar a instância no
@@ -111,32 +112,50 @@ ID da lista de bloqueio, e o nome `block` é reservado. A única permissão do
 token, edição das listas de filtro da conta, já alcança todas as listas da
 conta; quais delas o conector toca é esta configuração que diz.
 
+`maxEntries` é o máximo de entradas que uma lista da instância pode ter e
+ainda ser lida. Sem o campo vale 10000, o limite fora dos planos Enterprise,
+e o máximo é 500000. Uma lista acima disso falha com
+`connector_list_too_large` em vez de ser lida pela metade, assim como uma
+chamada de `allow_ips` que faria a lista passar do limite. Aumente numa conta
+Enterprise cujas listas tenham mais entradas. Salvar sem `maxEntries` mantém
+o valor guardado.
+
 Com listas extras, a instância também oferece:
 
 | Tool | Efeito | O que faz |
 |---|---|---|
-| `list_entries` | leitura | Lê uma lista extra com os comentários |
-| `check_ip` | leitura | Diz em quais listas, incluindo a de bloqueio, um endereço está, ou uma faixa que o contém |
-| `allow_ips` | escrita | Adiciona endereços e faixas CIDR a uma allow list, em qualquer quantidade numa chamada |
-| `remove_allowed` | escrita | Remove uma entrada que o conector adicionou a uma allow list |
+| `list_entries` | leitura | Lê uma página (até 500) de uma lista extra com os comentários, e o `nextCursor` da próxima |
+| `check_ip` | leitura | Diz em quais listas, incluindo a de bloqueio, um endereço está, ou uma faixa que o contém; `list` restringe a uma, `block` para a de bloqueio |
+| `allow_ips` | escrita | Adiciona até 10000 endereços e faixas CIDR a uma allow list numa chamada |
+| `remove_allowed` | escrita | Remove de uma allow list uma entrada com o comentário do conector |
 
 O que o `allow_ips` recusa, em código:
 
 - a chamada inteira quando uma entrada não é endereço nem CIDR, se sobrepõe a
-  espaço privado, loopback, link-local, multicast ou não especificado, ou é
-  mais larga que o mínimo da lista (`/16` para IPv4 e `/32` para IPv6, salvo
-  configuração). Nada é escrito: o que a pessoa aprovou é exatamente o que
-  entra;
+  espaço de uso especial da IANA (privado, compartilhado, loopback,
+  link-local, documentação, benchmarking, reservado, NAT64 e afins) ou
+  multicast, ou é mais larga que o mínimo da lista (`/16` para IPv4 e `/32`
+  para IPv6, salvo configuração). Nada é escrito: o que a pessoa aprovou é
+  exatamente o que entra;
+- uma chamada com mais de 10000 entradas, seja por clique ou por standing
+  approval. O teto diário de uma standing approval conta chamadas, não
+  entradas, então é isso que limita o quanto uma aprovação abre;
 - qualquer chamada que nenhum clique e nenhuma standing approval liberou.
   Abrir acesso carrega a identidade de uma decisão, como remover um bloqueio.
 
-Não há limite de entradas por chamada; o CSV inteiro de um parceiro vai numa
-requisição só, porque a Cloudflare mantém uma operação em lote pendente por
-conta. Entradas que a lista já cobre são puladas e informadas. As entradas
+Uma chamada vai numa requisição só, porque a Cloudflare mantém uma operação
+em lote pendente por conta; um CSV com mais de 10000 linhas vai em várias
+chamadas. Entradas que a lista já cobre são puladas e informadas. As entradas
 são escritas com o comentário `fuseone:allow:<timestamp RFC3339> <motivo>` e
 não expiram: o job de expiração só remove `fuseone:auto:`. O
-`remove_allowed` só tira entradas com esse comentário; a entrada de uma
-pessoa fica.
+`remove_allowed` só tira entradas com esse comentário.
+
+Uma allow list que o conector escreve é do conector. A Cloudflare substitui
+uma entrada idêntica na escrita, comentário incluído, então uma entrada que
+uma pessoa adiciona à mão enquanto o conector escreve a mesma pode ficar com
+o comentário do conector, e aí o `remove_allowed` consegue removê-la. Mantenha
+as entradas que pessoas cuidam à mão numa lista própria, como lista de
+referência.
 
 `allow_ips` e `remove_allowed` seguem as políticas de aprovação, e uma
 standing approval pode liberar `allow_ips` para um agente. Endereços lidos de

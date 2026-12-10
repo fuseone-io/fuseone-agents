@@ -101,7 +101,8 @@ field of the instance:
 "lists": [
   { "name": "partners", "listId": "<id>", "role": "allow", "minPrefixV4": 16, "minPrefixV6": 32 },
   { "name": "exceptions", "listId": "<id>", "role": "reference" }
-]
+],
+"maxEntries": 50000
 ```
 
 A save that omits `lists` keeps the stored ones, so editing the instance on
@@ -110,30 +111,47 @@ reuse the block list's ID and the name `block` is reserved. The token's one
 permission, editing account filter lists, already reaches every list of the
 account; which of them the connector touches is this configuration's to say.
 
+`maxEntries` is the most entries any list of the instance may hold and still
+be read: 10000 when absent, the limit outside Enterprise plans, and at most
+500000. A list past it fails with `connector_list_too_large` instead of being
+read in part, and so does an `allow_ips` call that would grow the list past
+it. Raise it on an Enterprise account whose lists hold more. A save that
+omits `maxEntries` keeps the stored value.
+
 With extra lists the instance also offers:
 
 | Tool | Effect | What it does |
 |---|---|---|
-| `list_entries` | read | Reads one extra list with its comments |
-| `check_ip` | read | Says which lists, the block list included, hold an address or a range covering it |
-| `allow_ips` | write | Adds addresses and CIDR ranges to an allow list, any number in one call |
-| `remove_allowed` | write | Removes one entry the connector added to an allow list |
+| `list_entries` | read | Reads one page (up to 500) of one extra list with its comments, and the `nextCursor` to the next |
+| `check_ip` | read | Says which lists, the block list included, hold an address or a range covering it; `list` narrows it to one, `block` for the block list |
+| `allow_ips` | write | Adds up to 10000 addresses and CIDR ranges to an allow list in one call |
+| `remove_allowed` | write | Removes one entry carrying the connector's comment from an allow list |
 
 What `allow_ips` refuses, in code:
 
-- the whole call when one entry is not an address or CIDR, overlaps private,
-  loopback, link-local, multicast or unspecified space, or is wider than the
-  list's minimum (`/16` for IPv4 and `/32` for IPv6 unless configured). Nothing
-  is written: what a person approved is exactly what goes in;
+- the whole call when one entry is not an address or CIDR, overlaps IANA
+  special-purpose space (private, shared, loopback, link-local, documentation,
+  benchmarking, reserved, NAT64 and the like) or multicast, or is wider than
+  the list's minimum (`/16` for IPv4 and `/32` for IPv6 unless configured).
+  Nothing is written: what a person approved is exactly what goes in;
+- a call with more than 10000 entries, under a click or a standing approval
+  alike. A standing approval's daily ceiling counts calls, not entries, so
+  this is what bounds how much one approval opens;
 - any call that no click and no standing approval released. Opening access
   carries a decision's identity, as removing a block does.
 
-There is no limit on how many entries one call adds; a partner's whole CSV
-goes in one request, because Cloudflare keeps one pending bulk operation per
-account. Entries the list already covers are skipped and reported. Entries are
-written with the comment `fuseone:allow:<RFC3339 timestamp> <reason>` and do
-not expire: the expiry job prunes only `fuseone:auto:`. `remove_allowed` takes
-out only entries with that comment; a person's entry stays.
+A call goes in one request, because Cloudflare keeps one pending bulk
+operation per account; a CSV past 10000 lines goes in several calls. Entries
+the list already covers are skipped and reported. Entries are written with
+the comment `fuseone:allow:<RFC3339 timestamp> <reason>` and do not expire:
+the expiry job prunes only `fuseone:auto:`. `remove_allowed` takes out only
+entries with that comment.
+
+An allow list the connector writes is the connector's. Cloudflare replaces an
+identical entry on write, comment included, so an entry a person adds by hand
+while the connector writes the same one can end up with the connector's
+comment, and then be removable by `remove_allowed`. Keep entries people
+maintain by hand in a list of their own, as a reference list.
 
 `allow_ips` and `remove_allowed` follow the approval policies, and a
 standing approval can release `allow_ips` for one agent. Addresses read from
