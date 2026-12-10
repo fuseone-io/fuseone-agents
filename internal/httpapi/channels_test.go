@@ -1137,3 +1137,44 @@ func installationConversationRequest() openapi.PutConversationRequestObject {
 		},
 	}
 }
+
+func TestPutConversation_attachmentsChoiceIsStored(t *testing.T) {
+	t.Parallel()
+	spy := &channelSpy{}
+	s := NewServer(ledger.NewMemory(), "test").WithChannels(spy, nil)
+	on := true
+	mode := openapi.Mentions
+
+	resp, err := s.PutConversation(as(domain.RoleCurator), openapi.PutConversationRequestObject{
+		Name: "acme-slack", Conversation: "C-alerts",
+		Body: &openapi.PutConversationJSONRequestBody{
+			Company: "acme", Area: ptr("ops"), Mode: &mode, Attachments: &on,
+		},
+	})
+	if err != nil {
+		t.Fatalf("PutConversation: %v", err)
+	}
+	if _, ok := resp.(openapi.PutConversation204Response); !ok || !spy.putConv.Attachments {
+		t.Fatalf("response = %T, stored attachments = %v; want accepted and stored", resp, spy.putConv.Attachments)
+	}
+}
+
+func TestListChannels_saysWhichConversationsReadAttachments(t *testing.T) {
+	t.Parallel()
+	spy := &channelSpy{listed: []admin.Channel{{
+		Name: "acme-slack", Kind: "slack",
+		Conversations: []admin.Conversation{{
+			ID: "C-alerts", Scope: domain.Scope{Company: "acme", Area: "ops"}, Attachments: true,
+		}},
+	}}}
+	s := NewServer(ledger.NewMemory(), "test").WithChannels(spy, nil).WithChannelListing(&listerSpy{})
+
+	resp, err := s.ListChannels(as(domain.RoleCurator), openapi.ListChannelsRequestObject{})
+	if err != nil {
+		t.Fatalf("ListChannels: %v", err)
+	}
+	got := resp.(openapi.ListChannels200JSONResponse).Items[0].Conversations[0].Attachments
+	if got == nil || !*got {
+		t.Fatalf("attachments = %v, want true", got)
+	}
+}

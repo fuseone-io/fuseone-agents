@@ -325,6 +325,7 @@ func (s *Server) PutConversation(
 		Agent:              agent,
 		RunAs:              runAs,
 		ThreadContext:      orDefault(req.Body.ThreadContext, false),
+		Attachments:        orDefault(req.Body.Attachments, false),
 		DirectApprovals:    orDefault(req.Body.DirectApprovals, false),
 		FinishedAnswerOnly: orDefault(req.Body.FinishedAnswerOnly, false),
 		FormattedAnswers:   orDefault(req.Body.FormattedAnswers, false),
@@ -609,6 +610,9 @@ func channelFrom(
 		}
 		if conv.ThreadContext {
 			item.ThreadContext = ptr(true)
+		}
+		if conv.Attachments {
+			item.Attachments = ptr(true)
 		}
 		if len(conv.Wants) > 0 {
 			item.Wants = &conv.Wants

@@ -6357,6 +6357,12 @@ export interface components {
              */
             threadContext?: boolean;
             /**
+             * @description Whether the text files that come with an ask are read into the run
+             *     input. The text remains untrusted; this only supplies evidence for
+             *     the agent to read.
+             */
+            attachments?: boolean;
+            /**
              * @description Whether an approval announced here is also sent privately to the
              *     people who may decide it. Addressing only: the decision is checked
              *     where the button is pressed, exactly as it is in the conversation.
@@ -13248,6 +13254,14 @@ export interface operations {
                      *     for the conversation type.
                      */
                     threadContext?: boolean;
+                    /**
+                     * @description For modes that start runs from mentions or watched
+                     *     messages. Read the text files that come with an ask into
+                     *     the run input: five files, 96 KiB each, each read whole or
+                     *     named as not read. The files remain untrusted input and
+                     *     require the Slack files:read scope. Ignored in other modes.
+                     */
+                    attachments?: boolean;
                     /**
                      * @description Also send the approval card privately to the people holding
                      *     Approver in a scope that covers the run, in addition to the

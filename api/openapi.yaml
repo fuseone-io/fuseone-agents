@@ -5588,6 +5588,14 @@ paths:
                     of earlier thread messages in the run input. Those messages
                     remain untrusted input and require the Slack history scope
                     for the conversation type.
+                attachments:
+                  type: boolean
+                  description: |
+                    For modes that start runs from mentions or watched
+                    messages. Read the text files that come with an ask into
+                    the run input: five files, 96 KiB each, each read whole or
+                    named as not read. The files remain untrusted input and
+                    require the Slack files:read scope. Ignored in other modes.
                 directApprovals:
                   type: boolean
                   description: |
@@ -10484,6 +10492,12 @@ components:
             Whether a mention made inside an existing vendor thread includes
             earlier thread messages in the run input. The text remains
             untrusted; this only supplies context for the agent to read.
+        attachments:
+          type: boolean
+          description: |
+            Whether the text files that come with an ask are read into the run
+            input. The text remains untrusted; this only supplies evidence for
+            the agent to read.
         directApprovals:
           type: boolean
           description: |
