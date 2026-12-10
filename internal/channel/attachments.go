@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
+	"unicode/utf8"
 
 	"github.com/fuseone/agents/internal/domain"
 )
@@ -26,7 +28,20 @@ const (
 	MaxAttachmentFiles      = 5
 	MaxAttachmentBytes      = 256 << 10
 	MaxAttachmentTotalBytes = 1 << 20
+	// MaxAttachmentLabelBytes bounds a file's name and type, which are the
+	// sharer's words and have no bound of their own.
+	MaxAttachmentLabelBytes = 256
 )
+
+// AttachmentReadBudget is how long the whole set of files may take. Well
+// inside the ask's one-minute lease, with room left for the thread context and
+// opening the run: past it, another replica claims the ask and reads again.
+const AttachmentReadBudget = 20 * time.Second
+
+var attachmentCodes = map[string]bool{
+	AttachmentTooLarge: true, AttachmentNotText: true, AttachmentMissingScope: true,
+	AttachmentUnavailable: true, AttachmentLimitReached: true,
+}
 
 // AttachmentPolicy answers whether a conversation chose to read the files
 // that come with an ask. Not authority, like the thread context: it controls
@@ -46,6 +61,8 @@ type AttachmentReader interface {
 type Attachments struct {
 	Files       []AttachmentFile `json:"files,omitempty"`
 	Unavailable string           `json:"unavailable,omitempty"`
+	// Omitted counts the files past MaxAttachmentFiles, which are not listed.
+	Omitted int `json:"omitted,omitempty"`
 }
 
 // AttachmentFile is one file: its text when it was read, or why it was not.
@@ -72,40 +89,88 @@ func (c *Consumer) readAttachments(ctx context.Context, a Claimed) *Attachments 
 	if c.attachments == nil {
 		return &Attachments{Unavailable: AttachmentUnavailable}
 	}
+	ctx, cancel := context.WithTimeout(ctx, AttachmentReadBudget)
+	defer cancel()
 	got, err := c.attachments.Attachments(ctx, a.Channel, a.Payload)
 	if err != nil {
 		c.log.Warn("could not read the files of an ask",
 			"channel", a.Channel, "conversation", a.Conversation, "event", a.EventID, "err", err)
 		return &Attachments{Unavailable: AttachmentUnavailable}
 	}
-	if len(got.Files) == 0 && got.Unavailable == "" {
+	got = bounded(got)
+	if len(got.Files) == 0 && got.Unavailable == "" && got.Omitted == 0 {
 		return nil
 	}
 	return &got
 }
 
 /*
+bounded holds a reader's answer to what the record promises, whoever wrote the
+reader: at most MaxAttachmentFiles listed and the rest counted, labels cut to
+their bound, and reasons from the closed set. A vendor's own words in a reason
+become unavailable.
+*/
+func bounded(got Attachments) Attachments {
+	if extra := len(got.Files) - MaxAttachmentFiles; extra > 0 {
+		got.Omitted += extra
+		got.Files = got.Files[:MaxAttachmentFiles]
+	}
+	for i := range got.Files {
+		f := &got.Files[i]
+		f.Name, f.Type = clipLabel(f.Name), clipLabel(f.Type)
+		f.Skipped = closedCode(f.Skipped)
+	}
+	got.Unavailable = closedCode(got.Unavailable)
+	return got
+}
+
+func closedCode(code string) string {
+	if code == "" || attachmentCodes[code] {
+		return code
+	}
+	return AttachmentUnavailable
+}
+
+func clipLabel(s string) string {
+	if len(s) <= MaxAttachmentLabelBytes {
+		return s
+	}
+	cut := s[:MaxAttachmentLabelBytes]
+	for len(cut) > 0 && !utf8.ValidString(cut) {
+		cut = cut[:len(cut)-1]
+	}
+	return cut
+}
+
+/*
 fitInput keeps the recorded ask within what a run's input holds.
 
-The input is truncated past domain.DefaultContentLimit, and a truncated CSV is
-a list that lost its tail without saying so. Files are named as not read
-instead, the last first, until the record fits: the agent and the person then
-know exactly which file to send again.
+The input is truncated past domain.DefaultContentLimit, and a truncated record
+is invalid JSON: the projection that keeps the envelope away from the model
+falls back to the raw bytes. Files are named as not read instead, the last
+first, encoding again only after a text was actually taken out; and if the
+record still does not fit, the attachments are replaced by one reason.
 */
 func fitInput(record *structuredAsk) {
-	if record.Attachments == nil {
+	if record.Attachments == nil || fits(record) {
 		return
 	}
 	files := record.Attachments.Files
 	for i := len(files) - 1; i >= 0; i-- {
-		encoded, err := json.Marshal(record)
-		if err == nil && len(encoded) <= domain.DefaultContentLimit {
+		if files[i].Text == "" {
+			continue
+		}
+		files[i].Text, files[i].Skipped = "", AttachmentLimitReached
+		if fits(record) {
 			return
 		}
-		if files[i].Text != "" {
-			files[i].Text, files[i].Skipped = "", AttachmentLimitReached
-		}
 	}
+	record.Attachments = &Attachments{Unavailable: AttachmentLimitReached}
+}
+
+func fits(record *structuredAsk) bool {
+	encoded, err := json.Marshal(record)
+	return err == nil && len(encoded) <= domain.DefaultContentLimit
 }
 
 // IncludeAttachments answers whether a conversation that starts runs, from a

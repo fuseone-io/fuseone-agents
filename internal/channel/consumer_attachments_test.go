@@ -22,15 +22,20 @@ func (s *attachmentPolicyStub) IncludeAttachments(_ context.Context, _ channel.V
 }
 
 type attachmentReaderStub struct {
-	calls   int
-	payload []byte
-	got     channel.Attachments
-	err     error
+	calls       int
+	payload     []byte
+	got         channel.Attachments
+	err         error
+	deadline    time.Time
+	hasDeadline bool
+	calledAt    time.Time
 }
 
-func (r *attachmentReaderStub) Attachments(_ context.Context, _ string, payload []byte) (channel.Attachments, error) {
+func (r *attachmentReaderStub) Attachments(ctx context.Context, _ string, payload []byte) (channel.Attachments, error) {
 	r.calls++
 	r.payload = payload
+	r.deadline, r.hasDeadline = ctx.Deadline()
+	r.calledAt = time.Now()
 	return r.got, r.err
 }
 
@@ -170,5 +175,73 @@ func TestSweep_anOptedInAskWithNoFiles_recordsNoAttachments(t *testing.T) {
 	}
 	if strings.Contains(string(parts.opener.last.Input), "attachments") {
 		t.Errorf("input = %s, want no attachments section", parts.opener.last.Input)
+	}
+}
+
+// The reader runs under one deadline for the whole set, well inside the ask's
+// lease: a slow vendor must not hold the claim until another replica takes it
+// and downloads the same files again.
+func TestSweep_attachmentsAreReadUnderOneDeadlineInsideTheLease(t *testing.T) {
+	c, parts := consumerWith(t, "<@U07BOT> triagem libera esses ips", func(p *consumerParts) {
+		p.arrival.Payload = []byte(filePayload)
+		p.attachPolicy.include = true
+	})
+	sweep(t, c)
+
+	deadline, ok := parts.attachments.deadline, parts.attachments.hasDeadline
+	started := parts.attachments.calledAt
+	if !ok {
+		t.Fatal("the reader ran with no deadline")
+	}
+	if deadline.Sub(started) > channel.AttachmentReadBudget || channel.AttachmentReadBudget >= 45*time.Second {
+		t.Fatalf("deadline %s after the read began, budget %s; want well inside a one-minute lease",
+			deadline.Sub(started), channel.AttachmentReadBudget)
+	}
+}
+
+// Whatever a reader hands back, the record holds at most the bounded files,
+// one count for the rest, labels cut to their bound and codes from the closed
+// set — and it is valid JSON within the input limit.
+func TestSweep_anUnboundedReaderResult_isBoundedBeforeItIsRecorded(t *testing.T) {
+	huge := strings.Repeat("n", 2<<20)
+	files := make([]channel.AttachmentFile, 0, 300)
+	for range 300 {
+		files = append(files, channel.AttachmentFile{Name: huge, Type: huge, Skipped: "GET https://x/secret"})
+	}
+	c, parts := consumerWith(t, "<@U07BOT> triagem libera esses ips", func(p *consumerParts) {
+		p.arrival.Payload = []byte(filePayload)
+		p.attachPolicy.include = true
+		p.attachments.got = channel.Attachments{Files: files, Unavailable: huge}
+	})
+	sweep(t, c)
+
+	input := parts.opener.last.Input
+	if len(input) > domain.DefaultContentLimit || !json.Valid(input) {
+		t.Fatalf("input is %d bytes, valid JSON %v; want valid and within %d",
+			len(input), json.Valid(input), domain.DefaultContentLimit)
+	}
+	got := askAttachments(t, input)
+	if len(got.Files) != channel.MaxAttachmentFiles || got.Omitted != 300-channel.MaxAttachmentFiles {
+		t.Fatalf("files = %d, omitted = %d; want %d and the rest counted", len(got.Files), got.Omitted, channel.MaxAttachmentFiles)
+	}
+	f := got.Files[0]
+	if len(f.Name) > channel.MaxAttachmentLabelBytes || len(f.Type) > channel.MaxAttachmentLabelBytes ||
+		f.Skipped != channel.AttachmentUnavailable || got.Unavailable != channel.AttachmentUnavailable {
+		t.Fatalf("file = name %d bytes, type %d bytes, skipped %q, unavailable %.20q; want labels cut and closed codes",
+			len(f.Name), len(f.Type), f.Skipped, got.Unavailable)
+	}
+}
+
+// A count of files left out is something to say even with none listed.
+func TestSweep_attachmentsWithOnlyACount_areRecorded(t *testing.T) {
+	c, parts := consumerWith(t, "<@U07BOT> triagem libera esses ips", func(p *consumerParts) {
+		p.arrival.Payload = []byte(filePayload)
+		p.attachPolicy.include = true
+		p.attachments.got = channel.Attachments{Omitted: 7}
+	})
+	sweep(t, c)
+
+	if got := askAttachments(t, parts.opener.last.Input); got == nil || got.Omitted != 7 {
+		t.Fatalf("attachments = %+v, want the count recorded", got)
 	}
 }

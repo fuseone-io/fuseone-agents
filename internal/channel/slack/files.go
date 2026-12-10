@@ -42,12 +42,14 @@ func (p *Poster) Attachments(ctx context.Context, payload []byte) (channel.Attac
 		return channel.Attachments{}, err
 	}
 	var out channel.Attachments
+	if extra := len(ids) - channel.MaxAttachmentFiles; extra > 0 {
+		// The event's list has no bound of its own: the rest are a number.
+		out.Omitted, ids = extra, ids[:channel.MaxAttachmentFiles]
+	}
+	// Past the deadline the caller set for the whole set, every call below
+	// is refused before it is sent, and the files left read as unavailable.
 	total := 0
-	for i, id := range ids {
-		if i >= channel.MaxAttachmentFiles {
-			out.Files = append(out.Files, channel.AttachmentFile{Name: id, Skipped: channel.AttachmentLimitReached})
-			continue
-		}
+	for _, id := range ids {
 		file := p.readFile(ctx, id, channel.MaxAttachmentTotalBytes-total)
 		total += len(file.Text)
 		out.Files = append(out.Files, file)

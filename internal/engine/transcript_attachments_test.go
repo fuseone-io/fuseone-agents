@@ -157,3 +157,14 @@ func everyChannelTurn(t *testing.T, input map[string]any) []Turn {
 	}
 	return turns
 }
+
+func TestBuildTranscript_filesPastTheCount_areCounted(t *testing.T) {
+	t.Parallel()
+	turns := channelTurns(t, map[string]any{
+		"text": "olha", "attachments": map[string]any{"omitted": 495},
+	})
+
+	if !strings.Contains(turns[0].Text, "495 more files were not read (limit_reached)") {
+		t.Fatalf("input does not count the files left out:\n%s", turns[0].Text)
+	}
+}

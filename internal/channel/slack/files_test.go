@@ -42,6 +42,8 @@ type fakeSlackFiles struct {
 	infoError  string
 	downloads  []string
 	authorized []string
+	// onDownload runs after a download is served.
+	onDownload func()
 }
 
 func newFakeSlackFiles(t *testing.T) *fakeSlackFiles {
@@ -77,6 +79,9 @@ func (f *fakeSlackFiles) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = w.Write([]byte(body))
+		if f.onDownload != nil {
+			f.onDownload()
+		}
 	case r.URL.Path == "/redirect":
 		f.downloads = append(f.downloads, r.URL.Path)
 		http.Redirect(w, r, "/download/elsewhere", http.StatusFound)
@@ -304,25 +309,47 @@ func TestAttachments_aFailedDownload_isUnavailable(t *testing.T) {
 	}
 }
 
-// Past the count, the rest are named and not read.
-func TestAttachments_pastTheFileCount_restAreNamed(t *testing.T) {
+// Past the count, the rest are one number: the event's file list has no bound
+// of its own, and each extra entry recorded is work and bytes nobody chose.
+func TestAttachments_pastTheFileCount_restAreCountedNotListed(t *testing.T) {
 	t.Parallel()
 	slackFiles := newFakeSlackFiles(t)
-	ids := make([]string, 0, channel.MaxAttachmentFiles+1)
-	for i := range channel.MaxAttachmentFiles + 1 {
+	ids := make([]string, 0, 500)
+	for i := range 500 {
 		id := fmt.Sprintf("F%d", i)
-		slackFiles.file(id, id+".txt", "text/plain", "x")
 		ids = append(ids, id)
+		if i < channel.MaxAttachmentFiles {
+			slackFiles.file(id, id+".txt", "text/plain", "x")
+		}
 	}
 
 	got := readAttachments(t, slackFiles.poster(), filePayload(ids...))
 
-	last := got.Files[len(got.Files)-1]
-	if len(got.Files) != channel.MaxAttachmentFiles+1 || last.Skipped != channel.AttachmentLimitReached {
-		t.Fatalf("files = %+v, want the extra file named limit_reached", got.Files)
+	if len(got.Files) != channel.MaxAttachmentFiles || got.Omitted != 500-channel.MaxAttachmentFiles {
+		t.Fatalf("files = %d, omitted = %d; want %d listed and the rest counted",
+			len(got.Files), got.Omitted, channel.MaxAttachmentFiles)
 	}
-	if len(slackFiles.fetched()) != channel.MaxAttachmentFiles {
-		t.Fatalf("fetched = %v, want only the first %d", slackFiles.fetched(), channel.MaxAttachmentFiles)
+	if calls := len(slackFiles.authorized); calls != 2*channel.MaxAttachmentFiles {
+		t.Fatalf("calls = %d, want one description and one download per listed file", calls)
+	}
+}
+
+// When the deadline passes, the files not yet read are unavailable and Slack
+// is not asked for them.
+func TestAttachments_pastTheDeadline_restAreUnavailableUnasked(t *testing.T) {
+	t.Parallel()
+	slackFiles := newFakeSlackFiles(t)
+	slackFiles.file("F0", "a.txt", "text/plain", "a")
+	slackFiles.file("F1", "b.txt", "text/plain", "b")
+	ctx, cancel := context.WithCancel(context.Background())
+	slackFiles.onDownload = cancel
+
+	got, err := slackFiles.poster().Attachments(ctx, filePayload("F0", "F1"))
+	if err != nil {
+		t.Fatalf("Attachments: %v", err)
+	}
+	if got.Files[1].Skipped != channel.AttachmentUnavailable || len(slackFiles.authorized) != 2 {
+		t.Fatalf("second = %+v, calls = %d; want it unavailable and never asked for", got.Files[1], len(slackFiles.authorized))
 	}
 }
 

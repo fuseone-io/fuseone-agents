@@ -14,6 +14,7 @@ type channelAttachmentsTranscript struct {
 		Skipped string `json:"skipped"`
 	} `json:"files"`
 	Unavailable string `json:"unavailable"`
+	Omitted     int    `json:"omitted"`
 }
 
 /*
@@ -26,7 +27,7 @@ markers that carry its own digest, so text inside a file cannot close its fence
 sharer's words and are kept to one line.
 */
 func attachmentParts(a *channelAttachmentsTranscript) []string {
-	if a == nil || (len(a.Files) == 0 && a.Unavailable == "") {
+	if a == nil || (len(a.Files) == 0 && a.Unavailable == "" && a.Omitted == 0) {
 		return nil
 	}
 	var b strings.Builder
@@ -43,6 +44,9 @@ func attachmentParts(a *channelAttachmentsTranscript) []string {
 		fence := digest([]byte(f.Text))
 		fmt.Fprintf(&b, "\n--- begin file %s (%s, %d bytes) %s ---\n%s\n--- end file %s ---",
 			name, oneLine(f.Type), f.Bytes, fence, f.Text, fence)
+	}
+	if a.Omitted > 0 {
+		fmt.Fprintf(&b, "\n%d more files were not read (limit_reached)", a.Omitted)
 	}
 	return []string{b.String()}
 }
