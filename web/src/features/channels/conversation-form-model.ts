@@ -131,6 +131,7 @@ export const conversationSchema = z
     scope: z.string().min(1, "channels.needsScope"),
     mode: z.enum(["mentions", "watch", "both", "announce", "ticket"]),
     threadContext: z.boolean(),
+    attachments: z.boolean(),
     directApprovals: z.boolean(),
     finishedAnswerOnly: z.boolean(),
     formattedAnswers: z.boolean(),

@@ -64,6 +64,29 @@ describe("private approvals in the listing", () => {
   });
 });
 
+// Reading the files that come with an ask decides how much of a sharer's text
+// reaches a model, so the listing says where it is on — for watched messages
+// too, which is where a shared file opens a run.
+describe("attachments in the listing", () => {
+  it("says a watching conversation reads files", () => {
+    renderRow({ mode: "watch", agent: "triagem", attachments: true });
+
+    expect(screen.getByText(/anexos/)).toBeInTheDocument();
+  });
+
+  it("says a mention conversation reads files", () => {
+    renderRow({ mode: "mentions", attachments: true });
+
+    expect(screen.getByText(/anexos/)).toBeInTheDocument();
+  });
+
+  it("says nothing where it is off", () => {
+    renderRow({ mode: "watch", agent: "triagem" });
+
+    expect(screen.queryByText(/anexos/)).not.toBeInTheDocument();
+  });
+});
+
 /*
  * The scope above every company is stored as the company "*".
  *

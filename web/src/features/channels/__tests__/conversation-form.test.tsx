@@ -214,6 +214,7 @@ describe("conversation configuration", () => {
     expect(
       screen.queryByText("Incluir contexto da thread"),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText("Ler anexos de texto")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Fontes Slack permitidas"),
     ).not.toBeInTheDocument();
@@ -452,6 +453,35 @@ describe("conversation configuration", () => {
       area: "devops",
       mode: "mentions",
       threadContext: true,
+    });
+  });
+
+  it("sends the attachments choice for a watching conversation", async () => {
+    const requests: { method: string; url: string; body?: unknown }[] = [];
+    stubApi({ requests });
+    const user = userEvent.setup();
+    renderForm({
+      id: "C-alerts",
+      label: "#alerts",
+      scope: { company: "acme", area: "devops" },
+      mode: "watch",
+      sources: ["U0123OPS"],
+      agent: "troubleshooting-sre",
+      runAs: "usr_opsbot",
+      wants: ["parked", "failed"],
+      enabled: true,
+    });
+
+    expect(await screen.findByText("Editar conversa")).toBeInTheDocument();
+    await user.click(screen.getByText("Ler anexos de texto"));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() =>
+      expect(requests.some((r) => r.method === "PUT")).toBe(true),
+    );
+    expect(requests.find((r) => r.method === "PUT")?.body).toMatchObject({
+      mode: "watch",
+      attachments: true,
     });
   });
 

@@ -96,6 +96,7 @@ export interface ConversationInput {
   label?: string;
   mode?: "mentions" | "watch" | "both" | "announce" | "ticket";
   threadContext?: boolean;
+  attachments?: boolean;
   directApprovals?: boolean;
   finishedAnswerOnly?: boolean;
   formattedAnswers?: boolean;

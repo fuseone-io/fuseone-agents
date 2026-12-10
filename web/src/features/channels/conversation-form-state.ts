@@ -30,6 +30,7 @@ export function conversationDefaults(
     label: conversation?.label ?? "",
     mode: knownMode(stored) ? (stored ?? "mentions") : "mentions",
     threadContext: conversation?.threadContext ?? false,
+    attachments: conversation?.attachments ?? false,
     directApprovals: conversation?.directApprovals ?? false,
     finishedAnswerOnly: conversation?.finishedAnswerOnly ?? false,
     formattedAnswers: conversation?.formattedAnswers ?? false,
@@ -83,6 +84,10 @@ export function conversationInput(
     formattedAnswers:
       values.wants.includes("finished") && values.formattedAnswers,
     threadContext: startsFromMentions(mode) ? values.threadContext : false,
+    attachments:
+      startsFromMentions(mode) || startsFromWatch(mode)
+        ? values.attachments
+        : false,
     sources: startsFromWatch(mode) ? splitSources(values.sources) : undefined,
     agent: startsNothing ? undefined : values.agent.trim() || undefined,
     ticket: startsTickets(mode)
