@@ -156,3 +156,19 @@ func TestSweep_attachmentsPastTheInputLimit_areNamedNotTruncated(t *testing.T) {
 		t.Fatalf("files = first %d bytes, last %+v; want the first whole and the last named", len(got.Files[0].Text), last.Skipped)
 	}
 }
+
+// Opted in, an ask that carried no file records no attachments at all: an
+// empty section would tell the agent there was something to look at.
+func TestSweep_anOptedInAskWithNoFiles_recordsNoAttachments(t *testing.T) {
+	c, parts := consumerWith(t, "<@U07BOT> triagem investiga o alerta", func(p *consumerParts) {
+		p.attachPolicy.include = true
+	})
+	sweep(t, c)
+
+	if parts.attachments.calls != 1 || parts.opener.calls != 1 {
+		t.Fatalf("reader calls = %d, runs = %d, want one of each", parts.attachments.calls, parts.opener.calls)
+	}
+	if strings.Contains(string(parts.opener.last.Input), "attachments") {
+		t.Errorf("input = %s, want no attachments section", parts.opener.last.Input)
+	}
+}
