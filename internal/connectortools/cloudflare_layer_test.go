@@ -25,10 +25,27 @@ func (f *fakeCloudflareList) Items(
 	return f.items, f.itemsErr
 }
 
+func (f *fakeCloudflareList) ItemsPage(
+	_ context.Context, _ CloudflareConfig, _ SecretValue, _ string,
+) ([]CloudflareListItem, string, error) {
+	return f.items, "", f.itemsErr
+}
+
 func (f *fakeCloudflareList) AddItem(
 	_ context.Context, _ CloudflareConfig, _ SecretValue, ip, comment string,
 ) (string, error) {
 	f.added = append(f.added, CloudflareListItem{IP: ip, Comment: comment})
+	return "op-1", nil
+}
+
+func (f *fakeCloudflareList) AddItems(
+	ctx context.Context, cfg CloudflareConfig, cred SecretValue, items []CloudflareListItem,
+) (string, error) {
+	for _, item := range items {
+		if _, err := f.AddItem(ctx, cfg, cred, item.IP, item.Comment); err != nil {
+			return "", err
+		}
+	}
 	return "op-1", nil
 }
 

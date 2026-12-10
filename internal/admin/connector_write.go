@@ -26,6 +26,12 @@ type ConnectorWrite struct {
 	SharedWith *[]domain.AreaID
 	// Strand removes an area even where published agents name its tools.
 	Strand bool
+	// KeepCloudflareLists keeps a Cloudflare instance's stored extra lists
+	// when the write did not name any; false replaces them with what
+	// Instance carries, none included.
+	KeepCloudflareLists bool
+	// KeepCloudflareMaxEntries keeps the stored list size the same way.
+	KeepCloudflareMaxEntries bool
 }
 
 // connectorRevised names an instance by its declaration and its token. Workers read these
@@ -149,6 +155,11 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			if err != nil {
 				return settings.Setting{}, nil, err
 			}
+			if after, err = keptCloudflare(stored, after, cloudflareKeep{
+				lists: w.KeepCloudflareLists, maxEntries: w.KeepCloudflareMaxEntries,
+			}); err != nil {
+				return settings.Setting{}, nil, err
+			}
 			// The list kept is judged as the list sent: a connector changed into
 			// a Vault must not carry one out of sight (NT-020).
 			if err := connectortools.ValidateSharedWith(after); err != nil {
@@ -158,7 +169,9 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			if set.Value, err = connectortools.SettingValue(after); err != nil {
 				return settings.Setting{}, nil, err
 			}
-			detail := connectorInstanceDetail(instance, token != nil, clear)
+			// The configuration as stored, kept lists included: the trail says
+			// what the instance became, not what the request happened to name.
+			detail := connectorInstanceDetail(after, token != nil, clear)
 			change.record(detail)
 			return set, detail, nil
 		},

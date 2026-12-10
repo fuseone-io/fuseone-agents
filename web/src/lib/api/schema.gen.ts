@@ -5525,6 +5525,24 @@ export interface components {
             protectedRanges?: string[];
             /** @description Automatic entries allowed per day; zero means the default. */
             maxBlocksPerDay?: number;
+            /** @description Further lists of the account the instance reads, and writes when their role is allow. Omitting this field on a write keeps the lists already stored; an empty array removes them. The block list above is never one of them. */
+            lists?: components["schemas"]["ConnectorCloudflareList"][];
+            /** @description The most entries any list of the instance may hold and still be read whole; past it, whole-list reads (list_blocks, block_ip, unblock_ip, check_ip, allow_ips, remove_allowed) and allow writes that would grow the list past it fail with connector_list_too_large. list_entries reads one page per call and is not bounded by it. Absent means 10000. Omitting this field on a write keeps the stored size. */
+            maxEntries?: number;
+        };
+        ConnectorCloudflareList: {
+            /** @description How tools name the list. "block" is reserved for the block list. */
+            name: string;
+            listId: string;
+            /**
+             * @description allow is read and written with decided entries; reference is only read.
+             * @enum {string}
+             */
+            role: "allow" | "reference";
+            /** @description Widest IPv4 range allow_ips may add; zero means /16. */
+            minPrefixV4?: number;
+            /** @description Widest IPv6 range allow_ips may add; zero means /32. */
+            minPrefixV6?: number;
         };
         /** @description One governed window over one index pattern. The index and the field mapping are configuration; a model supplies values to named queries, never structure. The sealed token is the basic-auth password. */
         ConnectorElasticsearchConfig: {

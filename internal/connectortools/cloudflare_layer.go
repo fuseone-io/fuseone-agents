@@ -23,11 +23,14 @@ const cloudflareCommentPrefix = "fuseone:auto:"
 
 const maxCloudflareReasonChars = 200
 
-// CloudflareListClient is the one remote surface the blocker needs: read the
-// configured list, append one entry. Declared here, by the consumer.
+// CloudflareListClient is the one remote surface the connector needs: read a
+// list whole or a page at a time, append, delete. Declared here, by the
+// consumer.
 type CloudflareListClient interface {
 	Items(ctx context.Context, cfg CloudflareConfig, credential SecretValue) ([]CloudflareListItem, error)
+	ItemsPage(ctx context.Context, cfg CloudflareConfig, credential SecretValue, cursor string) ([]CloudflareListItem, string, error)
 	AddItem(ctx context.Context, cfg CloudflareConfig, credential SecretValue, ip, comment string) (string, error)
+	AddItems(ctx context.Context, cfg CloudflareConfig, credential SecretValue, items []CloudflareListItem) (string, error)
 	DeleteItem(ctx context.Context, cfg CloudflareConfig, credential SecretValue, id string) (string, error)
 }
 
@@ -85,6 +88,9 @@ func (l *Layer) invokeCloudflareNative(
 			return failed(CodeConnectorBadArguments), nil
 		}
 		return l.cloudflareUnblock(ctx, instance, credential, call, args)
+	case "cloudflare.list_entries", "cloudflare.check_ip",
+		"cloudflare.allow_ips", "cloudflare.remove_allowed":
+		return l.invokeCloudflareLists(ctx, instance, op, call)
 	default:
 		return failed(CodeConnectorUnavailable), nil
 	}
@@ -263,7 +269,13 @@ func countAutomaticEntries(items []CloudflareListItem, day string) int {
 // text. The reason is the model's words and is flattened accordingly; the
 // timestamp is what the expiry job trusts.
 func cloudflareComment(now time.Time, reason string) string {
-	comment := cloudflareCommentPrefix + now.Format(time.RFC3339)
+	return commentWith(cloudflareCommentPrefix, now, reason)
+}
+
+// commentWith is `<prefix><RFC3339> <reason>`, the reason flattened to one
+// line and bounded.
+func commentWith(prefix string, now time.Time, reason string) string {
+	comment := prefix + now.Format(time.RFC3339)
 	reason = strings.Join(strings.Fields(reason), " ")
 	if reason == "" {
 		return comment
@@ -272,24 +284,6 @@ func cloudflareComment(now time.Time, reason string) string {
 		reason = reason[:maxCloudflareReasonChars]
 	}
 	return comment + " " + reason
-}
-
-func cloudflareFailure(err error) (engine.ToolResult, error) {
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return engine.ToolResult{}, err
-	}
-	// The class and never the body: an authorization refusal, a missing
-	// list and a plain failure each send the operator to a different fix.
-	var remote cloudflareRemoteError
-	if errors.As(err, &remote) {
-		switch remote.status {
-		case 401, 403:
-			return failed(CodeConnectorUpstreamAuth), nil
-		case 404:
-			return failed(CodeConnectorUpstreamNotFound), nil
-		}
-	}
-	return failed(CodeConnectorUpstreamFailed), nil
 }
 
 // cloudflareEntryFor is what the list stores for one blocked actor: the

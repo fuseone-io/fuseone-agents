@@ -197,7 +197,7 @@ func TestToolList_nativeConnectorOwnsItsConfiguredToolNamespace(t *testing.T) {
 		Name: "prod", Connector: "vault", Enabled: true,
 		Scope: domain.Scope{Company: domain.Installation},
 	}})
-	merged := mergeToolEntries(got, native)
+	merged := mergeToolEntries(got, native, nil)
 	entry := entryByID(merged, "vault.prod.write_secret")
 	if entry.Server != "connector:vault/prod" || entry.Effect != domain.EffectWrite {
 		t.Fatalf("native namespace was not preferred: %+v", entry)

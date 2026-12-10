@@ -30,6 +30,34 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Once any Cloudflare instance names extra lists or a list size, do not roll back below
+  this release.** An earlier binary reads the instance and its block list unchanged, but
+  saving the instance through it drops the extra lists and `maxEntries`. Instances that name
+  neither are unaffected.
+
+### Added
+
+- **A Cloudflare instance can read and write lists other than its block list.** An instance
+  may name further IP lists of the same account through the API (`cloudflare.lists`), each
+  with the role `allow` or `reference`. Four tools come with them: `list_entries` reads one
+  page of a list and the cursor to the next; `check_ip` reads every list of the instance, or
+  the one named; `allow_ips` adds up to 10000 addresses and CIDR ranges to an allow list in
+  one call; `remove_allowed` removes an entry carrying the connector's comment. `allow_ips`
+  refuses the whole call when one entry is invalid, overlaps IANA special-purpose space or
+  multicast, or is wider than the list's minimum (`/16` for IPv4 and `/32` for IPv6 by
+  default), and runs only when a click or a standing approval released it. Allowed entries
+  do not expire. A save that omits `lists` keeps them. An instance that names no extra list
+  is offered the same three block tools as before, and a tool it does not offer is never
+  answered by an MCP server publishing the same name. No migration.
+- **A Cloudflare instance's list size is configurable.** `cloudflare.maxEntries` (default
+  10000, at most 500000) bounds how many entries any of its lists may hold and still be
+  read whole. Every tool that reads a list whole fails with `connector_list_too_large` on a
+  list past it instead of reading it in part, and so does an `allow_ips` call that would
+  grow the list past it; `list_entries` reads one page per call and is not bounded by it. A
+  save that omits it keeps the stored value.
+
 ## [0.155.0] — 2026-12-08
 
 An approval can be decided from Slack on a connection in Socket Mode (#509). No migration. Switch

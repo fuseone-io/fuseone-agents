@@ -132,7 +132,7 @@ func (l *Layer) Effect(id domain.ToolID) (domain.Effect, bool) {
 		return domain.EffectWrite, l.answers != nil
 	}
 	if native, op, ok := l.native(id); ok {
-		return operationEffect(op), native.Enabled
+		return operationEffect(op), native.Enabled && native.offers(op)
 	}
 	if l.catalog == nil {
 		return domain.EffectUnknown, false
@@ -253,7 +253,10 @@ func (l *Layer) Schema(id domain.ToolID) (string, string, map[string]any, bool) 
 		if instance.Connector == "evidence" {
 			description = evidenceDescription(instance, op)
 		}
-		return string(id), description, schema, ok && instance.Enabled
+		if instance.Connector == "cloudflare" {
+			description = cloudflareDescription(instance, op)
+		}
+		return string(id), description, schema, ok && instance.Enabled && instance.offers(op)
 	}
 	if schemas, ok := l.catalog.(interface {
 		Schema(domain.ToolID) (string, string, map[string]any, bool)
@@ -312,7 +315,7 @@ func (l *Layer) Reserve(ctx context.Context, call engine.Call) error {
 		}
 		return l.base.Reserve(ctx, call)
 	}
-	if !instance.Enabled {
+	if !instance.Enabled || !instance.offers(op) {
 		return fmt.Errorf("%w: %s", ErrUnavailable, call.Tool)
 	}
 	if !instance.Reach().Reaches(call.Scope) {
@@ -354,6 +357,9 @@ func (l *Layer) Invoke(ctx context.Context, call engine.Call) (engine.ToolResult
 		}
 		return l.base.Invoke(ctx, call)
 	}
+	if !instance.offers(op) {
+		return failed(CodeConnectorUnavailable), nil
+	}
 	switch instance.Connector {
 	case "vault":
 		return l.invokeVaultNative(ctx, instance, op, call)
@@ -383,6 +389,10 @@ func (l *Layer) native(id domain.ToolID) (Instance, connectors.Operation, bool) 
 	if !found {
 		return Instance{}, connectors.Operation{}, false
 	}
+	// Every operation of the instance's connector is claimed, offered or not.
+	// One it withholds is unavailable here, never an MCP server's to answer:
+	// a server publishing the same id would otherwise run it with none of the
+	// connector's guards.
 	_, op, found := connectors.OperationByID(connector + "." + operation)
 	return cloneInstance(instance), op, found
 }
@@ -396,6 +406,8 @@ func cloneInstance(in Instance) Instance {
 		out.SQL.Templates[i].Parameters = slices.Clone(in.SQL.Templates[i].Parameters)
 	}
 	out.Evidence = cloneEvidence(in.Evidence)
+	out.Cloudflare.ProtectedRanges = slices.Clone(in.Cloudflare.ProtectedRanges)
+	out.Cloudflare.Lists = slices.Clone(in.Cloudflare.Lists)
 	out.SharedWith = slices.Clone(in.SharedWith)
 	return out
 }

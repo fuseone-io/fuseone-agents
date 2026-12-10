@@ -8,15 +8,19 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
 const maxCloudflareResponseBytes = 1 << 20
 
-// maxCloudflareListPages bounds pagination. The list a firewall rule reads
-// stays small by design — the daily ceiling sees to it — so a list that
-// pages past this is not the list this connector manages.
-const maxCloudflareListPages = 20
+// cloudflarePageSize is Cloudflare's largest page of list items.
+const cloudflarePageSize = 500
+
+// errCloudflareListTooLarge is a list that pages past the instance's size.
+// It is refused by name, never read in part: a partial read would call an
+// entry absent that is there.
+var errCloudflareListTooLarge = errors.New("connector: the Cloudflare list holds more than the instance's size")
 
 // cloudflareRemoteError carries the status and nothing else: the remote body
 // may hold anything, and an error string reaches logs and run records.
@@ -56,33 +60,51 @@ func NewHTTPCloudflareClient(client *http.Client) *HTTPCloudflareClient {
 func cloudflareItemsURL(cfg CloudflareConfig, cursor string) string {
 	u := fmt.Sprintf("%s/client/v4/accounts/%s/rules/lists/%s/items",
 		cloudflareBaseURL(cfg), cfg.AccountID, cfg.ListID)
+	u += fmt.Sprintf("?per_page=%d", cloudflarePageSize)
 	if cursor != "" {
-		u += "?cursor=" + cursor
+		u += "&cursor=" + url.QueryEscape(cursor)
 	}
 	return u
 }
 
-// Items reads the whole configured list through its cursor pagination.
+/*
+Items reads the whole configured list through its cursor pagination, counting
+entries against the instance's size after every page: a list holding more is
+refused, whatever the page sizes. Requests are bounded too, by the size in
+full pages: a list Cloudflare serves in full pages fits that bound, and one
+still pointing further past it is refused as too large rather than followed
+an entry at a time. An empty page that points to another is refused as
+unusable.
+*/
 func (c *HTTPCloudflareClient) Items(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue,
 ) ([]CloudflareListItem, error) {
+	limit := cloudflareMaxEntries(cfg)
 	var items []CloudflareListItem
 	cursor := ""
-	for range maxCloudflareListPages {
-		page, next, err := c.itemsPage(ctx, cfg, credential, cursor)
+	pages := (limit + cloudflarePageSize - 1) / cloudflarePageSize
+	for range pages {
+		page, next, err := c.ItemsPage(ctx, cfg, credential, cursor)
 		if err != nil {
 			return nil, err
 		}
 		items = append(items, page...)
-		if next == "" {
+		switch {
+		case len(items) > limit:
+			return nil, errCloudflareListTooLarge
+		case next == "":
 			return items, nil
+		case len(page) == 0:
+			return nil, fmt.Errorf("connector: Cloudflare returned an empty list page with a cursor")
 		}
 		cursor = next
 	}
-	return nil, fmt.Errorf("connector: the Cloudflare list pages past the managed size")
+	return nil, errCloudflareListTooLarge
 }
 
-func (c *HTTPCloudflareClient) itemsPage(
+// ItemsPage reads one page from cursor, empty for the first, and answers the
+// cursor to the next, empty after the last.
+func (c *HTTPCloudflareClient) ItemsPage(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue, cursor string,
 ) ([]CloudflareListItem, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cloudflareItemsURL(cfg, cursor), nil)
@@ -114,7 +136,20 @@ func (c *HTTPCloudflareClient) itemsPage(
 func (c *HTTPCloudflareClient) AddItem(
 	ctx context.Context, cfg CloudflareConfig, credential SecretValue, ip, comment string,
 ) (string, error) {
-	payload, err := json.Marshal([]map[string]string{{"ip": ip, "comment": comment}})
+	return c.AddItems(ctx, cfg, credential, []CloudflareListItem{{IP: ip, Comment: comment}})
+}
+
+// AddItems appends a batch in one request. One request on purpose: Cloudflare
+// keeps one pending bulk operation per account, so a second chunk sent while
+// the first still applies would be refused.
+func (c *HTTPCloudflareClient) AddItems(
+	ctx context.Context, cfg CloudflareConfig, credential SecretValue, items []CloudflareListItem,
+) (string, error) {
+	batch := make([]map[string]string, 0, len(items))
+	for _, item := range items {
+		batch = append(batch, map[string]string{"ip": item.IP, "comment": item.Comment})
+	}
+	payload, err := json.Marshal(batch)
 	if err != nil {
 		return "", fmt.Errorf("connector: encode Cloudflare item: %w", err)
 	}

@@ -40,6 +40,31 @@ type CloudflareConfig struct {
 	// MaxBlocksPerDay caps the automatic entries added per calendar day,
 	// counted from the list itself. Zero means the default.
 	MaxBlocksPerDay int
+	// Lists are further lists the instance reads, and writes when their role
+	// is allow. None means the block list alone, exactly as before.
+	Lists []CloudflareList `json:",omitempty"`
+	// MaxEntries bounds how many entries any one of the instance's lists may
+	// hold and still be read whole. Zero means the default; past it, a
+	// whole-list read is refused by name rather than taken in part.
+	// list_entries reads one page per call and is not bounded by it.
+	MaxEntries int `json:",omitempty"`
+}
+
+// defaultCloudflareMaxEntries is what an instance reads when it does not say:
+// the ten thousand a list holds outside Enterprise plans, and what the block
+// list always read. maxCloudflareMaxEntries is the most Cloudflare holds in
+// one list on any plan.
+const (
+	defaultCloudflareMaxEntries = 10000
+	maxCloudflareMaxEntries     = 500000
+)
+
+// cloudflareMaxEntries is the configured size or the default.
+func cloudflareMaxEntries(cfg CloudflareConfig) int {
+	if cfg.MaxEntries <= 0 {
+		return defaultCloudflareMaxEntries
+	}
+	return cfg.MaxEntries
 }
 
 var cloudflareID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -58,6 +83,8 @@ func validateCloudflareConfig(instance Instance) error {
 		return fmt.Errorf("connector: cloudflare %s needs a valid list id", instance.Name)
 	case cfg.MaxBlocksPerDay < 0:
 		return fmt.Errorf("connector: cloudflare %s daily cap cannot be negative", instance.Name)
+	case cfg.MaxEntries < 0 || cfg.MaxEntries > maxCloudflareMaxEntries:
+		return fmt.Errorf("connector: cloudflare %s list size must be between 1 and %d", instance.Name, maxCloudflareMaxEntries)
 	}
 	for _, raw := range cfg.ProtectedRanges {
 		// A bare address is refused on purpose: a protected set wants to be
@@ -67,7 +94,7 @@ func validateCloudflareConfig(instance Instance) error {
 			return fmt.Errorf("connector: cloudflare %s protected range %q is not a CIDR", instance.Name, raw)
 		}
 	}
-	return nil
+	return validateCloudflareLists(instance.Name, cfg)
 }
 
 func validateCloudflareBaseURL(name, raw string) error {
@@ -109,7 +136,8 @@ func storedCloudflare(cfg *CloudflareConfig) CloudflareConfig {
 
 func cloudflareToStore(cfg CloudflareConfig) *CloudflareConfig {
 	if cfg.BaseURL == "" && cfg.AccountID == "" && cfg.ListID == "" &&
-		len(cfg.ProtectedRanges) == 0 && cfg.MaxBlocksPerDay == 0 {
+		len(cfg.ProtectedRanges) == 0 && cfg.MaxBlocksPerDay == 0 && len(cfg.Lists) == 0 &&
+		cfg.MaxEntries == 0 {
 		return nil
 	}
 	return &cfg
