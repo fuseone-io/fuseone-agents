@@ -22,7 +22,7 @@ import type { CloudflareInstanceValues } from "@/features/integrations/connector
 type RowField = "name" | "listId" | "minPrefixV4" | "minPrefixV6";
 
 /** One extra list: how tools name it, its id, its role, and for an allow list
- * the narrowest range a partner may be given. */
+ * the widest range a partner may be given. */
 export function CloudflareListRow({ index, onRemove }: { index: number; onRemove: () => void }) {
   const { t } = useTranslation();
   const { control } = useFormContext<CloudflareInstanceValues>();
