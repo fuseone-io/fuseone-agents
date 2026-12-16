@@ -30,11 +30,17 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.157.1] — 2026-12-16
+
+A local tool server's long uploads through the egress proxy are no longer cut after five
+minutes (#519). No migration and nothing to configure. Nothing in this release adds a
+rollback floor; the floors of 0.156.0 hold.
+
 ### Fixed
 
 - A local tool server's upload through the egress proxy is no longer cut after five minutes
   while data is still moving. The five-minute idle limit on an HTTPS tunnel now counts
-  traffic in both directions; a tunnel where neither side sends anything still closes.
+  traffic in both directions; a tunnel where neither side sends anything still closes (#519).
 
 ## [0.157.0] — 2026-12-10
 
