@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -17,7 +16,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/fuseone/agents/internal/domain"
@@ -33,8 +31,6 @@ type stdioEgressProxy struct {
 	transport http.RoundTripper
 	observer  stdioEgressObserver
 }
-
-const stdioProxyTunnelIdleTimeout = 5 * time.Minute
 
 type stdioEgressObserver interface {
 	StdioEgressDenied(ctx context.Context, server, host string, port int, code string)
@@ -217,39 +213,6 @@ func (p *stdioEgressProxy) hijackConnect(w http.ResponseWriter, upstream net.Con
 	}
 	_, _ = client.Write([]byte("HTTP/1.1 200 Connection Established\r\n\r\n"))
 	tunnelConns(client, upstream, buffered.Reader)
-}
-
-func tunnelConns(client, upstream net.Conn, buffered *bufio.Reader) {
-	var wg sync.WaitGroup
-	wg.Add(2)
-	clientIdle := idleConn{Conn: client, idle: stdioProxyTunnelIdleTimeout}
-	upstreamIdle := idleConn{Conn: upstream, idle: stdioProxyTunnelIdleTimeout}
-	go proxyCopy(&wg, upstreamIdle, io.MultiReader(buffered, clientIdle), client, upstream)
-	go proxyCopy(&wg, clientIdle, upstreamIdle, upstream, client)
-	wg.Wait()
-}
-
-type idleConn struct {
-	net.Conn
-	idle time.Duration
-}
-
-func (c idleConn) Read(p []byte) (int, error) {
-	_ = c.Conn.SetReadDeadline(time.Now().Add(c.idle))
-	return c.Conn.Read(p)
-}
-
-func (c idleConn) Write(p []byte) (int, error) {
-	_ = c.Conn.SetWriteDeadline(time.Now().Add(c.idle))
-	return c.Conn.Write(p)
-}
-
-func proxyCopy(wg *sync.WaitGroup, dst io.Writer, src io.Reader, closers ...io.Closer) {
-	defer wg.Done()
-	_, _ = io.Copy(dst, src)
-	for _, closer := range closers {
-		_ = closer.Close()
-	}
 }
 
 func copyHeader(dst, src http.Header) {
