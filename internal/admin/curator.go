@@ -68,51 +68,16 @@ func listRulings(ctx context.Context, q settings.DB) ([]domain.ToolClassificatio
 			name, by                 string
 			scopeKind, company, area string
 			raw                      []byte
-			stored                   struct {
-				Effect        string `json:"effect"`
-				Untrusted     bool   `json:"untrusted"`
-				Reason        string `json:"reason"`
-				CompensatedBy string `json:"compensated_by"`
-				Dedupe        *struct {
-					WindowSeconds int      `json:"window_seconds"`
-					ArgPaths      []string `json:"arg_paths"`
-				} `json:"dedupe"`
-				Digest string `json:"digest"`
-			}
 		)
 		if err := rows.Scan(&name, &raw, &by, &scopeKind, &company, &area); err != nil {
 			return nil, err
 		}
-		if err := json.Unmarshal(raw, &stored); err != nil {
-			return nil, fmt.Errorf("admin: decode ruling for %s: %w", name, err)
-		}
-
-		effect, err := domain.ParseEffect(stored.Effect)
+		ruling, err := decodeRuling(name, raw)
 		if err != nil {
-			// A row nobody can read is not silently treated as anything:
-			// reading a corrupt record as a classification would turn it into
-			// a permission.
-			return nil, fmt.Errorf("admin: ruling for %s: %w", name, err)
+			return nil, err
 		}
-		dedupe := domain.ToolDedupe{}
-		if stored.Dedupe != nil {
-			dedupe = domain.ToolDedupe{
-				WindowSeconds: stored.Dedupe.WindowSeconds,
-				ArgPaths:      append([]string(nil), stored.Dedupe.ArgPaths...),
-			}
-			if err := dedupe.Validate(); err != nil {
-				return nil, fmt.Errorf("admin: ruling for %s: %w", name, err)
-			}
-		}
-
-		out = append(out, domain.ToolClassification{
-			Scope: storedRuntimeScope(scopeKind, company, area),
-			Tool:  domain.ToolID(name), Effect: effect,
-			Untrusted: stored.Untrusted, By: domain.UserID(by), Reason: stored.Reason,
-			CompensatedBy: domain.ToolID(stored.CompensatedBy),
-			Dedupe:        dedupe,
-			Digest:        stored.Digest,
-		})
+		ruling.Scope, ruling.By = storedRuntimeScope(scopeKind, company, area), domain.UserID(by)
+		out = append(out, ruling)
 	}
 	return out, rows.Err()
 }
@@ -233,31 +198,15 @@ func (c *Curator) Tools(ctx context.Context) ([]domain.ToolEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	offered, err := offeredDefinitions(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	byTool, listed := rulingsInForce(entries, rulings)
 	for i, e := range entries {
 		entries[i].Rulings = listed[e.ID]
-		r, ok := byTool[e.ID]
-		if !ok {
-			continue
-		}
-		entries[i].RuledDigest = r.Digest
-		/*
-			The ruling has to be about the definition on offer.
-
-			Both sides have to be able to answer. A ruling with no digest was
-			recorded before this was kept, and a published tool with no digest
-			has not been rediscovered since — neither is evidence of a change,
-			and reading either as one would refuse every tool on an
-			installation the day it upgrades.
-		*/
-		if r.Digest != "" && e.Digest != "" && r.Digest != e.Digest {
-			entries[i].Stale = true
-			continue
-		}
-		entries[i].Effect = r.Effect
-		entries[i].Untrusted = r.Untrusted
-		entries[i].CompensatedBy = r.CompensatedBy
-		entries[i].Dedupe = r.Dedupe.Clone()
+		r, ruled := byTool[e.ID]
+		judgeEntry(&entries[i], offered[e.ID], r, ruled)
 	}
 	return entries, nil
 }

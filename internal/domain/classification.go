@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 // ToolClassification is the Curator's ruling about one tool.
 //
 // It lives in the domain because two packages that must not know about each
@@ -55,8 +57,56 @@ type ToolClassification struct {
 	*/
 	Digest string
 
+	// AlsoJudged are the other definitions this same decision was made about,
+	// newest first. A server may answer from two versions at once, a worker
+	// getting one and its neighbour the other, so approving the second must
+	// not take the first away.
+	AlsoJudged []string
+
 	// By and Reason record who ruled and why. Classification is the single
 	// point where write access enters the system, so it is never anonymous.
 	By     UserID
 	Reason string
+}
+
+// MaxAlsoJudged bounds the definitions one ruling remembers beside its own. A
+// server that rolls out daily must not grow the row forever, and one older
+// than this many changes coming back is reviewed again.
+const MaxAlsoJudged = 50
+
+// Judged reports whether this ruling is about the definition. One recorded
+// before definitions were named is about whichever is there.
+func (c ToolClassification) Judged(digest string) bool {
+	return c.Digest == "" || c.Digest == digest || slices.Contains(c.AlsoJudged, digest)
+}
+
+/*
+Keeping is the ruling with what the one it replaces had already judged.
+
+Only when both decide the same. A definition ruled write must not become a
+read because somebody called a different text a read, so another decision
+stands for the definitions it names and the rest are reviewed again. A ruling
+that named no definition gives nothing to keep.
+*/
+func (c ToolClassification) Keeping(before ToolClassification) ToolClassification {
+	known := slices.Clone(c.AlsoJudged)
+	if before.Digest != "" && c.sameDecision(before) {
+		known = append(append(known, before.Digest), before.AlsoJudged...)
+	}
+	c.AlsoJudged = nil
+	for _, digest := range known {
+		if digest == "" || digest == c.Digest || slices.Contains(c.AlsoJudged, digest) {
+			continue
+		}
+		if len(c.AlsoJudged) == MaxAlsoJudged {
+			break
+		}
+		c.AlsoJudged = append(c.AlsoJudged, digest)
+	}
+	return c
+}
+
+func (c ToolClassification) sameDecision(o ToolClassification) bool {
+	return c.Effect == o.Effect && c.Untrusted == o.Untrusted && c.CompensatedBy == o.CompensatedBy &&
+		c.Dedupe.WindowSeconds == o.Dedupe.WindowSeconds && slices.Equal(c.Dedupe.ArgPaths, o.Dedupe.ArgPaths)
 }

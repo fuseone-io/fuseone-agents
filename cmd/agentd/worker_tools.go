@@ -55,7 +55,8 @@ func (p *workerParts) connectTools(
 	if err := syncRulings(ctx, p.catalog, p.curator); err != nil {
 		return err
 	}
-	go refreshRulings(ctx, p.catalog, p.curator)
+	holdToolOffers(ctx, p.catalog, p.curator, cfg.owner)
+	go refreshRulings(ctx, p.catalog, p.curator, cfg.owner)
 	return nil
 }
 
