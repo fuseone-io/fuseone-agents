@@ -45,7 +45,8 @@ field" is a commit message.
   again. A ruling with another effect starts over: the versions it does not name go back to
   review.
 - The console lists a tool for review when any running worker holds a version nobody approved,
-  shows every version in use, and settles them in one ruling.
+  shows every version in use, and settles them in one ruling. That includes a tool nobody
+  had classified yet.
 
 ### Changed
 

@@ -199,3 +199,58 @@ describe("recording from a form the comparison did not confirm", () => {
     expect(record()).toBeEnabled();
   });
 });
+
+/*
+A tool nobody ever ruled on, offered in two versions from the start. It is not
+stale, so it once opened like any other and each version took its own review.
+*/
+describe("the first ruling on a tool offered in two versions", () => {
+  const fresh = (over: Partial<Tool> = {}) => ({
+    stale: false, rulings: undefined, alsoOffered: ["listed before"],
+    suggested: { effect: "read" as const, untrusted: false, why: "known server" }, ...over,
+  });
+  const both = {
+    offered: definition("Look up", { properties: { id: { type: "string" } } }),
+    others: [definition("Look up and close", { properties: { id: { type: "string" } } })],
+  };
+  const answer = async () => userEvent.click(screen.getByRole("button", { name: /sugest/i }));
+  const versions = () => screen.findByRole("region", { name: "Versões em uso" });
+
+  it("shows both versions and records one ruling about the two", async () => {
+    const { bodies } = open(fresh(), both);
+    const region = await versions();
+    expect(within(region).getByText(/2 versões diferentes/)).toBeInTheDocument();
+    expect(within(region).getByText(/"id"/)).toBeInTheDocument();
+    expect(within(region).getByText("Look up and close").closest("ins")).not.toBeNull();
+    // Nothing was classified before, so nothing is missing from the record.
+    expect(within(region).queryByText(/não foi guardada/)).toBeNull();
+    await answer();
+    await userEvent.click(record()!);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ digest: "now", effect: "read", alsoJudged: ["Look up and close"] });
+  });
+
+  it("records nothing before both versions were shown", async () => {
+    const { written } = open(fresh(), new Promise<Response>(() => {}));
+    await answer();
+    expect(record()).toBeDisabled();
+    await userEvent.click(record()!);
+    expect(written).toEqual([]);
+  });
+
+  it("offers no way to write once somebody else ruled first", async () => {
+    const { written } = open(fresh(), conflict());
+    await screen.findByText("Este formulário é sobre uma definição que não vale mais");
+    expect(record()).toBeNull();
+    expect(written).toEqual([]);
+  });
+
+  it("does not wait for a comparison on a tool offered in one version", async () => {
+    const { asked, bodies } = open(fresh({ alsoOffered: undefined }), new Promise<Response>(() => {}));
+    await answer();
+    expect(record()).toBeEnabled();
+    await userEvent.click(record()!);
+    expect(bodies[0]).not.toHaveProperty("alsoJudged");
+    expect(asked.filter((url) => url.includes("/definition"))).toEqual([]);
+  });
+});

@@ -97,10 +97,7 @@ export function classificationInput(
     compensatedBy: ruling.compensatedBy,
   };
   if (dedupe !== undefined) input.dedupe = dedupe;
-  // Only where the others were on screen beside this one, or ruled on before.
-  // A tool nobody ruled on shows one version, and the other comes back to be
-  // compared with it.
-  if (tool.alsoOffered?.length && tool.rulings?.length) input.alsoJudged = tool.alsoOffered;
+  if (tool.alsoOffered?.length) input.alsoJudged = tool.alsoOffered;
   if (level === "owner") input.level = "owner";
   return input;
 }

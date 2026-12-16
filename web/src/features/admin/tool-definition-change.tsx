@@ -9,14 +9,24 @@ import type { ToolChange } from "@/features/admin/use-tool-change";
 type ToolDefinition = components["schemas"]["ToolDefinition"];
 
 /**
- * What changed under a ruling, for the second look at it.
+ * What changed under a ruling, for the second look at it, or every version in
+ * use of a tool nobody ruled on yet.
  *
  * Only the halves that moved are shown, and each says when it did not: "the
  * arguments are the same" is most of the answer for a reworded description.
  * A definition replaced before this installation kept them cannot be compared,
  * and saying so is what keeps the silence from reading as "nothing changed".
  */
-export function ToolDefinitionChange({ change, onMoved }: { change: ToolChange; onMoved: () => void }) {
+export function ToolDefinitionChange({
+  change,
+  first = false,
+  onMoved,
+}: {
+  change: ToolChange;
+  /** Nobody ruled on it before: the first version is read whole. */
+  first?: boolean;
+  onMoved: () => void;
+}) {
   const { t } = useTranslation();
 
   if (change.loading) return <LoadingRows rows={2} />;
@@ -26,13 +36,15 @@ export function ToolDefinitionChange({ change, onMoved }: { change: ToolChange; 
   const offered = change.definitions?.offered;
   const others = (change.definitions?.others ?? []).filter((one) => one.digest !== judged?.digest);
 
+  const title = t(first ? "admin.change.inUse" : "admin.change.title");
+
   return (
-    <section aria-label={t("admin.change.title")} className="space-y-3">
-      <h3 className="text-sm font-medium">{t("admin.change.title")}</h3>
+    <section aria-label={title} className="space-y-3">
+      <h3 className="text-sm font-medium">{title}</h3>
       {others.length > 0 && (
         <p className="text-xs">{t("admin.change.versions", { count: others.length + 1 })}</p>
       )}
-      <Compared judged={judged} offered={offered} />
+      {first && offered ? <Whole definition={offered} /> : <Compared judged={judged} offered={offered} />}
       {others.map((other, i) => (
         <div key={other.digest} className="space-y-3 border-t pt-3">
           <h4 className="text-xs font-medium">{t("admin.change.otherVersion", { number: i + 2 })}</h4>
@@ -40,6 +52,17 @@ export function ToolDefinitionChange({ change, onMoved }: { change: ToolChange; 
         </div>
       ))}
     </section>
+  );
+}
+
+function Whole({ definition }: { definition: ToolDefinition }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs">{definition.description}</p>
+      <pre className="max-h-72 overflow-auto rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap">
+        {readable(definition.inputSchema)}
+      </pre>
+    </div>
   );
 }
 

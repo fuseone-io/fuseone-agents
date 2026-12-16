@@ -73,3 +73,74 @@ func TestClassifyTool_aVersionNotOnOffer_isRefused(t *testing.T) {
 		t.Errorf("ruling on an unseen version = %s, want 409", got)
 	}
 }
+
+/*
+A tool nobody ever ruled on, offered in two versions from the start.
+
+It is not `stale`, having no ruling to overtake, so it was answered with a
+refusal and the screen showed one version: every such tool took two reviews.
+*/
+func TestClassifyTool_neverRuledWithTwoVersionsInUse_oneReviewShowsAndSettlesBoth(t *testing.T) {
+	w := newClassifyWorld(t)
+	w.api.WithToolDefinitions(w.curator)
+	w.offer(t, "def-1", "Search issues")
+	w.offer(t, "def-2", "Search issues, faster")
+	w.holds(t, "w1", "def-1")
+	w.holds(t, "w2", "def-2")
+
+	shown := w.compared(t, "def-2")
+	if shown.Judged != nil || shown.Offered == nil || shown.Offered.Digest != "def-2" {
+		t.Fatalf("answer = %+v, want def-2 on offer and nothing judged", shown)
+	}
+	if shown.Others == nil || len(*shown.Others) != 1 || (*shown.Others)[0].Description != "Search issues" {
+		t.Fatalf("others = %+v, want def-1 defined", shown.Others)
+	}
+	if got := w.rule(t, openapi.EffectRead, "def-2", "def-1"); got != "204" {
+		t.Fatalf("ruling on both = %s", got)
+	}
+	rulings, err := w.curator.List(t.Context(), domain.Scope{})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	for _, r := range rulings {
+		if r.Tool == "cx-jira.search" && r.Judged("def-1") && r.Judged("def-2") {
+			return
+		}
+	}
+	t.Errorf("rulings = %+v, want one that judged both versions", rulings)
+}
+
+// Two people open the same first review. The one still reading is told that
+// the other answered, rather than writing over the answer.
+func TestGetToolDefinition_firstReviewedBySomebodyElse_isRefused(t *testing.T) {
+	w := newClassifyWorld(t)
+	w.api.WithToolDefinitions(w.curator)
+	w.offer(t, "def-1", "Search issues")
+	w.offer(t, "def-2", "Search issues, faster")
+	w.holds(t, "w1", "def-1")
+	w.holds(t, "w2", "def-2")
+	if got := w.rule(t, openapi.EffectWrite, "def-2", "def-1"); got != "204" {
+		t.Fatalf("ruling on both = %s", got)
+	}
+
+	resp, err := w.api.GetToolDefinition(grantedAt(domain.RoleCurator, cx), changeOf("cx-jira.search", "def-2"))
+	if err != nil {
+		t.Fatalf("GetToolDefinition: %v", err)
+	}
+	if _, ok := resp.(openapi.GetToolDefinition409ApplicationProblemPlusJSONResponse); !ok {
+		t.Errorf("answer = %#v, want 409", resp)
+	}
+}
+
+func (w classifyWorld) compared(t *testing.T, offered string) openapi.GetToolDefinition200JSONResponse {
+	t.Helper()
+	resp, err := w.api.GetToolDefinition(grantedAt(domain.RoleCurator, cx), changeOf("cx-jira.search", offered))
+	if err != nil {
+		t.Fatalf("GetToolDefinition: %v", err)
+	}
+	shown, ok := resp.(openapi.GetToolDefinition200JSONResponse)
+	if !ok {
+		t.Fatalf("answer = %#v, want the definitions", resp)
+	}
+	return shown
+}

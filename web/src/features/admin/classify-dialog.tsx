@@ -19,7 +19,7 @@ import type { RulingOffer } from "@/features/admin/classify-offer";
 import { RulingLevelField } from "@/features/admin/ruling-level-field";
 import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
 import { useRulingForm } from "@/features/admin/use-ruling-form";
-import { useToolChange } from "@/features/admin/use-tool-change";
+import { firstOfSeveral, useToolChange } from "@/features/admin/use-tool-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
 import {
   adminKeys,
@@ -65,7 +65,7 @@ export function ClassifyDialog({
     if (!tool || !change.settled) return;
     try {
       // The versions the comparison showed, not the ones the list held before.
-      const shown = tool.stale
+      const shown = change.compares
         ? { ...tool, alsoOffered: change.definitions?.others?.map((other) => other.digest) }
         : tool;
       const input = classificationInput(shown, ruling, level);
@@ -93,7 +93,9 @@ export function ClassifyDialog({
           <DialogDescription>{t("admin.recordedInTrail")}</DialogDescription>
         </DialogHeader>
 
-        {tool.stale && <ToolDefinitionChange change={change} onMoved={reread} />}
+        {change.compares && (
+          <ToolDefinitionChange change={change} first={firstOfSeveral(tool)} onMoved={reread} />
+        )}
 
         {/* Gone, not greyed, once the form is about another definition: every
             control here would write over a review somebody just made. */}

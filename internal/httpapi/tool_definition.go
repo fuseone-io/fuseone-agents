@@ -21,8 +21,8 @@ func (s *Server) WithToolDefinitions(d ToolDefinitions) *Server {
 	return s
 }
 
-// GetToolDefinition answers what a tool's ruling judged beside what is on
-// offer, to whoever may rule on it: the same reach as the classifiable
+// GetToolDefinition answers what a tool's ruling judged, if it has one, beside
+// every version on offer, to whoever may rule on it: the same reach as the classifiable
 // listing, so a tool it leaves out reads as one that does not exist. Only for the
 // definition the caller names: both come from one reading of the catalogue, so
 // the comparison is never of a change other than the one being ruled on.
@@ -46,7 +46,9 @@ func (s *Server) GetToolDefinition(
 		if string(tool.ID) != req.ToolId {
 			continue
 		}
-		if !tool.Stale || tool.Digest != req.Params.Offered {
+		// With no effect in force the tool awaits a ruling: its first, or the
+		// one a new definition overtook. Any other was already reviewed.
+		if tool.Effect != domain.EffectUnknown || tool.Digest != req.Params.Offered {
 			return openapi.GetToolDefinition409ApplicationProblemPlusJSONResponse{
 				Title:  "The tool changed",
 				Detail: ptr("This tool changed again, or its change was already reviewed, since it was listed. Look again before ruling."),

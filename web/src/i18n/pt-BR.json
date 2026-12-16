@@ -242,6 +242,7 @@
     "standingSuggestAgents": "Sugerir agentes",
     "standingDailyCapHint": "Usos que este mandato pode liberar por dia.",
     "change": {
+      "inUse": "Versões em uso",
       "versions": "O servidor está entregando {{count}} versões diferentes ao mesmo tempo. Esta classificação vale para todas.",
       "otherVersion": "Versão {{number}}",
       "arguments": "Os argumentos mudaram:",

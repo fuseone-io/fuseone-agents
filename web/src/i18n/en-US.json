@@ -242,6 +242,7 @@
     "standingSuggestAgents": "Suggest agents",
     "standingDailyCapHint": "Uses this mandate may release per day.",
     "change": {
+      "inUse": "Versions in use",
       "versions": "The server is answering with {{count}} different versions at once. This ruling applies to all of them.",
       "otherVersion": "Version {{number}}",
       "arguments": "The arguments changed:",
