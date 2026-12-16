@@ -235,7 +235,15 @@
     "standingRevokeBody": "{{tool}} for {{agent}} goes back to needing a human click on every use. The row stays in the trail.",
     "standingSuggestTools": "Suggest governed tools",
     "standingSuggestAgents": "Suggest agents",
-    "standingDailyCapHint": "Uses this mandate may release per day."
+    "standingDailyCapHint": "Uses this mandate may release per day.",
+    "change": {
+      "arguments": "The arguments changed:",
+      "description": "The description changed:",
+      "notKept": "The definition that was classified was not kept, so what changed cannot be shown. Read the current one before classifying.",
+      "sameArguments": "The arguments are the same.",
+      "sameDescription": "The description is the same.",
+      "title": "What changed since it was classified"
+    }
   },
   "agents": {
     "aCostOrStepCeiling": "A cost or step ceiling",
@@ -1094,7 +1102,9 @@
     "showingOf": "{{loaded}} of {{total}}",
     "yes": "yes",
     "suggestFilter": "Filter…",
-    "suggestTypeFreely": "Nothing known by that name — type the value straight into the field."
+    "suggestTypeFreely": "Nothing known by that name — type the value straight into the field.",
+    "unchangedLines_one": "{{count}} unchanged line",
+    "unchangedLines_other": "{{count}} unchanged lines"
   },
   "companies": {
     "active": "active",

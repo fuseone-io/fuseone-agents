@@ -19,6 +19,7 @@ import {
 } from "@/features/admin/classify-dialog-model";
 import type { RulingOffer } from "@/features/admin/classify-offer";
 import { RulingLevelField } from "@/features/admin/ruling-level-field";
+import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
 import {
   useClassifyTool,
@@ -101,13 +102,15 @@ export function ClassifyDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-mono text-base">
             {tool.toolId}
           </DialogTitle>
           <DialogDescription>{t("admin.recordedInTrail")}</DialogDescription>
         </DialogHeader>
+
+        {tool.stale && <ToolDefinitionChange tool={tool} />}
 
         <ToolRulings tool={tool} canWithdraw={offer !== "owner"} />
 

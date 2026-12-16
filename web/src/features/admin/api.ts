@@ -57,6 +57,22 @@ export function useClassifiableTools(enabled = true) {
   });
 }
 
+/**
+ * What a tool's ruling judged beside what is on offer. Keyed by the offered
+ * digest too: a server that changes the tool again is another comparison.
+ */
+export function useToolDefinition(toolId: string, digest?: string) {
+  return useQuery({
+    queryKey: [...adminKeys.all, "definition", toolId, digest ?? ""],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/admin/tools/{toolId}/definition", {
+          params: { path: { toolId } },
+        }),
+      ),
+  });
+}
+
 /** The catalogue's query for one target, shared by every reader of it. */
 export function toolsQuery(scope?: string) {
   return {
