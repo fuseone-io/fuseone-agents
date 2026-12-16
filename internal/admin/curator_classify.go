@@ -98,6 +98,9 @@ func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite) error {
 			return err
 		}
 	}
+	if err := holdRuling(ctx, tx, w); err != nil {
+		return err
+	}
 	before, err := rulingHeld(ctx, tx, w)
 	if err != nil {
 		return err
@@ -125,9 +128,26 @@ func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite) error {
 	})
 }
 
-// rulingHeld is the ruling this write replaces, held until it commits, so two
-// reviews of two versions do not each drop the other's. The zero value when
-// there is none.
+/*
+holdRuling makes the rulings on one tool at one level take turns, so two
+reviews of two versions do not each drop the other's.
+
+A lock on the name and not on the row: the first ruling has no row to lock,
+and two of them made at once would both start from nothing. Taken in a
+statement of its own, so what is read next is read after the wait.
+*/
+func holdRuling(ctx context.Context, tx pgx.Tx, w rulingWrite) error {
+	if _, err := tx.Exec(ctx, `
+		select pg_advisory_xact_lock(hashtextextended(
+			concat_ws(chr(31), 'tool_ruling', $1::text, $2::text, $3::text, $4::text), 0))`,
+		string(w.kind), string(w.stored.Company), string(w.stored.Area), string(w.ruling.Tool)); err != nil {
+		return fmt.Errorf("admin: hold the ruling on %s: %w", w.ruling.Tool, err)
+	}
+	return nil
+}
+
+// rulingHeld is the ruling this write replaces, its row locked until the write
+// commits: a withdrawal takes no turn. The zero value when there is none.
 func rulingHeld(ctx context.Context, tx pgx.Tx, w rulingWrite) (domain.ToolClassification, error) {
 	var raw []byte
 	err := tx.QueryRow(ctx, `

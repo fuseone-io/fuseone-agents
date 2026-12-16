@@ -47,6 +47,8 @@ field" is a commit message.
 - The console lists a tool for review when any running worker holds a version nobody approved,
   shows every version in use, and settles them in one ruling. That includes a tool nobody
   had classified yet.
+- Two people classifying two versions of a new tool at the same moment no longer lose one of
+  the approvals.
 
 ### Changed
 

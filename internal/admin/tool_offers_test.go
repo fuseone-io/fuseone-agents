@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"context"
 	"os"
 	"slices"
 	"testing"
@@ -146,5 +147,47 @@ func TestMigration0132_approvalsInTheTrail_standWhenTheyDecidedTheSame(t *testin
 	}
 	if r := rulingInForce(t, curator); !slices.Equal(r.AlsoJudged, []string{"v1"}) {
 		t.Errorf("also judged = %v, want v1 alone: the older read was followed by a write", r.AlsoJudged)
+	}
+}
+
+/*
+Two people rule on two versions of a tool nobody had ruled on, at once.
+
+There is no row yet, so a row lock holds neither apart: both started from
+nothing and the second to write dropped the first one's version. The hold is
+an unfinished insert of that row, so each writer gets as far as its own code
+lets it before either can write.
+*/
+func TestClassify_twoFirstRulingsAtOnce_keepBothVersions(t *testing.T) {
+	// The package's own database, which the contention shares, so this clears
+	// the rulings other tests left and its own.
+	pool := testdb.Pool(t)
+	forget := func() {
+		if _, err := pool.Exec(context.WithoutCancel(t.Context()),
+			`delete from settings where kind = 'tool_classification'`); err != nil {
+			t.Errorf("forget the rulings: %v", err)
+		}
+	}
+	forget()
+	defer forget()
+	contention := testdb.NewContention(t, 2)
+	curator := admin.NewCurator(contention.Pool)
+	first := func(digest string) func() error {
+		return func() error {
+			return curator.Classify(t.Context(), domain.Scope{}, domain.ToolClassification{
+				Tool: twoVersions, Effect: domain.EffectRead, Digest: digest, By: "ana",
+			})
+		}
+	}
+	for _, err := range contention.Overlap(t, `
+		insert into settings (scope_kind, company_id, area_id, kind, name, value, updated_by)
+		values ('installation', '', '', 'tool_classification', $1, '{}', 'nobody')`,
+		[]any{string(twoVersions)}, []func() error{first("v1"), first("v2")}) {
+		if err != nil {
+			t.Fatalf("Classify: %v", err)
+		}
+	}
+	if r := rulingInForce(t, curator); !r.Judged("v1") || !r.Judged("v2") {
+		t.Errorf("ruling = %+v, want both versions judged", r)
 	}
 }
