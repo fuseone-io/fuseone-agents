@@ -8,6 +8,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -44,6 +45,9 @@ type Entry struct {
 	RemoteName  string
 	Description string
 	Schema      map[string]any
+	// InputSchema is the whole schema behind Digest, encoded. Schema is only
+	// the properties the model is handed.
+	InputSchema json.RawMessage
 	/*
 		Digest is this definition, as offered right now.
 
@@ -271,7 +275,8 @@ func (c *Catalog) entriesLocked() []domain.ToolEntry {
 			Effect: e.Effect, Untrusted: e.Untrusted,
 			CompensatedBy: e.CompensatedBy, Dedupe: e.Dedupe.Clone(),
 			Suggested: suggestionOf(e.Suggested),
-			Digest:    e.Digest, Stale: e.Stale, OnSurface: e.OnSurface,
+			Digest:    e.Digest, InputSchema: e.InputSchema,
+			Stale: e.Stale, OnSurface: e.OnSurface,
 		})
 	}
 	slices.SortFunc(out, func(a, b domain.ToolEntry) int {

@@ -50,6 +50,8 @@ func summary(m channel.Message) string {
 			return fmt.Sprintf("A new Gate block appeared for %s", m.Tool)
 		}
 		return "A new Gate block appeared"
+	case channel.EventToolsChanged:
+		return toolsChanged(m)
 	case "test":
 		// Says what it is. A test message that looked like a real one would
 		// have somebody opening a run that does not exist.
@@ -61,6 +63,9 @@ func summary(m channel.Message) string {
 
 func blocks(m channel.Message, decidable bool) []any {
 	out := []any{section(summary(m))}
+	if m.Event == channel.EventToolsChanged {
+		return append(out, toolsChangedDetail(m)...)
+	}
 	if m.RunID == "" {
 		// A test carries no run, and a fact block naming an empty one would be
 		// the first thing a reader tried to look up.
