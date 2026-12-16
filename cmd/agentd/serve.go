@@ -158,6 +158,9 @@ func serve(args []string) error {
 			WithAdministration(curator,
 				workitem.NewToolList(memory.NewToolList(connectortools.NewToolList(curator, connectorSettings))),
 				integrations).
+			// What a ruling judged, for the second look at a tool its server
+			// changed since.
+			WithToolDefinitions(curator).
 			// A person signing in to a remote MCP server from their browser,
 			// back at this installation's address.
 			WithMCPSignIn(mcpSignIn(integrations, *baseURL)).

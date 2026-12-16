@@ -2267,6 +2267,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/tools/{toolId}/definition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a tool's ruling judged, beside what its server offers now
+         * @description For whoever reviews a ruling a new definition overtook (`stale`): the
+         *     two definitions, so the second look is at what changed.
+         *
+         *     Read with tool:classify, for the tools `listTools` answers as
+         *     `classifiable`. Any other tool, one that does not exist included,
+         *     answers the same 404.
+         */
+        get: operations["getToolDefinition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/tools/classifications": {
         parameters: {
             query?: never;
@@ -5019,6 +5044,30 @@ export interface components {
              *     not say so would be listing capabilities nothing has.
              */
             offered?: boolean;
+        };
+        ToolDefinitions: {
+            /**
+             * @description What the ruling in force was made about. Absent when nobody ruled,
+             *     and when that definition was replaced before this installation
+             *     kept definitions.
+             */
+            judged?: components["schemas"]["ToolDefinition"];
+            /**
+             * @description What the server offers now. Absent until a worker that keeps
+             *     definitions has published it.
+             */
+            offered?: components["schemas"]["ToolDefinition"];
+        };
+        ToolDefinition: {
+            digest: string;
+            description: string;
+            /**
+             * @description The whole input schema the server sent, as JSON text. Text so it
+             *     arrives as it was offered, whatever the server put in it.
+             */
+            inputSchema: string;
+            /** Format: date-time */
+            firstSeenAt: string;
         };
         StandingApproval: {
             id: string;
@@ -11332,6 +11381,31 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getToolDefinition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                toolId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The definitions this installation kept. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolDefinitions"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

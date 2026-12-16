@@ -3501,6 +3501,33 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /admin/tools/{toolId}/definition:
+    get:
+      tags: [admin]
+      operationId: getToolDefinition
+      summary: What a tool's ruling judged, beside what its server offers now
+      description: |
+        For whoever reviews a ruling a new definition overtook (`stale`): the
+        two definitions, so the second look is at what changed.
+
+        Read with tool:classify, for the tools `listTools` answers as
+        `classifiable`. Any other tool, one that does not exist included,
+        answers the same 404.
+      parameters:
+        - name: toolId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The definitions this installation kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ToolDefinitions' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /admin/tools/classifications:
     post:
       tags: [admin]
@@ -8418,6 +8445,36 @@ components:
             offering its tools within a reconcile interval, and the list keeps
             them — an agent cannot call them either way, but a screen that did
             not say so would be listing capabilities nothing has.
+
+    ToolDefinitions:
+      type: object
+      properties:
+        judged:
+          description: |
+            What the ruling in force was made about. Absent when nobody ruled,
+            and when that definition was replaced before this installation
+            kept definitions.
+          allOf:
+            - $ref: '#/components/schemas/ToolDefinition'
+        offered:
+          description: |
+            What the server offers now. Absent until a worker that keeps
+            definitions has published it.
+          allOf:
+            - $ref: '#/components/schemas/ToolDefinition'
+
+    ToolDefinition:
+      type: object
+      required: [digest, description, inputSchema, firstSeenAt]
+      properties:
+        digest: { type: string }
+        description: { type: string }
+        inputSchema:
+          type: string
+          description: |
+            The whole input schema the server sent, as JSON text. Text so it
+            arrives as it was offered, whatever the server put in it.
+        firstSeenAt: { type: string, format: date-time }
 
     StandingApproval:
       type: object
