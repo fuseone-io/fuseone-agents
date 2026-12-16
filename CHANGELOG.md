@@ -30,6 +30,13 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.158.0] — 2026-12-16
+
+Conversations are told when a tool server changes a tool after it was classified, and the
+review shows what changed (#521). The tool is still refused until somebody reviews it. One
+migration, nothing to configure. Nothing in this release adds a rollback floor; the floors of
+0.156.0 hold.
+
 ### Upgrade notes
 
 - Migration 0131 adds two tables. Nothing to configure, and no rollback floor.
@@ -43,10 +50,10 @@ field" is a commit message.
   they were classified: one message per server, naming the tools and linking to the server's
   page. Each conversation hears about a change once, and one that could not be reached is
   tried again alone. A message is repeated only when the worker could not learn or record that
-  it had arrived.
+  it had arrived (#521).
 - Classifying a tool that needs review shows what changed in its description and its
   arguments. Definitions are kept from this version on, so a change made before the upgrade
-  cannot be compared, and the screen says so.
+  cannot be compared, and the screen says so (#521).
 
 ## [0.157.1] — 2026-12-16
 
