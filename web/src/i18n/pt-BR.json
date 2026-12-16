@@ -238,7 +238,10 @@
     "standingDailyCapHint": "Usos que este mandato pode liberar por dia.",
     "change": {
       "arguments": "Os argumentos mudaram:",
+      "backToList": "Voltar para a lista",
       "description": "A descrição mudou:",
+      "movedBody": "A ferramenta mudou de novo, ou alguém já revisou esta mudança, desde que a lista foi carregada. Volte para a lista e abra a ferramenta outra vez.",
+      "movedTitle": "Este formulário é sobre uma definição que não vale mais",
       "notKept": "A definição que foi classificada não foi guardada, então não dá para mostrar o que mudou. Leia a atual antes de classificar.",
       "sameArguments": "Os argumentos são os mesmos.",
       "sameDescription": "A descrição é a mesma.",

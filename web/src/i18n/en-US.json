@@ -238,7 +238,10 @@
     "standingDailyCapHint": "Uses this mandate may release per day.",
     "change": {
       "arguments": "The arguments changed:",
+      "backToList": "Back to the list",
       "description": "The description changed:",
+      "movedBody": "The tool changed again, or somebody already reviewed this change, since the list was loaded. Go back to the list and open the tool again.",
+      "movedTitle": "This form is about a definition that no longer holds",
       "notKept": "The definition that was classified was not kept, so what changed cannot be shown. Read the current one before classifying.",
       "sameArguments": "The arguments are the same.",
       "sameDescription": "The description is the same.",

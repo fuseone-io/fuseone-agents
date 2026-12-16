@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { RulingLevelField } from "@/features/admin/ruling-level-field";
 import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
 import {
+  adminKeys,
   useClassifyTool,
   type RulingLevel,
   type Tool,
@@ -52,6 +54,7 @@ export function ClassifyDialog({
 }) {
   const { t } = useTranslation();
   const classify = useClassifyTool();
+  const queryClient = useQueryClient();
   /*
     Reset per tool, and started from what the level being recorded says.
 
@@ -82,6 +85,11 @@ export function ClassifyDialog({
 
   if (!tool) return null;
 
+  const reread = () => {
+    void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    onClose();
+  };
+
   async function submit() {
     if (!tool) return;
     try {
@@ -110,7 +118,7 @@ export function ClassifyDialog({
           <DialogDescription>{t("admin.recordedInTrail")}</DialogDescription>
         </DialogHeader>
 
-        {tool.stale && <ToolDefinitionChange tool={tool} />}
+        {tool.stale && <ToolDefinitionChange tool={tool} onMoved={reread} />}
 
         <ToolRulings tool={tool} canWithdraw={offer !== "owner"} />
 

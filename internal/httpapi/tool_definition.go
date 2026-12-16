@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
@@ -22,7 +23,9 @@ func (s *Server) WithToolDefinitions(d ToolDefinitions) *Server {
 
 // GetToolDefinition answers what a tool's ruling judged beside what is on
 // offer, to whoever may rule on it: the same reach as the classifiable
-// listing, so a tool it leaves out reads as one that does not exist.
+// listing, so a tool it leaves out reads as one that does not exist. Only for the
+// definition the caller names: both come from one reading of the catalogue, so
+// the comparison is never of a change other than the one being ruled on.
 func (s *Server) GetToolDefinition(
 	ctx context.Context, req openapi.GetToolDefinitionRequestObject,
 ) (openapi.GetToolDefinitionResponseObject, error) {
@@ -42,6 +45,13 @@ func (s *Server) GetToolDefinition(
 	for _, tool := range ownersMayRule(ctx, toolsInReach(listed, keep)) {
 		if string(tool.ID) != req.ToolId {
 			continue
+		}
+		if !tool.Stale || tool.Digest != req.Params.Offered {
+			return openapi.GetToolDefinition409ApplicationProblemPlusJSONResponse{
+				Title:  "The tool changed",
+				Detail: ptr("This tool changed again, or its change was already reviewed, since it was listed. Look again before ruling."),
+				Status: http.StatusConflict,
+			}, nil
 		}
 		kept, err := s.toolDefinitions.Definitions(ctx, tool.RuledDigest, tool.Digest)
 		if err != nil {

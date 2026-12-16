@@ -3510,6 +3510,11 @@ paths:
         For whoever reviews a ruling a new definition overtook (`stale`): the
         two definitions, so the second look is at what changed.
 
+        `offered` names the definition the ruling being written is about.
+        When the server has since offered another, or somebody has already
+        reviewed this one, the answer is 409 and not a comparison: it would
+        describe a change other than the one on the caller's form.
+
         Read with tool:classify, for the tools `listTools` answers as
         `classifiable`. Any other tool, one that does not exist included,
         answers the same 404.
@@ -3518,12 +3523,25 @@ paths:
           in: path
           required: true
           schema: { type: string }
+        - name: offered
+          in: query
+          required: true
+          description: The tool's `digest`, as the listing gave it.
+          schema: { type: string }
       responses:
         '200':
           description: The definitions this installation kept.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ToolDefinitions' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: |
+            The tool changed again, or its change was already reviewed, since
+            the caller read the listing.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClassifyDialog } from "@/features/admin/classify-dialog";
 import type { Tool } from "@/features/admin/api";
@@ -18,18 +19,19 @@ const definition = (description: string, schema: object) => ({
 });
 
 /** The dialog over a tool, with the definitions at the network. */
-function open(over: Partial<Tool>, answer: Definitions) {
+function open(over: Partial<Tool>, answer: Definitions | Response, onClose = vi.fn()) {
   const asked: string[] = [];
   vi.stubGlobal("fetch", async (input: Request | string) => {
-    asked.push(new URL(typeof input === "string" ? input : input.url, "http://x").pathname);
-    return json(answer);
+    const url = new URL(typeof input === "string" ? input : input.url, "http://x");
+    asked.push(url.pathname + url.search);
+    return answer instanceof Response ? answer.clone() : json(answer);
   });
   const tool: Tool = {
     toolId: "crm.lookup", server: "crm", effect: "unknown", untrusted: true, digest: "now", stale: true, ...over,
   };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ClassifyDialog tool={tool} tools={[]} onClose={vi.fn()} />
+      <ClassifyDialog tool={tool} tools={[]} onClose={onClose} />
     </QueryClientProvider>,
   );
   return asked;
@@ -47,7 +49,7 @@ describe("reviewing a ruling its tool outgrew", () => {
     expect(await within(region).findByText(/"force"/)).toBeInTheDocument();
     expect(within(region).getByText(/"force"/).closest("ins")).not.toBeNull();
     expect(within(region).getByText("A descrição é a mesma.")).toBeInTheDocument();
-    expect(asked[0]).toMatch(/\/admin\/tools\/crm\.lookup\/definition$/);
+    expect(asked[0]).toMatch(/\/admin\/tools\/crm\.lookup\/definition\?offered=now$/);
   });
 
   it("shows both descriptions when the wording moved", async () => {
@@ -61,6 +63,16 @@ describe("reviewing a ruling its tool outgrew", () => {
   it("says it cannot compare when the judged definition was never kept", async () => {
     open({}, { offered: definition("Look up", {}) });
     expect(within(await change()).getByText(/não foi guardada/)).toBeInTheDocument();
+  });
+
+  it("compares nothing when the tool is no longer the one on the form, and leads back to the list", async () => {
+    const onClose = vi.fn();
+    const asked = open({}, json({ title: "The tool changed", status: 409 }, 409), onClose);
+    expect(await screen.findByText("Este formulário é sobre uma definição que não vale mais")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "O que mudou desde a classificação" })).toBeNull();
+    expect(asked).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Voltar para a lista" }));
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("asks nothing for a tool whose ruling still holds", () => {

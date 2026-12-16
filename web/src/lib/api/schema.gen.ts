@@ -2279,6 +2279,11 @@ export interface paths {
          * @description For whoever reviews a ruling a new definition overtook (`stale`): the
          *     two definitions, so the second look is at what changed.
          *
+         *     `offered` names the definition the ruling being written is about.
+         *     When the server has since offered another, or somebody has already
+         *     reviewed this one, the answer is 409 and not a comparison: it would
+         *     describe a change other than the one on the caller's form.
+         *
          *     Read with tool:classify, for the tools `listTools` answers as
          *     `classifiable`. Any other tool, one that does not exist included,
          *     answers the same 404.
@@ -11388,7 +11393,10 @@ export interface operations {
     };
     getToolDefinition: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description The tool's `digest`, as the listing gave it. */
+                offered: string;
+            };
             header?: never;
             path: {
                 toolId: string;
@@ -11406,9 +11414,22 @@ export interface operations {
                     "application/json": components["schemas"]["ToolDefinitions"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /**
+             * @description The tool changed again, or its change was already reviewed, since
+             *     the caller read the listing.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     classifyTools: {
