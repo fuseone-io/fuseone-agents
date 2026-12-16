@@ -4241,6 +4241,8 @@ export interface components {
             compensatedBy?: string;
             /** @description The definition being judged, as the screen showed it; see classifyTool. */
             digest?: string;
+            /** @description The other definitions on offer this ruling is about; see classifyTool. */
+            alsoJudged?: string[];
             level?: components["schemas"]["RulingLevel"];
         };
         /**
@@ -5001,6 +5003,12 @@ export interface components {
              */
             digest?: string;
             /**
+             * @description The other definitions running workers were given, when the server
+             *     answers from more than one version at once. `digest` is then the
+             *     one to review first. Absent when every worker holds the same.
+             */
+            alsoOffered?: string[];
+            /**
              * @description The agents whose current version names this tool.
              *
              *     Read before taking a tool off a server's surface. Off it the tool
@@ -5062,6 +5070,11 @@ export interface components {
              *     definitions has published it.
              */
             offered?: components["schemas"]["ToolDefinition"];
+            /**
+             * @description The tool's `alsoOffered`, defined: what other workers were given
+             *     while the server answers from more than one version.
+             */
+            others?: components["schemas"]["ToolDefinition"][];
         };
         ToolDefinition: {
             digest: string;
@@ -11335,6 +11348,13 @@ export interface operations {
                      *     known — the ruling then applies until a definition is.
                      */
                     digest?: string;
+                    /**
+                     * @description The other definitions this ruling is about, from the
+                     *     tool's `alsoOffered`. Refused with 409 when one of them is
+                     *     no longer on offer. One left out keeps an earlier approval
+                     *     only when that approval decided the same.
+                     */
+                    alsoJudged?: string[];
                     level?: components["schemas"]["RulingLevel"];
                 };
             };

@@ -53,12 +53,13 @@ func (s *Server) GetToolDefinition(
 				Status: http.StatusConflict,
 			}, nil
 		}
-		kept, err := s.toolDefinitions.Definitions(ctx, tool.RuledDigest, tool.Digest)
+		kept, err := s.toolDefinitions.Definitions(ctx, append([]string{tool.RuledDigest, tool.Digest}, tool.AlsoOffered...)...)
 		if err != nil {
 			return nil, fmt.Errorf("read the definitions of %s: %w", req.ToolId, err)
 		}
 		return openapi.GetToolDefinition200JSONResponse{
 			Judged: renderedDefinition(kept, tool.RuledDigest), Offered: renderedDefinition(kept, tool.Digest),
+			Others: otherDefinitions(kept, tool.AlsoOffered),
 		}, nil
 	}
 	return openapi.GetToolDefinition404ApplicationProblemPlusJSONResponse{
@@ -75,4 +76,17 @@ func renderedDefinition(kept map[string]domain.ToolDefinition, digest string) *o
 		Digest: d.Digest, Description: d.Description,
 		InputSchema: string(d.InputSchema), FirstSeenAt: d.FirstSeenAt,
 	}
+}
+
+func otherDefinitions(kept map[string]domain.ToolDefinition, digests []string) *[]openapi.ToolDefinition {
+	var out []openapi.ToolDefinition
+	for _, digest := range digests {
+		if d := renderedDefinition(kept, digest); d != nil {
+			out = append(out, *d)
+		}
+	}
+	if out == nil {
+		return nil
+	}
+	return &out
 }

@@ -168,6 +168,9 @@ func (s *Server) ListTools(ctx context.Context, req openapi.ListToolsRequestObje
 		if e.Digest != "" {
 			tool.Digest = ptr(e.Digest)
 		}
+		if len(e.AlsoOffered) > 0 {
+			tool.AlsoOffered = ptr(e.AlsoOffered)
+		}
 		if e.Stale {
 			tool.Stale = ptr(true)
 		}

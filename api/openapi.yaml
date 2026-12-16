@@ -3457,6 +3457,15 @@ paths:
 
                     Omit only when ruling on a tool whose definition is not
                     known — the ruling then applies until a definition is.
+                alsoJudged:
+                  type: array
+                  maxItems: 50
+                  items: { type: string }
+                  description: |
+                    The other definitions this ruling is about, from the
+                    tool's `alsoOffered`. Refused with 409 when one of them is
+                    no longer on offer. One left out keeps an earlier approval
+                    only when that approval decided the same.
                 level:
                   $ref: '#/components/schemas/RulingLevel'
       responses:
@@ -7132,6 +7141,11 @@ components:
         digest:
           type: string
           description: The definition being judged, as the screen showed it; see classifyTool.
+        alsoJudged:
+          type: array
+          maxItems: 50
+          items: { type: string }
+          description: The other definitions on offer this ruling is about; see classifyTool.
         level:
           $ref: '#/components/schemas/RulingLevel'
 
@@ -8412,6 +8426,13 @@ components:
             approved. A ruling that names a definition the server no longer
             offers is refused rather than applied to whatever answers to that
             name today.
+        alsoOffered:
+          type: array
+          items: { type: string }
+          description: |
+            The other definitions running workers were given, when the server
+            answers from more than one version at once. `digest` is then the
+            one to review first. Absent when every worker holds the same.
         declaredBy:
           type: array
           items: { type: string }
@@ -8480,6 +8501,12 @@ components:
             definitions has published it.
           allOf:
             - $ref: '#/components/schemas/ToolDefinition'
+        others:
+          type: array
+          items: { $ref: '#/components/schemas/ToolDefinition' }
+          description: |
+            The tool's `alsoOffered`, defined: what other workers were given
+            while the server answers from more than one version.
 
     ToolDefinition:
       type: object

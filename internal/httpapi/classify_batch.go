@@ -64,7 +64,7 @@ func (s *Server) batchRuling(
 ) (admin.RulingWrite, openapi.ClassifyToolsResponseObject, error) {
 	one := openapi.ClassifyToolRequestObject{ToolId: r.ToolId, Body: &openapi.ClassifyToolJSONRequestBody{
 		Effect: r.Effect, Untrusted: r.Untrusted, Reason: r.Reason, CompensatedBy: r.CompensatedBy,
-		Digest: r.Digest, Level: r.Level,
+		Digest: r.Digest, AlsoJudged: r.AlsoJudged, Level: r.Level,
 	}}
 	if r.Level != nil && !r.Level.Valid() {
 		return admin.RulingWrite{}, batchInvalid(r.ToolId + ": level is owner or platform; leave it out for the platform's"), nil
