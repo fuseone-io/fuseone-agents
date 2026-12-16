@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -41,7 +42,7 @@ func (c *Catalog) Rediscover(ctx context.Context, name string, surface *[]string
 	if err != nil {
 		return fmt.Errorf("tools: rediscover %s: %w", name, err)
 	}
-	digests, err := digestsOf(name, listed.Tools)
+	definitions, err := definitionsOf(name, listed.Tools)
 	if err != nil {
 		return err
 	}
@@ -59,7 +60,7 @@ func (c *Catalog) Rediscover(ctx context.Context, name string, surface *[]string
 		}
 	}
 	for _, t := range listed.Tools {
-		entry := c.newEntry(name, t, surface, digests[t.Name], c.provenance[name])
+		entry := c.newEntry(name, t, surface, definitions[t.Name], c.provenance[name])
 		if before, kept := had[entry.ID]; kept && before.Digest == entry.Digest {
 			before.OnSurface = entry.OnSurface
 			entry = before
@@ -69,25 +70,35 @@ func (c *Catalog) Rediscover(ctx context.Context, name string, surface *[]string
 	return nil
 }
 
-// digestsOf names every definition a server listed, before anything is stored,
-// so a definition nobody can hash fails discovery rather than entering the
-// catalogue.
-func digestsOf(server string, listed []*mcp.Tool) (map[string]string, error) {
-	digests := make(map[string]string, len(listed))
+// definition is what a server said about one tool, hashed and encoded.
+type definition struct {
+	digest string
+	schema json.RawMessage
+}
+
+// definitionsOf names every definition a server listed, before anything is
+// stored, so a definition nobody can hash fails discovery rather than entering
+// the catalogue.
+func definitionsOf(server string, listed []*mcp.Tool) (map[string]definition, error) {
+	out := make(map[string]definition, len(listed))
 	for _, t := range listed {
 		digest, err := digestOf(server, t.Name, t.Description, t.InputSchema)
 		if err != nil {
 			return nil, fmt.Errorf("tools: describe %s.%s: %w", server, t.Name, err)
 		}
-		digests[t.Name] = digest
+		schema, err := json.Marshal(t.InputSchema)
+		if err != nil {
+			return nil, fmt.Errorf("tools: encode the schema of %s.%s: %w", server, t.Name, err)
+		}
+		out[t.Name] = definition{digest: digest, schema: schema}
 	}
-	return digests, nil
+	return out, nil
 }
 
 // newEntry is a tool as discovery first records it: unclassified and
 // untrusted, whatever its server claims. Called with the lock held.
 func (c *Catalog) newEntry(
-	server string, t *mcp.Tool, surface *[]string, digest string, provenance domain.ToolProvenance,
+	server string, t *mcp.Tool, surface *[]string, said definition, provenance domain.ToolProvenance,
 ) Entry {
 	return Entry{
 		ID:          domain.ToolID(server + "." + t.Name),
@@ -96,7 +107,8 @@ func (c *Catalog) newEntry(
 		RemoteName:  t.Name,
 		Description: t.Description,
 		Schema:      schemaProperties(t.InputSchema),
-		Digest:      digest,
+		Digest:      said.digest,
+		InputSchema: said.schema,
 		Effect:      domain.EffectUnknown,
 		Untrusted:   true,
 		Suggested:   c.suggestion(server, t.Name),

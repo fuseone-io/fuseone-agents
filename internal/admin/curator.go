@@ -240,6 +240,7 @@ func (c *Curator) Tools(ctx context.Context) ([]domain.ToolEntry, error) {
 		if !ok {
 			continue
 		}
+		entries[i].RuledDigest = r.Digest
 		/*
 			The ruling has to be about the definition on offer.
 

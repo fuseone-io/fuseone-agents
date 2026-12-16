@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "@/lib/api/client";
+import { api, ApiError, unwrap } from "@/lib/api/client";
 import { usePagedQuery } from "@/features/runs/use-paged";
 import type { components } from "@/lib/api/schema.gen";
 
@@ -55,6 +55,33 @@ export function useClassifiableTools(enabled = true) {
         }),
       ),
   });
+}
+
+/**
+ * What a tool's ruling judged beside what is on offer, for the definition the
+ * form is ruling on. The server refuses with 409 when that is no longer the
+ * change awaiting review, and asking again would get the same answer.
+ */
+export function useToolDefinition(toolId: string, offered: string, enabled: boolean) {
+  return useQuery({
+    enabled,
+    // Never from memory: an answer from a moment ago cannot say that nobody
+    // has reviewed the change since.
+    staleTime: 0,
+    gcTime: 0,
+    queryKey: [...adminKeys.all, "definition", toolId, offered],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/admin/tools/{toolId}/definition", {
+          params: { path: { toolId }, query: { offered } },
+        }),
+      ),
+    retry: (failed, error) => !isConflict(error) && failed < 1,
+  });
+}
+
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
 }
 
 /** The catalogue's query for one target, shared by every reader of it. */

@@ -57,6 +57,13 @@ type ToolEntry struct {
 	// so a ruling made there can say which definition it judged, the way an
 	// approval says which step it approved.
 	Digest string
+	// RuledDigest names the definition the ruling in force judged. Empty with
+	// no ruling, or one recorded before digests were kept.
+	RuledDigest string
+	// InputSchema is the whole schema behind Digest, as the server sent it.
+	// Carried by a publication, so the definition can be kept; a listing
+	// leaves it empty.
+	InputSchema json.RawMessage
 	// OnSurface is whether this installation brought the tool in. Off it, the
 	// tool is not a capability here — the administration area still lists it,
 	// because "discovered and not taken" is a state somebody chose.

@@ -66,7 +66,7 @@ func (c *Catalog) AddServer(
 		is a server this platform cannot describe, and saying so out loud is
 		the only answer that stays true when the value moves.
 	*/
-	digests, err := digestsOf(name, listed.Tools)
+	definitions, err := definitionsOf(name, listed.Tools)
 	if err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func (c *Catalog) AddServer(
 		}
 	}
 	for _, t := range listed.Tools {
-		entry := c.newEntry(name, t, surface, digests[t.Name], opts.provenance)
+		entry := c.newEntry(name, t, surface, definitions[t.Name], opts.provenance)
 		c.entries[entry.ID] = entry
 	}
 	if old != nil {

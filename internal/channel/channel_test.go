@@ -558,3 +558,22 @@ func (m *memoryDeliveries) Delivered(_ context.Context, a channel.Announcement) 
 	}
 	return false, nil
 }
+
+// A changed tool stops runs, so whoever hears about failures hears about it
+// without choosing it: by default, and when they chose failed. A conversation
+// that asked only for finished runs did not ask for this.
+func TestWants_toolsChanged_ridesWithFailed(t *testing.T) {
+	t.Parallel()
+	for _, one := range []struct {
+		wants []channel.Event
+		hears bool
+	}{
+		{nil, true},
+		{[]channel.Event{channel.EventFailed}, true},
+		{[]channel.Event{channel.EventFinished}, false},
+	} {
+		if got := channel.Wants(one.wants, channel.EventToolsChanged); got != one.hears {
+			t.Errorf("Wants(%v) = %v, want %v", one.wants, got, one.hears)
+		}
+	}
+}

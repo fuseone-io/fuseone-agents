@@ -66,13 +66,14 @@ type Server struct {
 	// curator and tools back the administration area. Both are optional: an
 	// installation running on the in-memory ledger has no administration
 	// store, and the endpoints answer empty rather than failing.
-	curator      Curator
-	tools        Tools
-	integrations Integrations
-	connectors   ConnectorInstances
-	agents       Agents
-	ceilings     Ceilings
-	content      Content
+	curator         Curator
+	tools           Tools
+	toolDefinitions ToolDefinitions
+	integrations    Integrations
+	connectors      ConnectorInstances
+	agents          Agents
+	ceilings        Ceilings
+	content         Content
 	// memoryEvidence is what a memory is proved against when it is brought
 	// back. Nil is an installation that cannot reactivate, which is a refusal.
 	memoryEvidence *memstore.Resolver

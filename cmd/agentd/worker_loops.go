@@ -61,6 +61,7 @@ func (p *workerParts) startLoops(
 	if p.settings != nil {
 		go reportToChannels(ctx, p, cfg.baseURL, metrics)
 		go watchPolicyRefusals(ctx, p.settings, p.configPool, cfg.baseURL, cfg.owner+"-gate-refusals")
+		go watchToolChanges(ctx, p.settings, p.configPool, cfg.baseURL, cfg.owner+"-tool-changes")
 	}
 
 	// And what they ask back (NT-005 stage 3). The door writes an ask down and

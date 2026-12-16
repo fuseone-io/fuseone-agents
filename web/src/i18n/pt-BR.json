@@ -235,7 +235,18 @@
     "standingRevokeBody": "{{tool}} para {{agent}} volta a exigir um clique humano em cada uso. A linha fica na trilha.",
     "standingSuggestTools": "Sugerir ferramentas governadas",
     "standingSuggestAgents": "Sugerir agentes",
-    "standingDailyCapHint": "Usos que este mandato pode liberar por dia."
+    "standingDailyCapHint": "Usos que este mandato pode liberar por dia.",
+    "change": {
+      "arguments": "Os argumentos mudaram:",
+      "backToList": "Voltar para a lista",
+      "description": "A descrição mudou:",
+      "movedBody": "A ferramenta mudou de novo, ou alguém já revisou esta mudança, desde que a lista foi carregada. Volte para a lista e abra a ferramenta outra vez.",
+      "movedTitle": "Este formulário é sobre uma definição que não vale mais",
+      "notKept": "A definição que foi classificada não foi guardada, então não dá para mostrar o que mudou. Leia a atual antes de classificar.",
+      "sameArguments": "Os argumentos são os mesmos.",
+      "sameDescription": "A descrição é a mesma.",
+      "title": "O que mudou desde a classificação"
+    }
   },
   "agents": {
     "aCostOrStepCeiling": "Um teto de custo ou de passos",
@@ -1094,7 +1105,9 @@
     "showingOf": "{{loaded}} de {{total}}",
     "yes": "sim",
     "suggestFilter": "Filtrar…",
-    "suggestTypeFreely": "Nada conhecido com esse nome — digite o valor direto no campo."
+    "suggestTypeFreely": "Nada conhecido com esse nome — digite o valor direto no campo.",
+    "unchangedLines_one": "{{count}} linha sem mudança",
+    "unchangedLines_other": "{{count}} linhas sem mudança"
   },
   "companies": {
     "active": "ativa",

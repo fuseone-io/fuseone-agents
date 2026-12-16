@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { fieldValue } from "@/features/workbench/proposal-value";
-import { ProposalTextDiff } from "@/features/workbench/proposal-text-diff";
+import { TextDiff } from "@/components/shared/text-diff";
 import type { DraftProposal } from "@/lib/api/client";
 
 const BLOCK_KINDS = new Set(["insert_block", "replace_block", "edit_block", "remove_block", "move_block"]);
@@ -20,7 +20,7 @@ export function proposalChange(proposal: DraftProposal, instructions: string, t:
   if (!op) return undefined;
   if (BLOCK_KINDS.has(op.kind)) {
     return proposal.instructionsAfter !== undefined
-      ? <ProposalTextDiff was={instructions} now={proposal.instructionsAfter} />
+      ? <TextDiff was={instructions} now={proposal.instructionsAfter} />
       : undefined;
   }
   return fieldValue(op, t);

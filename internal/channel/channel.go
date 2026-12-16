@@ -35,6 +35,10 @@ const (
 	// a scope. It rides with failed notifications for now: the same people
 	// who need to know a run stopped need to know a new shape of stop exists.
 	EventGateRefusal Event = "gate_refusal"
+	// EventToolsChanged is a server that redefined tools somebody had ruled
+	// on, which stops every call to them until somebody looks again. It rides
+	// with failed for the reason gate_refusal does.
+	EventToolsChanged Event = "tools_changed"
 	// EventFinished is a run that ended well. Off by default.
 	EventFinished Event = "finished"
 	// EventDrifted is an agent that stopped holding its corrections with
@@ -51,8 +55,8 @@ An allowlist, checked on the way in. A name nothing announces is a subscription
 to silence: it saves cleanly, shows as configured, and the conversation is never
 told the thing whoever typed it thought they had asked for.
 
-gate_refusal is deliberately absent. It rides with failed rather than being
-chosen, so a conversation asking for it by name is asking for something the
+gate_refusal and tools_changed are deliberately absent. They ride with failed
+rather than being chosen, so a conversation asking for it by name is asking for something the
 fan-out does not offer.
 */
 func KnownEvent(e Event) bool {
@@ -183,7 +187,7 @@ func (c Conversation) reportsAgent(agent domain.AgentID) bool {
 }
 
 func failedFamily(e Event) Event {
-	if e == EventGateRefusal {
+	if e == EventGateRefusal || e == EventToolsChanged {
 		return EventFailed
 	}
 	return ""
@@ -201,6 +205,10 @@ type Message struct {
 	Scope  domain.Scope
 	Reason string
 	Tool   string
+	// Server and Tools are whose tools changed, and which. Only
+	// EventToolsChanged carries them.
+	Server string
+	Tools  []string
 	AtSeq  int64
 	// Link is where somebody goes to act on it.
 	Link string

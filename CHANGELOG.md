@@ -30,6 +30,24 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Migration 0131 adds two tables. Nothing to configure, and no rollback floor.
+- A tool whose definition changed after it was classified is still refused until somebody
+  reviews it. What is new is being told. On the first pass after the upgrade, changes
+  already waiting for review are announced once.
+
+### Added
+
+- Conversations that hear about failed runs are told when a tool server changes tools after
+  they were classified: one message per server, naming the tools and linking to the server's
+  page. Each conversation hears about a change once, and one that could not be reached is
+  tried again alone. A message is repeated only when the worker could not learn or record that
+  it had arrived.
+- Classifying a tool that needs review shows what changed in its description and its
+  arguments. Definitions are kept from this version on, so a change made before the upgrade
+  cannot be compared, and the screen says so.
+
 ## [0.157.1] — 2026-12-16
 
 A local tool server's long uploads through the egress proxy are no longer cut after five
