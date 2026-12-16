@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,27 +10,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ClassifyFields, type Ruling } from "@/features/admin/classify-fields";
+import { ClassifyFields } from "@/features/admin/classify-fields";
 import {
-  blankRuling,
   classificationInput,
   rulingFromSuggestion,
-  startRulingFromTool,
 } from "@/features/admin/classify-dialog-model";
 import type { RulingOffer } from "@/features/admin/classify-offer";
 import { RulingLevelField } from "@/features/admin/ruling-level-field";
 import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
+import { useRulingForm } from "@/features/admin/use-ruling-form";
+import { useToolChange } from "@/features/admin/use-tool-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
 import {
   adminKeys,
   useClassifyTool,
-  type RulingLevel,
   type Tool,
 } from "@/features/admin/api";
 import { SuggestedRuling } from "@/features/admin/suggested-ruling";
 import { problemMessage } from "@/lib/api/problem-message";
-
-const BLANK: Ruling = blankRuling();
 
 /**
  * The Curator's act, and the only way write access enters the platform.
@@ -55,33 +51,8 @@ export function ClassifyDialog({
   const { t } = useTranslation();
   const classify = useClassifyTool();
   const queryClient = useQueryClient();
-  /*
-    Reset per tool, and started from what the level being recorded says.
-
-    It once began blank and stayed mounted between tools: a destructive tool
-    with only a reason filled in was submitted as `read`, the zero value, and
-    one tool's answers could be signed for the next.
-
-    Keyed by the digest as well as the id: a tool whose definition moved is a
-    different thing to judge, and carrying the old answers into it is the exact
-    mistake the digest exists to prevent.
-  */
-  const [ruling, setRuling] = useState<Ruling>(BLANK);
-  const [judging, setJudging] = useState<string | null>(null);
-  const [level, setLevel] = useState<RulingLevel>("platform");
-  const identity = tool ? `${tool.toolId}@${tool.digest ?? ""}` : null;
-
-  if (identity !== judging) {
-    setJudging(identity);
-    const starting = offer === "owner" ? "owner" : "platform";
-    setLevel(starting);
-    setRuling(tool ? startRulingFromTool(tool, starting) : BLANK);
-  }
-  // Each level starts from its own ruling, never the one just shown.
-  const switchLevel = (next: RulingLevel) => {
-    setLevel(next);
-    if (tool) setRuling(startRulingFromTool(tool, next));
-  };
+  const { ruling, setRuling, level, switchLevel } = useRulingForm(tool, offer);
+  const change = useToolChange(tool);
 
   if (!tool) return null;
 
@@ -91,7 +62,7 @@ export function ClassifyDialog({
   };
 
   async function submit() {
-    if (!tool) return;
+    if (!tool || !change.settled) return;
     try {
       const input = classificationInput(tool, ruling, level);
       if (!input) return;
@@ -118,25 +89,31 @@ export function ClassifyDialog({
           <DialogDescription>{t("admin.recordedInTrail")}</DialogDescription>
         </DialogHeader>
 
-        {tool.stale && <ToolDefinitionChange tool={tool} onMoved={reread} />}
+        {tool.stale && <ToolDefinitionChange change={change} onMoved={reread} />}
 
-        <ToolRulings tool={tool} canWithdraw={offer !== "owner"} />
+        {/* Gone, not greyed, once the form is about another definition: every
+            control here would write over a review somebody just made. */}
+        {!change.moved && (
+          <>
+            <ToolRulings tool={tool} canWithdraw={offer !== "owner" && change.settled} />
 
-        {tool.suggested && (
-          <SuggestedRuling
-            suggested={tool.suggested}
-            onAccept={() => setRuling(rulingFromSuggestion(tool, ruling))}
-          />
+            {tool.suggested && (
+              <SuggestedRuling
+                suggested={tool.suggested}
+                onAccept={() => setRuling(rulingFromSuggestion(tool, ruling))}
+              />
+            )}
+
+            <RulingLevelField offer={offer} level={level} onChange={switchLevel} />
+
+            <ClassifyFields
+              ruling={ruling}
+              onChange={setRuling}
+              tools={tools}
+              self={tool.toolId}
+            />
+          </>
         )}
-
-        <RulingLevelField offer={offer} level={level} onChange={switchLevel} />
-
-        <ClassifyFields
-          ruling={ruling}
-          onChange={setRuling}
-          tools={tools}
-          self={tool.toolId}
-        />
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -145,15 +122,18 @@ export function ClassifyDialog({
           {/* Refused until an effect is chosen, rather than defaulted to one.
               A disabled button asks the question again; a default answers it
               with whatever the form happened to hold. */}
-          <Button
-            onClick={() => void submit()}
-            disabled={
-              classify.isPending ||
-              classificationInput(tool, ruling, level) === null
-            }
-          >
-            {t("admin.recordClassification")}
-          </Button>
+          {!change.moved && (
+            <Button
+              onClick={() => void submit()}
+              disabled={
+                !change.settled ||
+                classify.isPending ||
+                classificationInput(tool, ruling, level) === null
+              }
+            >
+              {t("admin.recordClassification")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

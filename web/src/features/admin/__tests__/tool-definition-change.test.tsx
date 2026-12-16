@@ -18,30 +18,48 @@ const definition = (description: string, schema: object) => ({
   firstSeenAt: "2026-12-01T00:00:00Z",
 });
 
+type Answer = Definitions | Response | Promise<Response>;
+
+const listed = (over: Partial<Tool> = {}): Tool => ({
+  toolId: "crm.lookup", server: "crm", effect: "unknown", untrusted: true, digest: "now", stale: true,
+  // What was ruled before, so the form opens filled in and ready to record.
+  rulings: [{
+    level: "platform", scope: { company: "*", area: "" }, effect: "read", untrusted: false, inForce: true,
+  }],
+  ...over,
+});
+
 /** The dialog over a tool, with the definitions at the network. */
-function open(over: Partial<Tool>, answer: Definitions | Response, onClose = vi.fn()) {
+function open(over: Partial<Tool>, answer: Answer, onClose = vi.fn()) {
   const asked: string[] = [];
-  vi.stubGlobal("fetch", async (input: Request | string) => {
-    const url = new URL(typeof input === "string" ? input : input.url, "http://x");
+  const written: string[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const url = new URL(input.url, "http://x");
+    if (input.method !== "GET") {
+      written.push(`${input.method} ${url.pathname}`);
+      return new Response(null, { status: 204 });
+    }
     asked.push(url.pathname + url.search);
-    return answer instanceof Response ? answer.clone() : json(answer);
+    const said = await answer;
+    return said instanceof Response ? said.clone() : json(said);
   });
-  const tool: Tool = {
-    toolId: "crm.lookup", server: "crm", effect: "unknown", untrusted: true, digest: "now", stale: true, ...over,
-  };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ClassifyDialog tool={tool} tools={[]} onClose={onClose} />
+      <ClassifyDialog tool={listed(over)} tools={[]} onClose={onClose} />
     </QueryClientProvider>,
   );
-  return asked;
+  return { asked, written };
 }
+
+const conflict = () => json({ title: "The tool changed", status: 409 }, 409);
+const record = () => screen.queryByRole("button", { name: "Registrar classificação" });
+const effect = () => screen.queryByLabelText("O que esta ferramenta faz com o mundo");
 
 const change = () => screen.findByRole("region", { name: "O que mudou desde a classificação" });
 
 describe("reviewing a ruling its tool outgrew", () => {
   it("shows the argument the server added, and that the description is the same", async () => {
-    const asked = open({}, {
+    const { asked } = open({}, {
       judged: definition("Look up", { properties: { id: { type: "string" } } }),
       offered: definition("Look up", { properties: { id: { type: "string" }, force: { type: "boolean" } } }),
     });
@@ -67,7 +85,7 @@ describe("reviewing a ruling its tool outgrew", () => {
 
   it("compares nothing when the tool is no longer the one on the form, and leads back to the list", async () => {
     const onClose = vi.fn();
-    const asked = open({}, json({ title: "The tool changed", status: 409 }, 409), onClose);
+    const { asked } = open({}, conflict(), onClose);
     expect(await screen.findByText("Este formulário é sobre uma definição que não vale mais")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "O que mudou desde a classificação" })).toBeNull();
     expect(asked).toHaveLength(1);
@@ -76,8 +94,91 @@ describe("reviewing a ruling its tool outgrew", () => {
   });
 
   it("asks nothing for a tool whose ruling still holds", () => {
-    const asked = open({ stale: false, effect: "read" }, {});
+    const { asked } = open({ stale: false, effect: "read" }, {});
     expect(asked).toEqual([]);
     expect(screen.queryByRole("region", { name: "O que mudou desde a classificação" })).toBeNull();
+  });
+});
+
+/*
+Somebody reviewed the same definition first. The server takes any ruling on the
+definition on offer, so nothing but this form stands between its older answers
+and the review that was just recorded.
+*/
+describe("recording from a form the comparison did not confirm", () => {
+  it("offers no way to write once the comparison is refused", async () => {
+    const { written } = open({}, conflict());
+    await screen.findByText("Este formulário é sobre uma definição que não vale mais");
+
+    expect(record()).toBeNull();
+    expect(effect()).toBeNull();
+    for (const button of screen.getAllByRole("button")) {
+      if (button.isConnected) await userEvent.click(button);
+    }
+    expect(written).toEqual([]);
+  });
+
+  it("records nothing while the comparison has not answered, nor when its answer is the refusal", async () => {
+    let answer: (said: Response) => void = () => {};
+    const { written } = open({}, new Promise<Response>((resolve) => { answer = resolve; }));
+    expect(effect()).toHaveTextContent(/leitura/i);
+    expect(record()).toBeDisabled();
+    await userEvent.click(record()!);
+    // Withdrawing the ceiling writes over the review just the same.
+    expect(screen.queryByRole("button", { name: /retirar|remover/i })).toBeNull();
+
+    answer(conflict());
+    await screen.findByText("Este formulário é sobre uma definição que não vale mais");
+    expect(record()).toBeNull();
+    expect(written).toEqual([]);
+  });
+
+  it("records nothing when the comparison failed, and lets it be asked again", async () => {
+    const { written } = open({}, json({ title: "down", status: 500 }, 500));
+    await screen.findByRole("button", { name: /tentar/i }, { timeout: 4000 });
+    expect(record()).toBeDisabled();
+    expect(written).toEqual([]);
+  });
+
+  it("records once the change was shown", async () => {
+    const { written } = open({}, { judged: definition("Look up", {}), offered: definition("Look up and close", {}) });
+    await change();
+    await userEvent.click(record()!);
+    expect(written).toEqual(["PUT /api/v1/admin/tools/crm.lookup/classification"]);
+  });
+
+  // The console keeps reads for a few seconds. A form reopened within them has
+  // to ask again: that is when somebody else's review may have been recorded.
+  it("asks again when the form is reopened, rather than trusting what it heard before", async () => {
+    let reviewed = false;
+    const written: string[] = [];
+    vi.stubGlobal("fetch", async (input: Request) => {
+      if (input.method !== "GET") written.push(input.method);
+      return reviewed
+        ? conflict()
+        : json({ judged: definition("Look up", {}), offered: definition("Look up and close", {}) });
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const dialog = (tool: Tool | null) => (
+      <QueryClientProvider client={client}>
+        <ClassifyDialog tool={tool} tools={[]} onClose={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const one = listed();
+    const { rerender } = render(dialog(one));
+    await change();
+    rerender(dialog(null));
+    reviewed = true;
+    rerender(dialog(one));
+
+    expect(record()).toBeDisabled();
+    await screen.findByText("Este formulário é sobre uma definição que não vale mais");
+    expect(record()).toBeNull();
+    expect(written).toEqual([]);
+  });
+
+  it("does not wait for a comparison on a tool that has none to make", () => {
+    open({ stale: false, effect: "read" }, {});
+    expect(record()).toBeEnabled();
   });
 });

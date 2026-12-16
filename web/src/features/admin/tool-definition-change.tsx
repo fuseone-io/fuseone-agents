@@ -3,7 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextDiff } from "@/components/shared/text-diff";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
-import { isConflict, useToolDefinition, type Tool } from "@/features/admin/api";
+import type { ToolChange } from "@/features/admin/use-tool-change";
 
 /**
  * What changed under a ruling, for the second look at it.
@@ -13,15 +13,14 @@ import { isConflict, useToolDefinition, type Tool } from "@/features/admin/api";
  * A definition replaced before this installation kept them cannot be compared,
  * and saying so is what keeps the silence from reading as "nothing changed".
  */
-export function ToolDefinitionChange({ tool, onMoved }: { tool: Tool; onMoved: () => void }) {
+export function ToolDefinitionChange({ change, onMoved }: { change: ToolChange; onMoved: () => void }) {
   const { t } = useTranslation();
-  const { data, isLoading, error, refetch } = useToolDefinition(tool.toolId, tool.digest ?? "");
 
-  if (isLoading) return <LoadingRows rows={2} />;
-  if (isConflict(error)) return <MovedOn onMoved={onMoved} />;
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  const judged = data?.judged;
-  const offered = data?.offered;
+  if (change.loading) return <LoadingRows rows={2} />;
+  if (change.moved) return <MovedOn onMoved={onMoved} />;
+  if (change.error) return <ErrorState error={change.error} onRetry={change.again} />;
+  const judged = change.definitions?.judged;
+  const offered = change.definitions?.offered;
 
   return (
     <section aria-label={t("admin.change.title")} className="space-y-3">

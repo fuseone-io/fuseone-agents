@@ -54,6 +54,7 @@ function world(me: object) {
     asked.push({ method: request.method, path, ifMatch: null, body: text ? JSON.parse(text) : undefined });
     urls.push(url);
     if (path === "/me") return json(me);
+    if (path.endsWith("/definition")) return json({});
     if (path === "/admin/tools") return json({ items: answered(url.searchParams) });
     if (path.endsWith("/classification")) return json({});
     return json({}, 404);
@@ -102,6 +103,7 @@ describe("an area's curator in the queue", () => {
 
     await screen.findByText("crm.search");
     await user.click(within(row("crm.search")).getByRole("button", { name: "Classificar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar classificação" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Registrar classificação" }));
 
     await waitFor(() => expect(asked.some((r) => r.method === "PUT")).toBe(true));

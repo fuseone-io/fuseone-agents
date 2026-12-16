@@ -62,8 +62,13 @@ export function useClassifiableTools(enabled = true) {
  * form is ruling on. The server refuses with 409 when that is no longer the
  * change awaiting review, and asking again would get the same answer.
  */
-export function useToolDefinition(toolId: string, offered: string) {
+export function useToolDefinition(toolId: string, offered: string, enabled: boolean) {
   return useQuery({
+    enabled,
+    // Never from memory: an answer from a moment ago cannot say that nobody
+    // has reviewed the change since.
+    staleTime: 0,
+    gcTime: 0,
     queryKey: [...adminKeys.all, "definition", toolId, offered],
     queryFn: async () =>
       unwrap(

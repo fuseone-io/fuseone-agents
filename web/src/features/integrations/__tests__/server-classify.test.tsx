@@ -59,6 +59,7 @@ function world(me: object, tools: Tool[]) {
     if (path === "/admin/integrations") return json({ mcpServers: [crm, shared], providers: [] });
     const server = [crm, shared].find((s) => path === `/admin/integrations/mcp-servers/${s.name}`);
     if (server) return json(server, 200, { ETag: '"v1"' });
+    if (path.endsWith("/definition")) return json({});
     if (path === "/admin/tools") return json({ items: tools });
     if (path.endsWith("/rediscovery")) return json({ server: "crm", generation: 0, receipts: [] });
     if (path.endsWith("/classification")) return json({}, request.method === "PUT" ? 200 : 204);
@@ -248,6 +249,7 @@ describe("editing the owner's ruling under a stale ceiling", () => {
     show();
 
     await user.click(await screen.findByRole("button", { name: "Revisar decisão" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar classificação" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Registrar classificação" }));
 
     await waitFor(() => expect(classified(asked)).toHaveLength(1));
