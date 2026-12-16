@@ -41,7 +41,9 @@ field" is a commit message.
 
 - Conversations that hear about failed runs are told when a tool server changes tools after
   they were classified: one message per server, naming the tools and linking to the server's
-  page, sent once per change.
+  page. Each conversation hears about a change once, and one that could not be reached is
+  tried again alone. A message is repeated only when the worker could not learn or record that
+  it had arrived.
 - Classifying a tool that needs review shows what changed in its description and its
   arguments. Definitions are kept from this version on, so a change made before the upgrade
   cannot be compared, and the screen says so.
