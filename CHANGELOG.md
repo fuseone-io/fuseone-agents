@@ -30,6 +30,12 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- A local tool server's upload through the egress proxy is no longer cut after five minutes
+  while data is still moving. The five-minute idle limit on an HTTPS tunnel now counts
+  traffic in both directions; a tunnel where neither side sends anything still closes.
+
 ## [0.157.0] — 2026-12-10
 
 A Cloudflare instance's extra lists and list size are edited on the console (#513), and a
