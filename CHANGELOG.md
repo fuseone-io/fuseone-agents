@@ -30,6 +30,28 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Migration 0132 adds one table and completes existing rulings with the approvals already in
+  the administrative trail, where they decided the same. Nothing to configure, and no rollback
+  floor: an earlier release ignores what was added and refuses the other versions, as before.
+
+### Fixed
+
+- A tool server that answers with two versions of a tool at once no longer makes rulings look
+  lost. Approving one version used to leave the workers holding the other refusing the tool,
+  and approving again only swapped which worker refused it. A ruling now stands for every
+  version it was made about, and a version already approved that comes back is not reviewed
+  again. A ruling with another effect starts over: the versions it does not name go back to
+  review.
+- The console lists a tool for review when any running worker holds a version nobody approved,
+  shows every version in use, and settles them in one ruling.
+
+### Changed
+
+- Classifying in bulk asks for confirmation before giving a tool a weaker effect than it was
+  ruled, and names each one.
+
 ## [0.158.0] — 2026-12-16
 
 Conversations are told when a tool server changes a tool after it was classified, and the

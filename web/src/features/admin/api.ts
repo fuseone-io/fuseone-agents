@@ -132,6 +132,8 @@ export function useClassifyTool() {
        * it no longer matches.
        */
       digest?: string;
+      /** The other versions in use this ruling is about too. */
+      alsoJudged?: string[];
       /** Absent is the platform's, which is what the server takes it as. */
       level?: RulingLevel;
     }) =>
@@ -145,6 +147,7 @@ export function useClassifyTool() {
             compensatedBy: input.compensatedBy,
             dedupe: input.dedupe,
             digest: input.digest,
+            alsoJudged: input.alsoJudged,
             level: input.level,
           },
         }),

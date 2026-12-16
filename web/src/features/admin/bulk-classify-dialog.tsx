@@ -15,8 +15,10 @@ import { problemMessage } from "@/lib/api/problem-message";
 import { useClassifyTools, type Tool } from "@/features/admin/api";
 import { BulkActions } from "@/features/admin/bulk-actions";
 import { BulkToolList } from "@/features/admin/bulk-tool-list";
+import { LooseningConfirm } from "@/features/admin/loosening-confirm";
 import {
   batchFor,
+  loosened,
   matching,
   suggestionBatch,
   type BatchRuling,
@@ -50,12 +52,20 @@ export function BulkClassifyDialog({
   // Nothing decided for the person: no effect until chosen, and the output
   // untrusted until somebody says otherwise, as in the single ruling.
   const [ruling, setRuling] = useState<BulkRuling>({ effect: null, untrusted: true });
+  // A batch that would loosen a ruling, held until somebody says so.
+  const [held, setHeld] = useState<BatchRuling[]>([]);
   const shown = useMemo(() => matching(tools, filter), [tools, filter]);
   // Only what is shown is ruled on: a pick hidden by the filter since is not.
   const chosen = shown.filter((tool) => picked.has(tool.toolId));
   const suggested = chosen.filter((tool) => tool.suggested).length;
 
+  function ask(rulings: BatchRuling[]) {
+    if (loosened(tools, rulings).length > 0) setHeld(rulings);
+    else void send(rulings);
+  }
+
   async function send(rulings: BatchRuling[]) {
+    setHeld([]);
     try {
       await classify.mutateAsync(rulings);
       toast.success(t("admin.bulk.done", { count: rulings.length }));
@@ -94,11 +104,12 @@ export function BulkClassifyDialog({
           pending={classify.isPending}
           actions={{
             apply: () => {
-              if (ruling.effect) void send(batchFor(chosen, { effect: ruling.effect, untrusted: ruling.untrusted }, offerOf));
+              if (ruling.effect) ask(batchFor(chosen, { effect: ruling.effect, untrusted: ruling.untrusted }, offerOf));
             },
-            acceptSuggestions: () => void send(suggestionBatch(chosen, offerOf)),
+            acceptSuggestions: () => ask(suggestionBatch(chosen, offerOf)),
           }}
         />
+        <LooseningConfirm tools={loosened(tools, held)} onConfirm={() => void send(held)} onBack={() => setHeld([])} />
       </DialogContent>
     </Dialog>
   );

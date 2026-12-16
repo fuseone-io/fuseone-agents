@@ -64,7 +64,11 @@ export function ClassifyDialog({
   async function submit() {
     if (!tool || !change.settled) return;
     try {
-      const input = classificationInput(tool, ruling, level);
+      // The versions the comparison showed, not the ones the list held before.
+      const shown = tool.stale
+        ? { ...tool, alsoOffered: change.definitions?.others?.map((other) => other.digest) }
+        : tool;
+      const input = classificationInput(shown, ruling, level);
       if (!input) return;
       await classify.mutateAsync(input);
       toast.success(

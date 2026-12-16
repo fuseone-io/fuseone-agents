@@ -33,10 +33,12 @@ const listed = (over: Partial<Tool> = {}): Tool => ({
 function open(over: Partial<Tool>, answer: Answer, onClose = vi.fn()) {
   const asked: string[] = [];
   const written: string[] = [];
+  const bodies: unknown[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
     const url = new URL(input.url, "http://x");
     if (input.method !== "GET") {
       written.push(`${input.method} ${url.pathname}`);
+      bodies.push(await input.clone().json().catch(() => null));
       return new Response(null, { status: 204 });
     }
     asked.push(url.pathname + url.search);
@@ -48,7 +50,7 @@ function open(over: Partial<Tool>, answer: Answer, onClose = vi.fn()) {
       <ClassifyDialog tool={listed(over)} tools={[]} onClose={onClose} />
     </QueryClientProvider>,
   );
-  return { asked, written };
+  return { asked, written, bodies };
 }
 
 const conflict = () => json({ title: "The tool changed", status: 409 }, 409);
@@ -76,6 +78,21 @@ describe("reviewing a ruling its tool outgrew", () => {
     expect(within(region).getByText("Look up").closest("del")).not.toBeNull();
     expect(within(region).getByText("Look up and close").closest("ins")).not.toBeNull();
     expect(within(region).getByText("Os argumentos são os mesmos.")).toBeInTheDocument();
+  });
+
+  // Two workers given two versions: both are read, and one ruling settles both.
+  it("shows every version in use and rules on the ones it showed", async () => {
+    const { bodies } = open({ alsoOffered: ["listed before"] }, {
+      judged: definition("Look up", {}),
+      offered: definition("Look up faster", {}),
+      others: [definition("Look up and close", {})],
+    });
+    const region = await change();
+    expect(await within(region).findByText(/2 versões diferentes/)).toBeInTheDocument();
+    expect(within(region).getByText("Look up faster").closest("ins")).not.toBeNull();
+    expect(within(region).getByText("Look up and close").closest("ins")).not.toBeNull();
+    await userEvent.click(record()!);
+    expect(bodies[0]).toMatchObject({ digest: "now", alsoJudged: ["Look up and close"] });
   });
 
   it("says it cannot compare when the judged definition was never kept", async () => {

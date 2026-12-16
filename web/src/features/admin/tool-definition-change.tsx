@@ -3,7 +3,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextDiff } from "@/components/shared/text-diff";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
+import type { components } from "@/lib/api/schema.gen";
 import type { ToolChange } from "@/features/admin/use-tool-change";
+
+type ToolDefinition = components["schemas"]["ToolDefinition"];
 
 /**
  * What changed under a ruling, for the second look at it.
@@ -21,29 +24,43 @@ export function ToolDefinitionChange({ change, onMoved }: { change: ToolChange; 
   if (change.error) return <ErrorState error={change.error} onRetry={change.again} />;
   const judged = change.definitions?.judged;
   const offered = change.definitions?.offered;
+  const others = (change.definitions?.others ?? []).filter((one) => one.digest !== judged?.digest);
 
   return (
     <section aria-label={t("admin.change.title")} className="space-y-3">
       <h3 className="text-sm font-medium">{t("admin.change.title")}</h3>
-      {judged && offered ? (
-        <>
-          <Half
-            changed={t("admin.change.description")}
-            same={t("admin.change.sameDescription")}
-            was={judged.description}
-            now={offered.description}
-          />
-          <Half
-            changed={t("admin.change.arguments")}
-            same={t("admin.change.sameArguments")}
-            was={readable(judged.inputSchema)}
-            now={readable(offered.inputSchema)}
-          />
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">{t("admin.change.notKept")}</p>
+      {others.length > 0 && (
+        <p className="text-xs">{t("admin.change.versions", { count: others.length + 1 })}</p>
       )}
+      <Compared judged={judged} offered={offered} />
+      {others.map((other, i) => (
+        <div key={other.digest} className="space-y-3 border-t pt-3">
+          <h4 className="text-xs font-medium">{t("admin.change.otherVersion", { number: i + 2 })}</h4>
+          <Compared judged={judged ?? offered} offered={other} />
+        </div>
+      ))}
     </section>
+  );
+}
+
+function Compared({ judged, offered }: { judged?: ToolDefinition; offered?: ToolDefinition }) {
+  const { t } = useTranslation();
+  if (!judged || !offered) return <p className="text-xs text-muted-foreground">{t("admin.change.notKept")}</p>;
+  return (
+    <>
+      <Half
+        changed={t("admin.change.description")}
+        same={t("admin.change.sameDescription")}
+        was={judged.description}
+        now={offered.description}
+      />
+      <Half
+        changed={t("admin.change.arguments")}
+        same={t("admin.change.sameArguments")}
+        was={readable(judged.inputSchema)}
+        now={readable(offered.inputSchema)}
+      />
+    </>
   );
 }
 
