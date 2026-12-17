@@ -30,6 +30,21 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.160.0] — 2026-12-16
+
+The platform's administration can move a tool server between areas with its credential
+(#525), and a Slack conversation can list whom an agent may mention (#526). No migration and
+nothing to configure before upgrading. Nothing in this release adds a rollback floor; the
+floors of 0.156.0 hold.
+
+### Upgrade notes
+
+- Every MCP server's `ETag` changes once. While replicas of both versions are serving, and on a
+  page left open across the upgrade, a write to a server may be answered 412: read it again.
+- Agents still mention nobody until a conversation's list is filled. An agent whose
+  instructions use Slack's own form has to be told to write `{{mention:ID}}`, after the upgrade:
+  an earlier version shows the marker as text.
+
 ### Added
 
 - The platform's administration can move a remote tool server from one company or area to
@@ -38,7 +53,6 @@ field" is a commit message.
   could move. The credential goes with it, so nobody needs it at hand, and so do each person's
   own. The platform's classifications keep applying; those made by the area it leaves do not
   follow. The target's egress policy must list the server's origins first. No migration.
-
 - A Slack conversation can list the people and groups an agent's answer may mention there, at
   "Who the agent may mention" in the conversation's settings. The agent mentions one by writing
   `{{mention:ID}}`, with the Slack ID; its instructions have to ask for it. The list is empty
