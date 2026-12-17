@@ -100,6 +100,7 @@ export interface ConversationInput {
   directApprovals?: boolean;
   finishedAnswerOnly?: boolean;
   formattedAnswers?: boolean;
+  allowedMentions?: { id: string; label?: string }[];
   sources?: string[];
   agent?: string;
   runAs?: string;

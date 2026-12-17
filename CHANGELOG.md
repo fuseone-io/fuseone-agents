@@ -39,6 +39,15 @@ field" is a commit message.
   own. The platform's classifications keep applying; those made by the area it leaves do not
   follow. The target's egress policy must list the server's origins first. No migration.
 
+- A Slack conversation can list the people and groups an agent's answer may mention there, at
+  "Who the agent may mention" in the conversation's settings. The agent mentions one by writing
+  `{{mention:ID}}`, with the Slack ID; its instructions have to ask for it. The list is empty
+  until somebody fills it, each person or group is called at most once for each message, and a
+  marker inside code or a quote, or for anybody else, is shown as text. Slack's own forms
+  (`<@U…>`, `<!subteam^S…>`) are still always shown as text, and `@here`, `@channel` and
+  `@everyone` are never sent. An announced answer no longer turns a bare address into a link by
+  itself, as answers in a thread already did not.
+
 ### Fixed
 
 - An MCP server's `ETag` now says where the server is stored. For a server with no shared

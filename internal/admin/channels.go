@@ -138,6 +138,9 @@ type Conversation struct {
 	FinishedAnswerOnly bool
 	// FormattedAnswers renders an answer's paragraphs as blocks here.
 	FormattedAnswers bool
+	// AllowedMentions are the people and groups an agent's answer may call
+	// here. Kept only where an answer arrives.
+	AllowedMentions []channel.AllowedMention
 	// Ticket is the admission rule for governed roots. It is present only for
 	// ticket mode and never inferred from watch sources.
 	Ticket  *channel.TicketRule
@@ -235,20 +238,21 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 	var out []storedConversation
 	for _, s := range stored {
 		var v struct {
-			Channel            string              `json:"channel"`
-			KeyVersion         int                 `json:"keyVersion"`
-			Label              string              `json:"label"`
-			Mode               string              `json:"mode"`
-			Sources            []string            `json:"sources"`
-			Agent              string              `json:"agent"`
-			RunAs              string              `json:"runAs"`
-			ThreadContext      bool                `json:"threadContext"`
-			Attachments        bool                `json:"attachments"`
-			DirectApprovals    bool                `json:"directApprovals"`
-			FinishedAnswerOnly bool                `json:"finishedAnswerOnly"`
-			FormattedAnswers   bool                `json:"formattedAnswers"`
-			Ticket             *channel.TicketRule `json:"ticket"`
-			Wants              []string            `json:"wants"`
+			Channel            string                   `json:"channel"`
+			KeyVersion         int                      `json:"keyVersion"`
+			Label              string                   `json:"label"`
+			Mode               string                   `json:"mode"`
+			Sources            []string                 `json:"sources"`
+			Agent              string                   `json:"agent"`
+			RunAs              string                   `json:"runAs"`
+			ThreadContext      bool                     `json:"threadContext"`
+			Attachments        bool                     `json:"attachments"`
+			DirectApprovals    bool                     `json:"directApprovals"`
+			FinishedAnswerOnly bool                     `json:"finishedAnswerOnly"`
+			FormattedAnswers   bool                     `json:"formattedAnswers"`
+			AllowedMentions    []channel.AllowedMention `json:"allowedMentions"`
+			Ticket             *channel.TicketRule      `json:"ticket"`
+			Wants              []string                 `json:"wants"`
 		}
 		if err := json.Unmarshal(s.Value, &v); err != nil || v.Channel != channelName {
 			continue
@@ -275,6 +279,7 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 				DirectApprovals:    v.DirectApprovals,
 				FinishedAnswerOnly: v.FinishedAnswerOnly,
 				FormattedAnswers:   v.FormattedAnswers,
+				AllowedMentions:    v.AllowedMentions,
 				Ticket:             v.Ticket,
 				Wants:              v.Wants, Enabled: s.Enabled,
 			}})
@@ -540,6 +545,13 @@ func (c *Channels) PutConversation(
 		// armed for the edit that turns finished back on.
 		conv.FormattedAnswers = false
 	}
+	allowed, err := channel.CheckAllowedMentions(conv.AllowedMentions)
+	if err != nil {
+		return err
+	}
+	if !channel.SaysAnswers(mode, eventsOf(conv.Wants)) {
+		allowed = nil
+	}
 	// One transaction, holding the connection's lock: the precondition, the
 	// shape the row is already in, and the write are one decision.
 	tx, err := c.pool.Begin(ctx)
@@ -598,6 +610,7 @@ func (c *Channels) PutConversation(
 		"directApprovals":    conv.DirectApprovals,
 		"finishedAnswerOnly": conv.FinishedAnswerOnly,
 		"formattedAnswers":   conv.FormattedAnswers,
+		"allowedMentions":    allowed,
 		"ticket":             conv.Ticket,
 	}
 	// Declared, never inferred. A row carrying the connection in its name and
@@ -639,7 +652,9 @@ func (c *Channels) PutConversation(
 			"directApprovals":    conv.DirectApprovals,
 			"finishedAnswerOnly": conv.FinishedAnswerOnly,
 			"formattedAnswers":   conv.FormattedAnswers,
-			"ticket":             conv.Ticket,
+			// Whom an agent may call from here is a reach somebody gave it.
+			"allowedMentions": allowed,
+			"ticket":          conv.Ticket,
 		},
 	}); err != nil {
 		return err

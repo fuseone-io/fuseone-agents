@@ -12,6 +12,11 @@ import {
   startsFromWatch,
   type ConversationValues,
 } from "@/features/channels/conversation-form-model";
+import {
+  parseAllowedMentions,
+  saysAnswers,
+  writtenAllowedMentions,
+} from "@/features/channels/allowed-mentions";
 import type { ConversationInput } from "@/features/channels/api";
 import { INSTALLATION_SCOPE } from "@/features/channels/conversation-scope-field";
 import type { components } from "@/lib/api/schema.gen";
@@ -34,6 +39,7 @@ export function conversationDefaults(
     directApprovals: conversation?.directApprovals ?? false,
     finishedAnswerOnly: conversation?.finishedAnswerOnly ?? false,
     formattedAnswers: conversation?.formattedAnswers ?? false,
+    allowedMentions: writtenAllowedMentions(conversation?.allowedMentions),
     sources: (conversation?.sources ?? []).join("\n"),
     agent: conversation?.agent ?? "",
     runAs: conversation?.runAs ?? "",
@@ -83,6 +89,9 @@ export function conversationInput(
       values.wants.includes("finished") && values.finishedAnswerOnly,
     formattedAnswers:
       values.wants.includes("finished") && values.formattedAnswers,
+    allowedMentions: saysAnswers(values)
+      ? (parseAllowedMentions(values.allowedMentions) ?? undefined)
+      : undefined,
     threadContext: startsFromMentions(mode) ? values.threadContext : false,
     attachments:
       startsFromMentions(mode) || startsFromWatch(mode)

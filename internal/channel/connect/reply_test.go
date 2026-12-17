@@ -30,6 +30,7 @@ the name resolved to, which no fake Slack over HTTP would show more honestly.
 type spoke struct {
 	token, conversation, thread, text string
 	payload                           []byte
+	mentions                          []channel.AllowedMention
 }
 
 func (s *spoke) Post(context.Context, channel.Conversation, channel.Message) (string, error) {
@@ -41,8 +42,8 @@ func (s *spoke) Say(_ context.Context, conversation, thread, text string) error 
 	return nil
 }
 
-func (s *spoke) SayOutcome(_ context.Context, conversation, thread, text string) error {
-	s.conversation, s.thread, s.text = conversation, thread, text
+func (s *spoke) SayOutcome(_ context.Context, at channel.Conversation, text string) error {
+	s.conversation, s.thread, s.text, s.mentions = at.ID, at.Thread, text, at.AllowedMentions
 	return nil
 }
 
@@ -68,7 +69,7 @@ func stored(t *testing.T) (*settings.Store, *pgxpool.Pool) {
 	t.Helper()
 	pool := testdb.Pool(t)
 	if _, err := pool.Exec(context.Background(),
-		`delete from settings where kind = 'channel_identity'; delete from settings where kind = 'channel'`); err != nil {
+		`delete from settings where kind = 'channel_identity'; delete from settings where kind in ('channel', 'channel_conversation')`); err != nil {
 		t.Fatalf("clean: %v", err)
 	}
 	v, err := vault.New(make([]byte, 32), "test")

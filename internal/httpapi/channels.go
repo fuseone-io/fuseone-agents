@@ -329,6 +329,7 @@ func (s *Server) PutConversation(
 		DirectApprovals:    orDefault(req.Body.DirectApprovals, false),
 		FinishedAnswerOnly: orDefault(req.Body.FinishedAnswerOnly, false),
 		FormattedAnswers:   orDefault(req.Body.FormattedAnswers, false),
+		AllowedMentions:    allowedMentionsOf(req.Body.AllowedMentions),
 		Ticket:             ticketRuleOf(req.Body.Ticket),
 		Wants:              wantsOf(req.Body.Wants),
 		Enabled:            orDefault(req.Body.Enabled, true),
@@ -588,6 +589,7 @@ func channelFrom(
 		if conv.FormattedAnswers {
 			item.FormattedAnswers = ptr(true)
 		}
+		item.AllowedMentions = allowedMentionsOut(conv.AllowedMentions)
 		if conv.DirectApprovals {
 			item.DirectApprovals = ptr(true)
 		}

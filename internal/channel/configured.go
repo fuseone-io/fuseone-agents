@@ -402,9 +402,10 @@ type conversationValue struct {
 	// announced here. The run is still retired — silence is chosen, not failed.
 	FinishedAnswerOnly bool `json:"finishedAnswerOnly,omitempty"`
 	// FormattedAnswers is presentation, outbound like the two above.
-	FormattedAnswers bool        `json:"formattedAnswers,omitempty"`
-	Wants            []Event     `json:"wants,omitempty"`
-	Ticket           *TicketRule `json:"ticket,omitempty"`
+	FormattedAnswers bool             `json:"formattedAnswers,omitempty"`
+	AllowedMentions  []AllowedMention `json:"allowedMentions,omitempty"`
+	Wants            []Event          `json:"wants,omitempty"`
+	Ticket           *TicketRule      `json:"ticket,omitempty"`
 }
 
 // Configured reads channels and conversations from the administration area.
@@ -451,6 +452,7 @@ func (c *Configured) For(ctx context.Context, scope domain.Scope) ([]Conversatio
 			DirectApprovals:    v.DirectApprovals,
 			FinishedAnswerOnly: v.FinishedAnswerOnly,
 			FormattedAnswers:   v.FormattedAnswers,
+			AllowedMentions:    v.AllowedMentions,
 		})
 	}
 	return out, nil

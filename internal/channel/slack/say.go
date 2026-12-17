@@ -46,14 +46,15 @@ This is not the refusal path. A refusal quotes somebody's text and must stay
 literal; an outcome is a document the model wrote for a person to read. Slack
 does not speak Markdown, it speaks mrkdwn, so the translation happens at this
 edge and only for a small safe subset. Links stay visible, and unfurls stay
-off: content from a run must not make Slack fetch a URL the model chose.
+off: content from a run must not make Slack fetch a URL the model chose. It
+calls only whom the conversation allows.
 */
-func (p *Poster) SayOutcome(ctx context.Context, conversation, thread, text string) error {
+func (p *Poster) SayOutcome(ctx context.Context, at channel.Conversation, text string) error {
 	no := false
 	_, err := p.send(ctx, postMessage{
-		Channel:     conversation,
-		Thread:      thread,
-		Text:        outcome(text),
+		Channel:     at.ID,
+		Thread:      at.Thread,
+		Text:        answerText(text, at.AllowedMentions),
 		Parse:       "none",
 		UnfurlLinks: &no,
 		UnfurlMedia: &no,

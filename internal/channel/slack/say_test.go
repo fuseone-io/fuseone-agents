@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/channel/slack"
 )
 
@@ -116,7 +117,7 @@ func TestSayOutcome_translatesMarkdownToSlackWithoutLettingItAct(t *testing.T) {
 		"<!channel>",
 	}, "\n")
 	err := slack.New("xoxb-test").WithEndpointBase(server.URL).
-		SayOutcome(t.Context(), "C07", "1786.1", answer)
+		SayOutcome(t.Context(), channel.Conversation{ID: "C07", Thread: "1786.1"}, answer)
 	if err != nil {
 		t.Fatalf("say outcome: %v", err)
 	}
@@ -153,7 +154,7 @@ func TestSayOutcome_keepsCodeLiteral(t *testing.T) {
 	server, got := sink(t, `{"ok":true,"ts":"1786.2"}`)
 
 	err := slack.New("xoxb-test").WithEndpointBase(server.URL).
-		SayOutcome(t.Context(), "C07", "1786.1", "```\n<!channel>\n**not bold**\n```")
+		SayOutcome(t.Context(), channel.Conversation{ID: "C07", Thread: "1786.1"}, "```\n<!channel>\n**not bold**\n```")
 	if err != nil {
 		t.Fatalf("say outcome: %v", err)
 	}

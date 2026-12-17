@@ -1,5 +1,7 @@
 import type { UseFormReturn } from "react-hook-form";
 import { PropertiesSheetBody } from "@/components/shared/properties-sheet";
+import { saysAnswers } from "@/features/channels/allowed-mentions";
+import { ConversationAllowedMentionsField } from "@/features/channels/conversation-allowed-mentions-field";
 import { ConversationAgentField } from "@/features/channels/conversation-agent-field";
 import {
   startsFromMentions,
@@ -51,6 +53,9 @@ export function ConversationFormFields({
       )}
       {!reportsOnly && (startsFromMentions(mode) || startsFromWatch(mode)) && (
         <ConversationAttachmentsField form={form} />
+      )}
+      {saysAnswers({ scope, mode, wants: form.watch("wants") }) && (
+        <ConversationAllowedMentionsField form={form} />
       )}
       {!reportsOnly && startsTickets(mode) && (
         <ConversationTicketFields form={form} channel={channel} />

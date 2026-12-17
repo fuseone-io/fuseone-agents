@@ -29,7 +29,7 @@ func TestAnswerSections_isAPartitionOfTheSingleBlockRender(t *testing.T) {
 		"before\n\n```\ncode with\n\nblank inside\n```\n\nafter",
 		"• a\n• b\n• c\n\ntail",
 	} {
-		sections := answerSections(text)
+		sections := answerSections(text, nil)
 		rejoined := strings.Join(sections, "\n\n")
 		want := collapseBlankRuns(outcome(text))
 		if rejoined != want {
@@ -43,7 +43,7 @@ func TestAnswerSections_isAPartitionOfTheSingleBlockRender(t *testing.T) {
 // wrote.
 func TestAnswerSections_aFenceWithABlankLineInside_staysOneSection(t *testing.T) {
 	t.Parallel()
-	sections := answerSections("before\n\n```\ntop\n\nbottom\n```\n\nafter")
+	sections := answerSections("before\n\n```\ntop\n\nbottom\n```\n\nafter", nil)
 	if len(sections) != 3 {
 		t.Fatalf("sections = %d (%q), want before/fence/after", len(sections), sections)
 	}
@@ -55,7 +55,7 @@ func TestAnswerSections_aFenceWithABlankLineInside_staysOneSection(t *testing.T)
 // A run of bullet lines is one list, not one block per bullet.
 func TestAnswerSections_aBulletRun_staysTogether(t *testing.T) {
 	t.Parallel()
-	sections := answerSections("head\n\n• one\n• two\n• three\n\ntail")
+	sections := answerSections("head\n\n• one\n• two\n• three\n\ntail", nil)
 	if len(sections) != 3 {
 		t.Fatalf("sections = %d (%q)", len(sections), sections)
 	}
@@ -73,7 +73,7 @@ func TestAnswerSections_pastTheBlockCeiling_theTailIsMergedNotDropped(t *testing
 	for range 700 {
 		parts = append(parts, "x")
 	}
-	sections := answerSections(strings.Join(parts, "\n\n"))
+	sections := answerSections(strings.Join(parts, "\n\n"), nil)
 	if len(sections) > maxAnswerSections {
 		t.Fatalf("sections = %d, ceiling is %d", len(sections), maxAnswerSections)
 	}
