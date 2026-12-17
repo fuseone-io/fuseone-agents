@@ -70,13 +70,10 @@ func (c *Curator) storeRuling(ctx context.Context, w rulingWrite) error {
 // stored and recorded in turn, in the order of their tools, so two batches
 // holding the same servers take them in the same order.
 func (c *Curator) storeRulings(ctx context.Context, writes []rulingWrite) error {
-	values := make([][]byte, len(writes))
-	for i, w := range writes {
-		value, err := encodeRuling(w.ruling)
-		if err != nil {
+	for _, w := range writes {
+		if err := checkRuling(w.ruling); err != nil {
 			return err
 		}
-		values[i] = value
 	}
 	tx, err := c.pool.Begin(ctx)
 	if err != nil {
@@ -85,7 +82,7 @@ func (c *Curator) storeRulings(ctx context.Context, writes []rulingWrite) error 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	for _, i := range byTool(writes) {
-		if err := storeOne(ctx, tx, writes[i], values[i]); err != nil {
+		if err := storeOne(ctx, tx, writes[i]); err != nil {
 			return err
 		}
 	}
@@ -95,11 +92,22 @@ func (c *Curator) storeRulings(ctx context.Context, writes []rulingWrite) error 
 	return nil
 }
 
-func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite, value []byte) error {
+func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite) error {
 	if w.hold != nil {
 		if err := w.hold(ctx, tx); err != nil {
 			return err
 		}
+	}
+	if err := holdRuling(ctx, tx, w); err != nil {
+		return err
+	}
+	before, err := rulingHeld(ctx, tx, w)
+	if err != nil {
+		return err
+	}
+	value, err := encodeRuling(w.ruling.Keeping(before))
+	if err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `
 		insert into settings (scope_kind, company_id, area_id, kind, name, value, enabled, updated_by, updated_at)
@@ -120,17 +128,64 @@ func storeOne(ctx context.Context, tx pgx.Tx, w rulingWrite, value []byte) error
 	})
 }
 
-// encodeRuling validates a ruling and renders it as it is stored.
-func encodeRuling(ruling domain.ToolClassification) ([]byte, error) {
+/*
+holdRuling makes the rulings on one tool at one level take turns, so two
+reviews of two versions do not each drop the other's.
+
+A lock on the name and not on the row: the first ruling has no row to lock,
+and two of them made at once would both start from nothing. Taken in a
+statement of its own, so what is read next is read after the wait.
+*/
+func holdRuling(ctx context.Context, tx pgx.Tx, w rulingWrite) error {
+	if _, err := tx.Exec(ctx, `
+		select pg_advisory_xact_lock(hashtextextended(
+			concat_ws(chr(31), 'tool_ruling', $1::text, $2::text, $3::text, $4::text), 0))`,
+		string(w.kind), string(w.stored.Company), string(w.stored.Area), string(w.ruling.Tool)); err != nil {
+		return fmt.Errorf("admin: hold the ruling on %s: %w", w.ruling.Tool, err)
+	}
+	return nil
+}
+
+// rulingHeld is the ruling this write replaces, its row locked until the write
+// commits: a withdrawal takes no turn. The zero value when there is none.
+func rulingHeld(ctx context.Context, tx pgx.Tx, w rulingWrite) (domain.ToolClassification, error) {
+	var raw []byte
+	err := tx.QueryRow(ctx, `
+		select value from settings
+		where scope_kind = $1 and company_id = $2 and area_id = $3 and kind = $4 and name = $5 and enabled
+		for update`,
+		string(w.kind), string(w.stored.Company), string(w.stored.Area),
+		classificationKind, string(w.ruling.Tool)).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ToolClassification{}, nil
+	}
+	if err != nil {
+		return domain.ToolClassification{}, fmt.Errorf("admin: read the ruling on %s: %w", w.ruling.Tool, err)
+	}
+	held, err := decodeRuling(string(w.ruling.Tool), raw)
+	if err != nil {
+		// Unreadable, so it gives nothing to keep, and this write is what
+		// repairs it.
+		return domain.ToolClassification{}, nil //nolint:nilerr // see above
+	}
+	return held, nil
+}
+
+func checkRuling(ruling domain.ToolClassification) error {
 	if !ruling.Effect.Valid() {
-		return nil, fmt.Errorf("%w: %s", ErrNotClassifiable, ruling.Effect)
+		return fmt.Errorf("%w: %s", ErrNotClassifiable, ruling.Effect)
 	}
 	if err := ruling.Dedupe.Validate(); err != nil {
-		return nil, fmt.Errorf("%w: invalid dedupe for %s: %w", ErrNotClassifiable, ruling.Tool, err)
+		return fmt.Errorf("%w: invalid dedupe for %s: %w", ErrNotClassifiable, ruling.Tool, err)
 	}
 	if ruling.Tool == "" {
-		return nil, errors.New("admin: a ruling needs a tool")
+		return errors.New("admin: a ruling needs a tool")
 	}
+	return nil
+}
+
+// encodeRuling renders a ruling as it is stored.
+func encodeRuling(ruling domain.ToolClassification) ([]byte, error) {
 	value, err := json.Marshal(struct {
 		Effect        string `json:"effect"`
 		Untrusted     bool   `json:"untrusted"`
@@ -144,9 +199,12 @@ func encodeRuling(ruling domain.ToolClassification) ([]byte, error) {
 		// did not name one, which reads as a ruling from before this was kept
 		// rather than as a ruling about nothing.
 		Digest string `json:"digest,omitempty"`
+		// The other definitions the same decision was about. A release from
+		// before this ignores it and refuses those, as it always did.
+		AlsoJudged []string `json:"also_judged,omitempty"`
 	}{
 		ruling.Effect.String(), ruling.Untrusted, ruling.Reason,
-		string(ruling.CompensatedBy), storedDedupe(ruling.Dedupe), ruling.Digest,
+		string(ruling.CompensatedBy), storedDedupe(ruling.Dedupe), ruling.Digest, ruling.AlsoJudged,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("admin: encode ruling: %w", err)

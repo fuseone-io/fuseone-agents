@@ -30,6 +30,11 @@
     "bringsOutside": "Brings outside data",
     "budgets": "Ceilings",
     "bulk": {
+      "loosensTitle": "Loosen {{count}} ruling(s)?",
+      "loosensBody": "These tools were classified with a stronger effect. With the new one, their calls may go through without approval.",
+      "loosensFromTo": "{{from}} → {{to}}",
+      "loosensConfirm": "Loosen and classify",
+      "loosensBack": "Back",
       "title": "Classify in bulk",
       "hint": "Pick the tools by name or by what is waiting for a ruling, and say once what they do. Each gets its own recorded ruling, and nothing is recorded if one is refused.",
       "filter": "Filter by name",
@@ -237,6 +242,9 @@
     "standingSuggestAgents": "Suggest agents",
     "standingDailyCapHint": "Uses this mandate may release per day.",
     "change": {
+      "inUse": "Versions in use",
+      "versions": "The server is answering with {{count}} different versions at once. This ruling applies to all of them.",
+      "otherVersion": "Version {{number}}",
       "arguments": "The arguments changed:",
       "backToList": "Back to the list",
       "description": "The description changed:",

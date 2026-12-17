@@ -206,7 +206,7 @@ func runScheduler(ctx context.Context, scheduler *trigger.Scheduler) {
 
 // refreshRulings keeps a running worker current. Owned by ctx: it stops when
 // the worker does.
-func refreshRulings(ctx context.Context, catalog *tools.Catalog, curator *admin.Curator) {
+func refreshRulings(ctx context.Context, catalog *tools.Catalog, curator *admin.Curator, owner string) {
 	ticker := time.NewTicker(rulingRefresh)
 	defer ticker.Stop()
 
@@ -220,7 +220,17 @@ func refreshRulings(ctx context.Context, catalog *tools.Catalog, curator *admin.
 				// says so, rather than widening or narrowing access silently.
 				slog.Warn("could not refresh tool classifications", "err", err)
 			}
+			holdToolOffers(ctx, catalog, curator, owner)
 		}
+	}
+}
+
+// holdToolOffers says which definition of each tool this worker holds, so one
+// only this worker was given is listed for review. Failing changes nothing the
+// worker runs: the next pass says it again.
+func holdToolOffers(ctx context.Context, catalog *tools.Catalog, curator *admin.Curator, owner string) {
+	if err := curator.HoldToolOffers(ctx, owner, catalog.Entries()); err != nil && ctx.Err() == nil {
+		slog.Warn("could not record the tool definitions this worker holds", "err", err)
 	}
 }
 

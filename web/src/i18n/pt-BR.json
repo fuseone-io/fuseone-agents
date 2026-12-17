@@ -30,6 +30,11 @@
     "bringsOutside": "Traz dado de fora",
     "budgets": "Tetos",
     "bulk": {
+      "loosensTitle": "Afrouxar {{count}} classificação(ões)?",
+      "loosensBody": "Estas ferramentas foram classificadas com um efeito mais forte. Com o efeito novo, as chamadas podem passar sem aprovação.",
+      "loosensFromTo": "{{from}} → {{to}}",
+      "loosensConfirm": "Afrouxar e classificar",
+      "loosensBack": "Voltar",
       "title": "Classificar em massa",
       "hint": "Escolha as ferramentas pelo nome ou pelo que aguarda classificação e diga uma vez o que elas fazem. Cada uma fica com a sua própria decisão registrada, e nada é registrado se uma for recusada.",
       "filter": "Filtrar pelo nome",
@@ -237,6 +242,9 @@
     "standingSuggestAgents": "Sugerir agentes",
     "standingDailyCapHint": "Usos que este mandato pode liberar por dia.",
     "change": {
+      "inUse": "Versões em uso",
+      "versions": "O servidor está entregando {{count}} versões diferentes ao mesmo tempo. Esta classificação vale para todas.",
+      "otherVersion": "Versão {{number}}",
       "arguments": "Os argumentos mudaram:",
       "backToList": "Voltar para a lista",
       "description": "A descrição mudou:",

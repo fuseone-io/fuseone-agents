@@ -2275,13 +2275,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What a tool's ruling judged, beside what its server offers now
-         * @description For whoever reviews a ruling a new definition overtook (`stale`): the
-         *     two definitions, so the second look is at what changed.
+         * What a tool awaiting a ruling offers, beside what was judged before
+         * @description For whoever rules on a tool with no ruling in force. When a new
+         *     definition overtook one (`stale`), both definitions, so the second
+         *     look is at what changed. On a first ruling there is no `judged`, and
+         *     `others` are the rest of the versions in use.
          *
          *     `offered` names the definition the ruling being written is about.
          *     When the server has since offered another, or somebody has already
-         *     reviewed this one, the answer is 409 and not a comparison: it would
+         *     ruled on this one, the answer is 409 and not a comparison: it would
          *     describe a change other than the one on the caller's form.
          *
          *     Read with tool:classify, for the tools `listTools` answers as
@@ -4241,6 +4243,8 @@ export interface components {
             compensatedBy?: string;
             /** @description The definition being judged, as the screen showed it; see classifyTool. */
             digest?: string;
+            /** @description The other definitions on offer this ruling is about; see classifyTool. */
+            alsoJudged?: string[];
             level?: components["schemas"]["RulingLevel"];
         };
         /**
@@ -5001,6 +5005,12 @@ export interface components {
              */
             digest?: string;
             /**
+             * @description The other definitions running workers were given, when the server
+             *     answers from more than one version at once. `digest` is then the
+             *     one to review first. Absent when every worker holds the same.
+             */
+            alsoOffered?: string[];
+            /**
              * @description The agents whose current version names this tool.
              *
              *     Read before taking a tool off a server's surface. Off it the tool
@@ -5062,6 +5072,11 @@ export interface components {
              *     definitions has published it.
              */
             offered?: components["schemas"]["ToolDefinition"];
+            /**
+             * @description The tool's `alsoOffered`, defined: what other workers were given
+             *     while the server answers from more than one version.
+             */
+            others?: components["schemas"]["ToolDefinition"][];
         };
         ToolDefinition: {
             digest: string;
@@ -11335,6 +11350,13 @@ export interface operations {
                      *     known — the ruling then applies until a definition is.
                      */
                     digest?: string;
+                    /**
+                     * @description The other definitions this ruling is about, from the
+                     *     tool's `alsoOffered`. Refused with 409 when one of them is
+                     *     no longer on offer. One left out keeps an earlier approval
+                     *     only when that approval decided the same.
+                     */
+                    alsoJudged?: string[];
                     level?: components["schemas"]["RulingLevel"];
                 };
             };
@@ -11419,7 +11441,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /**
-             * @description The tool changed again, or its change was already reviewed, since
+             * @description The tool changed again, or somebody already ruled on it, since
              *     the caller read the listing.
              */
             409: {

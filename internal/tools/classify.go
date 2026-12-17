@@ -62,7 +62,7 @@ func (c *Catalog) Sync(ctx context.Context, from Classifier, scope domain.Scope)
 			An empty digest is a ruling recorded before this was kept and it
 			still applies, or every installation would upgrade into an outage.
 		*/
-		if r.Digest != "" && r.Digest != entry.Digest {
+		if !r.Judged(entry.Digest) {
 			// Back to how discovery leaves a tool, not merely flagged: what an
 			// earlier ruling set would otherwise keep deciding. With two
 			// rulings per tool (NT-019) a stale ceiling can arrive after the

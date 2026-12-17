@@ -57,6 +57,10 @@ type ToolEntry struct {
 	// so a ruling made there can say which definition it judged, the way an
 	// approval says which step it approved.
 	Digest string
+	// AlsoOffered are the other definitions running workers were given, when
+	// the server answers from more than one version at once. Digest is then
+	// the one to review first.
+	AlsoOffered []string
 	// RuledDigest names the definition the ruling in force judged. Empty with
 	// no ruling, or one recorded before digests were kept.
 	RuledDigest string

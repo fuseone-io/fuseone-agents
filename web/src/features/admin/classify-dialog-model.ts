@@ -15,6 +15,7 @@ export type ClassificationInput = {
   compensatedBy?: string;
   dedupe?: ToolDedupe;
   digest?: string;
+  alsoJudged?: string[];
   level?: RulingLevel;
 };
 
@@ -96,6 +97,7 @@ export function classificationInput(
     compensatedBy: ruling.compensatedBy,
   };
   if (dedupe !== undefined) input.dedupe = dedupe;
+  if (tool.alsoOffered?.length) input.alsoJudged = tool.alsoOffered;
   if (level === "owner") input.level = "owner";
   return input;
 }

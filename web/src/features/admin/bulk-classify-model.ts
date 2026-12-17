@@ -70,8 +70,28 @@ function one(tool: Tool, ruling: ChosenRuling, offerOf: OfferOf): BatchRuling {
   const out: BatchRuling = { toolId: tool.toolId, effect: ruling.effect, untrusted: ruling.untrusted };
   if (ruling.compensatedBy) out.compensatedBy = ruling.compensatedBy;
   if (tool.digest) out.digest = tool.digest;
+  if (tool.alsoOffered?.length) out.alsoJudged = tool.alsoOffered;
   if (offerOf(tool) === "owner") out.level = "owner";
   return out;
+}
+
+/** A tool a batch would give a weaker effect than somebody ruled. */
+export type Loosened = { toolId: string; from: Effect; to: Effect };
+
+const STRENGTH: Record<Effect, number> = { read: 0, write: 1, destructive: 2, financial: 2 };
+
+/**
+ * What a batch would loosen: read from the rulings and not from the tool's own
+ * effect, which is unknown for exactly the tools a bulk ruling is made about,
+ * the ones a new definition overtook.
+ */
+export function loosened(tools: Tool[], batch: BatchRuling[]): Loosened[] {
+  const byId = new Map(tools.map((tool) => [tool.toolId, tool]));
+  return batch.flatMap(({ toolId, effect: to, level = "platform" }) => {
+    const rulings = byId.get(toolId)?.rulings ?? [];
+    const from = (rulings.find((one) => one.level === level) ?? rulings.find((one) => one.inForce))?.effect;
+    return from && STRENGTH[to] < STRENGTH[from] ? [{ toolId, from, to }] : [];
+  });
 }
 
 // The name the server gave: the platform's prefix is not part of it.

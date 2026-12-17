@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
@@ -68,6 +69,7 @@ func (s *Server) rulingFrom(
 		Tool: domain.ToolID(req.ToolId), Effect: effect, By: caller.ID,
 		Untrusted: valueOr(req.Body.Untrusted), Reason: valueOr(req.Body.Reason),
 		CompensatedBy: domain.ToolID(valueOr(req.Body.CompensatedBy)), Digest: valueOr(req.Body.Digest),
+		AlsoJudged: valueOr(req.Body.AlsoJudged),
 	}
 	if req.Body.Dedupe != nil {
 		ruling.Dedupe = domain.ToolDedupe{
@@ -138,6 +140,9 @@ func (s *Server) judged(ctx context.Context, ruling domain.ToolClassification) (
 		if tool.ID != ruling.Tool {
 			continue
 		}
+		if !offersAll(tool, ruling.AlsoJudged) {
+			return judgedSomethingElse, nil
+		}
 		switch {
 		case tool.Digest == "":
 			// Held with no digest of its own: published before this existed,
@@ -151,6 +156,21 @@ func (s *Server) judged(ctx context.Context, ruling domain.ToolClassification) (
 		return judgedTheCurrentDefinition, nil
 	}
 	// Not in the catalogue at all. The Curator may rule ahead of a server
-	// connecting, which the catalogue's own Sync already allows.
+	// connecting, which the catalogue's own Sync already allows — but not on
+	// other versions of something nobody has seen.
+	if len(ruling.AlsoJudged) > 0 {
+		return judgedSomethingElse, nil
+	}
 	return judgedTheCurrentDefinition, nil
+}
+
+// offersAll is whether every definition named is one a running worker holds:
+// a ruling must not approve a version nobody could have been shown.
+func offersAll(tool domain.ToolEntry, digests []string) bool {
+	for _, digest := range digests {
+		if digest == "" || digest != tool.Digest && !slices.Contains(tool.AlsoOffered, digest) {
+			return false
+		}
+	}
+	return true
 }

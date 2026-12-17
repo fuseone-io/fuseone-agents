@@ -21,8 +21,8 @@ func (s *Server) WithToolDefinitions(d ToolDefinitions) *Server {
 	return s
 }
 
-// GetToolDefinition answers what a tool's ruling judged beside what is on
-// offer, to whoever may rule on it: the same reach as the classifiable
+// GetToolDefinition answers what a tool's ruling judged, if it has one, beside
+// every version on offer, to whoever may rule on it: the same reach as the classifiable
 // listing, so a tool it leaves out reads as one that does not exist. Only for the
 // definition the caller names: both come from one reading of the catalogue, so
 // the comparison is never of a change other than the one being ruled on.
@@ -46,19 +46,22 @@ func (s *Server) GetToolDefinition(
 		if string(tool.ID) != req.ToolId {
 			continue
 		}
-		if !tool.Stale || tool.Digest != req.Params.Offered {
+		// With no effect in force the tool awaits a ruling: its first, or the
+		// one a new definition overtook. Any other was already reviewed.
+		if tool.Effect != domain.EffectUnknown || tool.Digest != req.Params.Offered {
 			return openapi.GetToolDefinition409ApplicationProblemPlusJSONResponse{
 				Title:  "The tool changed",
 				Detail: ptr("This tool changed again, or its change was already reviewed, since it was listed. Look again before ruling."),
 				Status: http.StatusConflict,
 			}, nil
 		}
-		kept, err := s.toolDefinitions.Definitions(ctx, tool.RuledDigest, tool.Digest)
+		kept, err := s.toolDefinitions.Definitions(ctx, append([]string{tool.RuledDigest, tool.Digest}, tool.AlsoOffered...)...)
 		if err != nil {
 			return nil, fmt.Errorf("read the definitions of %s: %w", req.ToolId, err)
 		}
 		return openapi.GetToolDefinition200JSONResponse{
 			Judged: renderedDefinition(kept, tool.RuledDigest), Offered: renderedDefinition(kept, tool.Digest),
+			Others: otherDefinitions(kept, tool.AlsoOffered),
 		}, nil
 	}
 	return openapi.GetToolDefinition404ApplicationProblemPlusJSONResponse{
@@ -75,4 +78,17 @@ func renderedDefinition(kept map[string]domain.ToolDefinition, digest string) *o
 		Digest: d.Digest, Description: d.Description,
 		InputSchema: string(d.InputSchema), FirstSeenAt: d.FirstSeenAt,
 	}
+}
+
+func otherDefinitions(kept map[string]domain.ToolDefinition, digests []string) *[]openapi.ToolDefinition {
+	var out []openapi.ToolDefinition
+	for _, digest := range digests {
+		if d := renderedDefinition(kept, digest); d != nil {
+			out = append(out, *d)
+		}
+	}
+	if out == nil {
+		return nil
+	}
+	return &out
 }
