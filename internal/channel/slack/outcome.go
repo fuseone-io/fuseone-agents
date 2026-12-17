@@ -8,7 +8,8 @@ outcome turns the model's Markdown-ish answer into Slack's mrkdwn subset.
 Small on purpose. Slack's format is close enough to Markdown to tempt a raw
 pass-through and different enough to make the result ugly. The conversion is
 also a trust boundary: links show their destination, images never render, and
-Slack's active angle-bracket forms stay escaped unless this code writes them.
+Slack's active angle-bracket forms stay escaped, whoever they name: a mention
+the conversation allows is written afterwards, by keepCalls and say.
 */
 func outcome(text string) string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")

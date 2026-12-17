@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/fuseone/agents/internal/admin"
@@ -1176,5 +1177,32 @@ func TestListChannels_saysWhichConversationsReadAttachments(t *testing.T) {
 	got := resp.(openapi.ListChannels200JSONResponse).Items[0].Conversations[0].Attachments
 	if got == nil || !*got {
 		t.Fatalf("attachments = %v, want true", got)
+	}
+}
+
+// The list reaches the store, and a screen reads back what was stored.
+func TestPutConversation_allowedMentions_areStoredAndListed(t *testing.T) {
+	t.Parallel()
+	spy := &channelSpy{}
+	s := NewServer(ledger.NewMemory(), "test").WithChannels(spy, nil)
+	allowed := []openapi.AllowedMention{{Id: "S0123ABCDEF", Label: ptr("csirt")}, {Id: "U07ANA001"}}
+	resp, err := s.PutConversation(as(domain.RoleCurator), openapi.PutConversationRequestObject{
+		Name: "acme-slack", Conversation: "C-alerts",
+		Body: &openapi.PutConversationJSONRequestBody{Company: "acme", Area: ptr("ops"), AllowedMentions: &allowed},
+	})
+	if err != nil {
+		t.Fatalf("PutConversation: %v", err)
+	}
+	if _, ok := resp.(openapi.PutConversation204Response); !ok {
+		t.Fatalf("response = %T, want accepted", resp)
+	}
+	want := []channel.AllowedMention{{ID: "S0123ABCDEF", Label: "csirt"}, {ID: "U07ANA001"}}
+	if !slices.Equal(spy.putConv.AllowedMentions, want) {
+		t.Fatalf("stored = %+v, want %+v", spy.putConv.AllowedMentions, want)
+	}
+	listed := allowedMentionsOut(spy.putConv.AllowedMentions)
+	if listed == nil || len(*listed) != 2 || (*listed)[0].Id != "S0123ABCDEF" || valueOr((*listed)[0].Label) != "csirt" ||
+		(*listed)[1].Label != nil {
+		t.Errorf("listed = %+v, want what was stored", listed)
 	}
 }

@@ -143,7 +143,10 @@ type Conversation struct {
 	// at the structure the text already has — never a guessed headline or a
 	// reordered item.
 	FormattedAnswers bool
-	Wants            []Event
+	// AllowedMentions are the people and groups an answer may call here. Any
+	// other mention an agent writes is shown as text.
+	AllowedMentions []AllowedMention
+	Wants           []Event
 	// DirectApprovals says an approval announced here also goes privately to
 	// the people who may decide it. Outbound and orthogonal to Mode: which
 	// messages may start a run here is a different question from who is told

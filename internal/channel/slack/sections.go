@@ -1,6 +1,10 @@
 package slack
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/fuseone/agents/internal/channel"
+)
 
 // maxAnswerSections bounds how many section blocks one answer may become.
 // Slack refuses a message past 50 blocks; the provenance context is one more,
@@ -27,8 +31,11 @@ reconstitutes the single-block render exactly.
 
 Each paragraph goes through outcome() on its own, which is safe because that
 translation is line-based: translating the parts equals translating the whole.
+Whom the message calls is decided before the cut, over the whole text, so the
+sections and the fail-safe call the same people once.
 */
-func answerSections(text string) []string {
+func answerSections(text string, allowed []channel.AllowedMention) []string {
+	text, kept := keepCalls(text, allowed)
 	paragraphs := splitParagraphs(text)
 	sections := make([]string, 0, len(paragraphs))
 	for _, paragraph := range paragraphs {
@@ -36,7 +43,7 @@ func answerSections(text string) []string {
 		if rendered == "" {
 			continue
 		}
-		sections = append(sections, rendered)
+		sections = append(sections, kept.say(rendered))
 	}
 	if len(sections) == 0 {
 		return sections
@@ -44,7 +51,7 @@ func answerSections(text string) []string {
 	for _, section := range sections {
 		if len(section) > maxSectionChars {
 			// The fail-safe: today's behaviour, never a refused request.
-			return []string{outcome(text)}
+			return []string{kept.say(outcome(text))}
 		}
 	}
 	if len(sections) > maxAnswerSections {

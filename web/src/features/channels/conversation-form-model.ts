@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseAllowedMentions, saysAnswers } from "@/features/channels/allowed-mentions";
 
 /*
 What a conversation form holds, apart from how it is drawn.
@@ -135,6 +136,7 @@ export const conversationSchema = z
     directApprovals: z.boolean(),
     finishedAnswerOnly: z.boolean(),
     formattedAnswers: z.boolean(),
+    allowedMentions: z.string(),
     sources: z.string(),
     agent: z.string(),
     runAs: z.string(),
@@ -147,6 +149,13 @@ export const conversationSchema = z
     wants: z.array(z.enum(EVENTS)).min(1, "channels.needsEvent"),
   })
   .superRefine((value, ctx) => {
+    if (saysAnswers(value) && parseAllowedMentions(value.allowedMentions) === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["allowedMentions"],
+        message: "channels.needsAllowedMentions",
+      });
+    }
     // A conversation for the whole installation starts nothing, whatever the
     // hidden mode field still says. Validating it anyway trapped a half-written
     // watch rule in the form: three fields the screen was no longer showing

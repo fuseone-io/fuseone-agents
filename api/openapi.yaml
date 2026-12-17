@@ -5683,6 +5683,21 @@ paths:
                     characters, partitioned at the structure the text already
                     has. Applies only where this conversation is told about
                     finished runs.
+                allowedMentions:
+                  type: array
+                  maxItems: 20
+                  items: { $ref: '#/components/schemas/AllowedMention' }
+                  description: |
+                    The people and groups an agent's answer may mention in this
+                    conversation, by writing `{{mention:ID}}`. That marker for
+                    anybody else is shown as text, and so is one inside code or
+                    a quote. Slack's own forms (`<@U…>`, `<!subteam^S…>`) are
+                    always shown as text, whoever they name: they are what an
+                    agent copies from a message. `@here`, `@channel` and
+                    `@everyone` are never sent. Left out, the list is empty and
+                    an answer mentions nobody. Applies only where an answer is
+                    said: a conversation that starts runs from mentions or
+                    watched messages, or is told about finished runs.
                 ticket:
                   $ref: '#/components/schemas/TicketRule'
                 wants:
@@ -10575,6 +10590,18 @@ components:
             `linked_users`, the reply that marks the thread under
             `marked_threads`. Replies to an open ticket are never matched again.
 
+    AllowedMention:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          description: A Slack user id (`U…`, `W…`) or user group id (`S…`).
+        label:
+          type: string
+          maxLength: 80
+          description: What people call it, for whoever reads the list.
+
     ChannelConversation:
       type: object
       required: [id, scope, enabled]
@@ -10624,6 +10651,12 @@ components:
           type: boolean
           description: |
             Whether an answer's paragraphs are rendered as separate blocks.
+        allowedMentions:
+          type: array
+          items: { $ref: '#/components/schemas/AllowedMention' }
+          description: |
+            The people and groups an agent's answer may mention here. Absent
+            when it may mention nobody.
         ticket:
           $ref: '#/components/schemas/TicketRule'
         sources:

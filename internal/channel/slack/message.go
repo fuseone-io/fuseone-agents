@@ -200,21 +200,30 @@ anything Slack acts on.
 // in sections_test.go is the contract.
 func answerBlocksFor(c channel.Conversation, m channel.Message) []any {
 	if !c.FormattedAnswers {
-		return answerBlocks(m)
+		return answerBlocks(c, m)
 	}
-	sections := answerSections(m.Answer)
+	sections := answerSections(m.Answer, c.AllowedMentions)
 	if len(sections) == 0 {
-		return answerBlocks(m)
+		return answerBlocks(c, m)
 	}
 	out := make([]any, 0, len(sections)+1)
 	for _, text := range sections {
-		out = append(out, section(text))
+		out = append(out, answerSection(text))
 	}
 	return append(out, answerProvenance(m))
 }
 
-func answerBlocks(m channel.Message) []any {
-	return []any{section(outcome(m.Answer)), answerProvenance(m)}
+func answerBlocks(c channel.Conversation, m channel.Message) []any {
+	return []any{answerSection(answerText(m.Answer, c.AllowedMentions)), answerProvenance(m)}
+}
+
+// answerSection is section for the model's own text. Verbatim, so Slack acts on
+// what outcome wrote and does not look for names and links of its own in it.
+func answerSection(text string) any {
+	return map[string]any{
+		"type": "section",
+		"text": map[string]any{"type": "mrkdwn", "text": text, "verbatim": true},
+	}
 }
 
 func answerProvenance(m channel.Message) any {

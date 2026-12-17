@@ -6404,6 +6404,12 @@ export interface components {
              */
             patterns: string[];
         };
+        AllowedMention: {
+            /** @description A Slack user id (`U…`, `W…`) or user group id (`S…`). */
+            id: string;
+            /** @description What people call it, for whoever reads the list. */
+            label?: string;
+        };
         ChannelConversation: {
             id: string;
             label?: string;
@@ -6448,6 +6454,11 @@ export interface components {
             finishedAnswerOnly?: boolean;
             /** @description Whether an answer's paragraphs are rendered as separate blocks. */
             formattedAnswers?: boolean;
+            /**
+             * @description The people and groups an agent's answer may mention here. Absent
+             *     when it may mention nobody.
+             */
+            allowedMentions?: components["schemas"]["AllowedMention"][];
             ticket?: components["schemas"]["TicketRule"];
             sources?: string[];
             agent?: string;
@@ -13412,6 +13423,19 @@ export interface operations {
                      *     finished runs.
                      */
                     formattedAnswers?: boolean;
+                    /**
+                     * @description The people and groups an agent's answer may mention in this
+                     *     conversation, by writing `{{mention:ID}}`. That marker for
+                     *     anybody else is shown as text, and so is one inside code or
+                     *     a quote. Slack's own forms (`<@U…>`, `<!subteam^S…>`) are
+                     *     always shown as text, whoever they name: they are what an
+                     *     agent copies from a message. `@here`, `@channel` and
+                     *     `@everyone` are never sent. Left out, the list is empty and
+                     *     an answer mentions nobody. Applies only where an answer is
+                     *     said: a conversation that starts runs from mentions or
+                     *     watched messages, or is told about finished runs.
+                     */
+                    allowedMentions?: components["schemas"]["AllowedMention"][];
                     ticket?: components["schemas"]["TicketRule"];
                     /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. */
                     wants?: ("parked" | "failed" | "finished" | "drifted")[];

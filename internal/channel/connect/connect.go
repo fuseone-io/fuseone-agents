@@ -33,7 +33,7 @@ undeliverable on that connection.
 type Driver interface {
 	channel.Poster
 	Say(ctx context.Context, conversation, thread, text string) error
-	SayOutcome(ctx context.Context, conversation, thread, text string) error
+	SayOutcome(ctx context.Context, at channel.Conversation, text string) error
 	Thread(ctx context.Context, conversation, thread, before string) (channel.ThreadContext, error)
 	Attachments(ctx context.Context, payload []byte) (channel.Attachments, error)
 	OpenReview(ctx context.Context, opening channel.ReviewOpening) (string, error)
@@ -85,13 +85,19 @@ func (d *Drivers) Reply(ctx context.Context, name, conversation, thread, text st
 }
 
 // ReplyOutcome says the final answer of a run, rendered in the vendor's own
-// safe subset of formatting.
+// safe subset of formatting, calling only whom the conversation allows.
 func (d *Drivers) ReplyOutcome(ctx context.Context, name, conversation, thread, text string) error {
 	driver, err := d.driver(ctx, name)
 	if err != nil {
 		return err
 	}
-	return driver.SayOutcome(ctx, conversation, thread, text)
+	allowed, err := channel.NewConfigured(d.store).AllowedMentionsIn(ctx, name, conversation)
+	if err != nil {
+		return err
+	}
+	return driver.SayOutcome(ctx, channel.Conversation{
+		Channel: name, ID: conversation, Thread: thread, AllowedMentions: allowed,
+	}, text)
 }
 
 func (d *Drivers) OpenReview(
