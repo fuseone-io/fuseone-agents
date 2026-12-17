@@ -5141,26 +5141,28 @@ paths:
     post:
       tags: [admin]
       operationId: moveMCPServer
-      summary: Move a tool server out of the installation
+      summary: Move a tool server to another company or area
       description: |
-        Stores a server of the installation at a company or one of its areas
-        (NT-019): the same name, configuration, secret and tools, at another
-        scope. For a server stored at the installation before areas had their
-        own. Only the platform's administration moves one (`provider:write`
-        at the platform's scope), and only out of the installation.
+        Stores a server at a company or one of its areas (NT-019), from the
+        installation or from another company or area: the same name,
+        configuration, secret and tools. Nobody needs the secret at hand. Only
+        the platform's administration moves one (`provider:write` at the
+        platform's scope), and never to the installation.
 
         Refused before anything is written:
         a missing If-Match (428); a stale one (412); a local server, or a
-        target that is not a registered company or area (400); an origin the
+        target that is not a registered company or area, or is where the
+        server already is (400); an origin the
         target's egress policy does not admit (400
-        `fuseone:egress-not-allowed`); a server already outside the
-        installation (409 `fuseone:server-not-at-installation`); published
-        agents outside the target that name the server's tools, unless
-        `strand` is true (409 `fuseone:move-strands-agents`, listing them).
-        After the move those agents' runs are blocked by the Gate.
+        `fuseone:egress-not-allowed`); published agents that reach the server
+        now, name its tools and are outside the target, unless `strand` is
+        true (409 `fuseone:move-strands-agents`, listing them). After the move
+        those agents' runs are blocked by the Gate.
 
         The secret is sealed again under the target, each person's credential
-        follows the server, and the move is recorded at both scopes. A pending
+        follows the server, and the move is recorded at the platform, where
+        the server left and where it arrived. The platform's rulings keep
+        applying; those of the area it left do not follow. A pending
         rediscovery or probe is not carried: ask again after the move.
       parameters:
         - name: name
@@ -5184,8 +5186,8 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: |
-            The server is already outside the installation, or moving it would
-            strand the published agents listed in `agents`.
+            Moving the server would strand the published agents listed in
+            `agents`.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/MCPServerMoveConflict' }

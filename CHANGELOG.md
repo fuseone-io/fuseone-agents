@@ -30,6 +30,22 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- The platform's administration can move a remote tool server from one company or area to
+  another, with "Move to…" on the server's page or `POST
+  /admin/integrations/mcp-servers/{name}/move`. Before, only a server stored at the installation
+  could move. The credential goes with it, so nobody needs it at hand, and so do each person's
+  own. The platform's classifications keep applying; those made by the area it leaves do not
+  follow. The target's egress policy must list the server's origins first. No migration.
+
+### Fixed
+
+- An MCP server's `ETag` now says where the server is stored. For a server with no shared
+  credential it stayed the same across a move, so somebody holding one from before could move,
+  change or remove the server again instead of being answered 412. Every MCP server's `ETag`
+  changes once with this release: read the server again before writing to it.
+
 ## [0.159.0] — 2026-12-16
 
 A classification now stands for every version of a tool it was made about, so a server that

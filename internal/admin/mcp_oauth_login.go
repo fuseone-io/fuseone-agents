@@ -142,22 +142,20 @@ moveLoginSecret seals the secret again where the server moved: it is sealed
 under its scope, and copied as it is would not open at the new one. Opened,
 removed and written in the move's own transaction.
 */
-func (i *Integrations) moveLoginSecret(
-	ctx context.Context, tx settings.DB, name string, kind settings.ScopeKind, to domain.Scope, by domain.UserID,
-) error {
-	row, err := i.settings.RevealTx(ctx, tx, settings.ScopeInstallation, domain.Scope{}, settings.KindMCPOAuthLogin, name)
+func (i *Integrations) moveLoginSecret(ctx context.Context, tx settings.DB, from, to settings.Setting) error {
+	row, err := i.settings.RevealTx(ctx, tx, from.ScopeKind, from.Scope, settings.KindMCPOAuthLogin, from.Name)
 	if errors.Is(err, settings.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if err := i.settings.DeleteTx(ctx, tx, settings.ScopeInstallation, domain.Scope{}, settings.KindMCPOAuthLogin, name); err != nil {
+	if err := i.settings.DeleteTx(ctx, tx, from.ScopeKind, from.Scope, settings.KindMCPOAuthLogin, from.Name); err != nil {
 		return err
 	}
 	return i.settings.PutTx(ctx, tx, settings.Setting{
-		ScopeKind: kind, Scope: to, Kind: settings.KindMCPOAuthLogin, Name: name,
-		Secret: row.Secret, Enabled: true, UpdatedBy: string(by),
+		ScopeKind: to.ScopeKind, Scope: to.Scope, Kind: settings.KindMCPOAuthLogin, Name: to.Name,
+		Secret: row.Secret, Enabled: true, UpdatedBy: to.UpdatedBy,
 	})
 }
 

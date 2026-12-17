@@ -4,7 +4,7 @@ import { ifMatch } from "@/lib/api/revision";
 import { integrationKeys } from "@/features/integrations/api";
 
 /**
- * Moves a server out of the installation (NT-019), against the revision the
+ * Moves a server to a company or area (NT-019), against the revision the
  * page read. Refused or not, what is on screen may be older than what is
  * stored, so the integrations are read again either way.
  */

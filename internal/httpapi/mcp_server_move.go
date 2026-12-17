@@ -11,15 +11,14 @@ import (
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 )
 
-// MCPServerMover moves a server out of the installation (NT-019), declared
+// MCPServerMover moves a server to a company or area (NT-019), declared
 // here by the consumer.
 type MCPServerMover interface {
 	MoveMCPServer(ctx context.Context, m admin.MCPServerMove) (domain.Revision, error)
 }
 
 /*
-MoveMCPServer stores a server of the installation at a company or area
-(NT-019). The platform's administration alone moves one: it takes the server
+MoveMCPServer stores a server at another company or area (NT-019). The platform's administration alone moves one: it takes the server
 from every other scope. It is made against the revision read, so a request
 without If-Match is refused before anything else is asked.
 */
@@ -54,7 +53,7 @@ func (s *Server) MoveMCPServer(ctx context.Context, req openapi.MoveMCPServerReq
 }
 
 // moveTarget is a company or one of its areas, written as stored. realScope
-// refuses the installation's `*`, which a server only leaves.
+// refuses the installation's `*`, which no server moves to.
 func moveTarget(body *openapi.MoveMCPServerJSONRequestBody) (domain.Scope, error) {
 	if body == nil || body.Company == "" {
 		return domain.Scope{}, errors.New("company is required")
@@ -78,12 +77,10 @@ func moveRefusal(name string, err error) (openapi.MoveMCPServerResponseObject, e
 	switch {
 	case errors.As(err, &stranded):
 		return moveConflict(CodeMoveStrandsAgents, "published agents outside the target name its tools", strandedOf(stranded)), nil
-	case errors.Is(err, admin.ErrMoveNotAtInstallation):
-		return moveConflict(CodeServerNotAtInstallation, err.Error(), nil), nil
 	case errors.As(err, &egress):
 		return moveBadRequest(egressNotAllowed(egress.Origin)), nil
 	case errors.Is(err, admin.ErrMoveTargetUnregistered), errors.Is(err, admin.ErrMoveLocalServer),
-		errors.Is(err, admin.ErrEgressAddressInvalid):
+		errors.Is(err, admin.ErrMoveAlreadyThere), errors.Is(err, admin.ErrEgressAddressInvalid):
 		return moveBadRequest(invalid(err.Error())), nil
 	case errors.Is(err, admin.ErrMCPServerUnknown):
 		return openapi.MoveMCPServer404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound(name)}, nil

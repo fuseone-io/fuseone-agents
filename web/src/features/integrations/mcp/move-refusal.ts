@@ -20,7 +20,6 @@ export function moveRefusal(
     if (body?.type === "fuseone:egress-not-allowed") {
       return { message: t("mcp.move.egressRefused", { scope: target, origin: body.detail ?? "" }) };
     }
-    if (body?.type === "fuseone:server-not-at-installation") return { message: t("mcp.move.notAtInstallation") };
     if (problem.status === 412) return { message: t("mcp.move.stale") };
   }
   return { message: problemMessage(problem, t) };

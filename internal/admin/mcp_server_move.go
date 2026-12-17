@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/settings"
 )
@@ -17,9 +19,8 @@ var (
 	ErrMoveNeedsIfMatch = errors.New("admin: moving an MCP server needs If-Match")
 	// ErrMoveTargetUnregistered is a target no registered company or area is.
 	ErrMoveTargetUnregistered = errors.New("admin: the target is not a registered company or area")
-	// ErrMoveNotAtInstallation is a server already stored at a company or
-	// area: its owner's rulings sit at its scope, and nothing would carry them.
-	ErrMoveNotAtInstallation = errors.New("admin: only a server stored at the installation is moved")
+	// ErrMoveAlreadyThere is a target the server is already stored at.
+	ErrMoveAlreadyThere = errors.New("admin: the server is already stored there")
 	// ErrMoveLocalServer is a local server, which stays the installation's
 	// (migration 0110).
 	ErrMoveLocalServer = errors.New("admin: a local MCP server stays the installation's")
@@ -40,7 +41,7 @@ func (e *MoveStrandsAgents) Error() string {
 	return fmt.Sprintf("admin: moving the server strands %d published agents", len(e.Agents))
 }
 
-// MCPServerMove moves a server out of the installation (NT-019).
+// MCPServerMove moves a server to a company or area (NT-019).
 type MCPServerMove struct {
 	By domain.UserID
 	// Audit is the platform's scope, where the departure is recorded.
@@ -54,12 +55,14 @@ type MCPServerMove struct {
 }
 
 /*
-MoveMCPServer stores a server of the installation at a company or area, in one
-transaction and in the order the PUT takes its locks: the name, the row at
+MoveMCPServer stores a server at another company or area, in one transaction and in the order the PUT takes its locks: the name, the row at
 each key, then the egress policies shared. Every refusal comes before the
 first write. The secret opens only at the key it was sealed under, so it is
 revealed there and sealed again at the target; the person's credentials,
 stored at the installation, are pointed at the new row.
+
+The old owner's rulings stay where they were made, and apply to nothing: the
+platform's keep applying, and the new owner rules on the rest.
 */
 func (i *Integrations) MoveMCPServer(ctx context.Context, m MCPServerMove) (domain.Revision, error) {
 	if !m.Expect.Present() {
@@ -80,7 +83,7 @@ func (i *Integrations) MoveMCPServer(ctx context.Context, m MCPServerMove) (doma
 	}
 	moved := stored
 	moved.ScopeKind, moved.Scope, moved.UpdatedBy = to, m.To, string(m.By)
-	if err := i.settings.DeleteTx(ctx, tx, settings.ScopeInstallation, domain.Scope{}, settings.KindMCPServer, m.Name); err != nil {
+	if err := i.settings.DeleteTx(ctx, tx, stored.ScopeKind, stored.Scope, settings.KindMCPServer, m.Name); err != nil {
 		return "", err
 	}
 	if err := i.settings.PutTx(ctx, tx, moved); err != nil {
@@ -89,10 +92,10 @@ func (i *Integrations) MoveMCPServer(ctx context.Context, m MCPServerMove) (doma
 	if err := i.repointPersonalCredentials(ctx, tx, m.Name, to, m.To); err != nil {
 		return "", err
 	}
-	if err := i.moveLoginSecret(ctx, tx, m.Name, to, m.To, m.By); err != nil {
+	if err := i.moveLoginSecret(ctx, tx, stored, moved); err != nil {
 		return "", err
 	}
-	if err := recordMove(ctx, tx, m); err != nil {
+	if err := recordMove(ctx, tx, m, stored); err != nil {
 		return "", err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -101,8 +104,8 @@ func (i *Integrations) MoveMCPServer(ctx context.Context, m MCPServerMove) (doma
 	return i.mcpRevision(moved), nil
 }
 
-// lockForMove takes the move's locks and reveals the server at the
-// installation, answering the precondition against what it reads.
+// lockForMove takes the move's locks and reveals the server where it is
+// stored, answering the precondition against what it reads.
 func (i *Integrations) lockForMove(
 	ctx context.Context, tx settings.DB, m MCPServerMove,
 ) (settings.Setting, settings.ScopeKind, error) {
@@ -113,17 +116,20 @@ func (i *Integrations) lockForMove(
 	if err := LockMCPServerName(ctx, tx, m.Name); err != nil {
 		return settings.Setting{}, "", err
 	}
+	from, err := mcpServerKey(ctx, tx, m.Name)
+	if err != nil {
+		return settings.Setting{}, "", err
+	}
 	for _, key := range []settings.Setting{
-		{ScopeKind: settings.ScopeInstallation, Kind: settings.KindMCPServer, Name: m.Name},
-		{ScopeKind: to, Scope: m.To, Kind: settings.KindMCPServer, Name: m.Name},
+		from, {ScopeKind: to, Scope: m.To, Kind: settings.KindMCPServer, Name: m.Name},
 	} {
 		if err := settings.GuardTx(ctx, tx, key); err != nil {
 			return settings.Setting{}, "", err
 		}
 	}
-	stored, err := i.settings.RevealTx(ctx, tx, settings.ScopeInstallation, domain.Scope{}, settings.KindMCPServer, m.Name)
+	stored, err := i.settings.RevealTx(ctx, tx, from.ScopeKind, from.Scope, settings.KindMCPServer, m.Name)
 	if errors.Is(err, settings.ErrNotFound) {
-		return settings.Setting{}, "", i.missingAtInstallation(ctx, tx, m.Name)
+		return settings.Setting{}, "", ErrMCPServerUnknown
 	}
 	if err != nil {
 		return settings.Setting{}, "", err
@@ -131,20 +137,28 @@ func (i *Integrations) lockForMove(
 	if current := i.mcpRevision(stored); !m.Expect.Allows(true, current) {
 		return settings.Setting{}, "", &domain.StaleError{Current: current}
 	}
+	if stored.ScopeKind == to && stored.Scope == m.To {
+		return settings.Setting{}, "", ErrMoveAlreadyThere
+	}
 	return stored, to, nil
 }
 
-func (i *Integrations) missingAtInstallation(ctx context.Context, tx settings.DB, name string) error {
-	var elsewhere bool
-	if err := tx.QueryRow(ctx,
-		`select exists (select 1 from settings where kind = $1 and name = $2)`,
-		string(settings.KindMCPServer), name).Scan(&elsewhere); err != nil {
-		return fmt.Errorf("admin: find MCP server %s: %w", name, err)
+// mcpServerKey is where the server is stored, its name unique across scopes,
+// read under the name's lock.
+func mcpServerKey(ctx context.Context, tx settings.DB, name string) (settings.Setting, error) {
+	key := settings.Setting{Kind: settings.KindMCPServer, Name: name}
+	var kind, company, area string
+	err := tx.QueryRow(ctx, `select scope_kind, company_id, area_id from settings where kind = $1 and name = $2`,
+		string(settings.KindMCPServer), name).Scan(&kind, &company, &area)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return key, ErrMCPServerUnknown
 	}
-	if elsewhere {
-		return ErrMoveNotAtInstallation
+	if err != nil {
+		return key, fmt.Errorf("admin: find MCP server %s: %w", name, err)
 	}
-	return ErrMCPServerUnknown
+	key.ScopeKind = settings.ScopeKind(kind)
+	key.Scope = domain.Scope{Company: domain.CompanyID(company), Area: domain.AreaID(area)}
+	return key, nil
 }
 
 // repointPersonalCredentials names the server's new row in each person's
@@ -181,11 +195,18 @@ func (i *Integrations) repointPersonalCredentials(
 	return nil
 }
 
-func recordMove(ctx context.Context, tx settings.DB, m MCPServerMove) error {
-	detail := map[string]string{"to": scopePath(m.To), "from": "installation"}
-	for _, at := range []domain.Scope{m.Audit, m.To} {
+// recordMove writes the move where the platform acts, where the server left
+// and where it arrived.
+func recordMove(ctx context.Context, tx settings.DB, m MCPServerMove, from settings.Setting) error {
+	at := []domain.Scope{m.Audit, m.To}
+	left := "installation"
+	if from.ScopeKind != settings.ScopeInstallation {
+		at, left = append(at, from.Scope), scopePath(from.Scope)
+	}
+	detail := map[string]string{"to": scopePath(m.To), "from": left}
+	for _, scope := range at {
 		if err := Record(ctx, tx, Event{
-			Principal: m.By, Scope: at, Action: "mcp_server.moved", Target: m.Name, Detail: detail,
+			Principal: m.By, Scope: scope, Action: "mcp_server.moved", Target: m.Name, Detail: detail,
 		}); err != nil {
 			return err
 		}

@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/fuseone/agents/internal/admin"
@@ -9,7 +8,7 @@ import (
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 )
 
-// Moving a server out of the installation (NT-019): the platform's door, made
+// Moving a server to a company or area (NT-019): the platform's door, made
 // against the revision read, answering each refusal by its own code.
 
 func moveRequest(ifMatch *string, body openapi.MCPServerMove) openapi.MoveMCPServerRequestObject {
@@ -38,7 +37,7 @@ func TestMoveMCPServer_thePlatformMovesItToAnArea(t *testing.T) {
 	}
 }
 
-// Moving a server out of the installation takes it from every other area,
+// Moving a server takes it from every scope outside the target,
 // so an area's administrator may not.
 func TestMoveMCPServer_anAreasAdministrator_isRefused(t *testing.T) {
 	t.Parallel()
@@ -110,9 +109,9 @@ func TestMoveMCPServer_answersEachRefusalOfTheStoreByItsCode(t *testing.T) {
 			return ok && c.Type != nil && *c.Type == "fuseone:move-strands-agents" && c.Agents != nil &&
 				len(*c.Agents) == 1 && (*c.Agents)[0] == openapi.StrandedAgent{AgentId: "triage", Company: "acme", Area: "ops"}
 		}},
-		{"a server outside the installation", admin.ErrMoveNotAtInstallation, func(r openapi.MoveMCPServerResponseObject) bool {
-			c, ok := r.(openapi.MoveMCPServer409ApplicationProblemPlusJSONResponse)
-			return ok && c.Type != nil && *c.Type == "fuseone:server-not-at-installation"
+		{"the scope it is already at", admin.ErrMoveAlreadyThere, func(r openapi.MoveMCPServerResponseObject) bool {
+			_, ok := r.(openapi.MoveMCPServer400ApplicationProblemPlusJSONResponse)
+			return ok
 		}},
 		{"an origin out of policy", &admin.EgressRefusal{Origin: "https://wiki.example.com"}, func(r openapi.MoveMCPServerResponseObject) bool {
 			b, ok := r.(openapi.MoveMCPServer400ApplicationProblemPlusJSONResponse)
@@ -147,8 +146,5 @@ func TestMoveMCPServer_answersEachRefusalOfTheStoreByItsCode(t *testing.T) {
 				t.Fatalf("response = %#v", resp)
 			}
 		})
-	}
-	if errors.Is(stranded, admin.ErrMoveNotAtInstallation) {
-		t.Fatal("the two conflicts must stay distinguishable")
 	}
 }

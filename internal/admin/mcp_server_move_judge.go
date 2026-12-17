@@ -45,7 +45,7 @@ func (i *Integrations) judgeMove(ctx context.Context, tx settings.DB, m MCPServe
 	if m.Strand {
 		return nil
 	}
-	stranded, err := strandedAgents(ctx, tx, m.Name, m.To)
+	stranded, err := strandedAgents(ctx, tx, m.Name, mcpServerRuntimeScope(stored.ScopeKind, stored.Scope), m.To)
 	if err != nil {
 		return err
 	}
@@ -81,17 +81,17 @@ func registeredTarget(ctx context.Context, tx settings.DB, to domain.Scope) erro
 	return nil
 }
 
-// strandedAgents are the agents outside to whose current version names one
-// of the server's tools, retired ones aside: a snapshot, read in the move's
+// strandedAgents are the agents inside from and outside to whose current
+// version names one of the server's tools, retired ones aside: a snapshot, read in the move's
 // transaction.
-func strandedAgents(ctx context.Context, tx settings.DB, server string, to domain.Scope) ([]StrandedAgent, error) {
+func strandedAgents(ctx context.Context, tx settings.DB, server string, from, to domain.Scope) ([]StrandedAgent, error) {
 	named, err := currentAgentsNaming(ctx, tx, server+".")
 	if err != nil {
 		return nil, err
 	}
 	var out []StrandedAgent
 	for _, agent := range named {
-		if !to.Contains(agent.Scope) {
+		if from.Contains(agent.Scope) && !to.Contains(agent.Scope) {
 			out = append(out, agent)
 		}
 	}

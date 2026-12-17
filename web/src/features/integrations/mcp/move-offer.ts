@@ -3,17 +3,12 @@ import type { IntegrationAccess } from "@/features/integrations/integration-acce
 
 /**
  * Whether the page offers to move the server (NT-019): the platform's
- * administration, for a remote server still stored at the installation. A
- * local server stays the installation's, and one already at a company or area
- * is not moved again.
+ * administration, for a remote server wherever it is stored. A local server
+ * stays the installation's.
  */
 export function moveOffered(
   access: Pick<IntegrationAccess, "platformConfigure">,
-  server: Pick<MCPServer, "scopeKind" | "transport">,
+  server: Pick<MCPServer, "transport">,
 ): boolean {
-  return (
-    access.platformConfigure &&
-    (server.scopeKind ?? "installation") === "installation" &&
-    server.transport === "http"
-  );
+  return access.platformConfigure && server.transport === "http";
 }
