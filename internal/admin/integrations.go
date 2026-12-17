@@ -258,10 +258,18 @@ type MCPServerWrite struct {
 }
 
 // mcpRevision names a server by its configuration, what a read says about its credentials
-// (the OAuth client lives only in the sealed document), and a fingerprint of those.
+// (the OAuth client lives only in the sealed document), a fingerprint of those, and where
+// it is stored. A server can move (NT-019), and one with no shared credential has nothing
+// else that changes when it does: without the scope, a revision read before a move would
+// still allow a write after it.
 func (i *Integrations) mcpRevision(set settings.Setting) domain.Revision {
 	creds := domain.ReadMCPCredentials(set.Secret)
-	return i.settings.Revision(set, creds.FingerprintMaterial(), creds.Summary())
+	return i.settings.Revision(set, creds.FingerprintMaterial(), struct {
+		Credentials any                `json:"credentials"`
+		ScopeKind   settings.ScopeKind `json:"scopeKind"`
+		Company     domain.CompanyID   `json:"company"`
+		Area        domain.AreaID      `json:"area"`
+	}{creds.Summary(), set.ScopeKind, set.Scope.Company, set.Scope.Area})
 }
 
 // WriteMCPServer stores a server and answers its resulting revision.

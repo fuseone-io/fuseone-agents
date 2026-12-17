@@ -36,6 +36,12 @@ type moveWorld struct {
 // acme/cx's egress policy.
 func withMovableServer(t *testing.T, allow bool) moveWorld {
 	t.Helper()
+	return withServerHolding(t, allow, domain.MCPCredentialPatch{Token: ptr("tok_movable")})
+}
+
+// withServerHolding is withMovableServer with the credentials given.
+func withServerHolding(t *testing.T, allow bool, given domain.MCPCredentialPatch) moveWorld {
+	t.Helper()
 	ctx := context.Background()
 	pool := openPool(t)
 	clean := func() error {
@@ -65,7 +71,7 @@ func withMovableServer(t *testing.T, allow bool) moveWorld {
 	rev, err := i.WriteMCPServer(ctx, admin.MCPServerWrite{
 		By: "usr_ana", Scope: platform,
 		Server: domain.MCPServer{Name: movable, Transport: domain.TransportHTTP, URL: "https://mcp.example.com/mcp", Enabled: true},
-		Given:  domain.MCPCredentialPatch{Token: ptr("tok_movable")},
+		Given:  given,
 	})
 	if err != nil {
 		t.Fatalf("WriteMCPServer: %v", err)
@@ -432,5 +438,91 @@ func TestMoveMCPServer_betweenAreas_namesOnlyTheAgentsThatLoseIt(t *testing.T) {
 	var stranded *admin.MoveStrandsAgents
 	if !errors.As(err, &stranded) || len(stranded.Agents) != 1 || stranded.Agents[0].Agent != loses {
 		t.Fatalf("MoveMCPServer = %v %+v, want %s alone", err, stranded, loses)
+	}
+}
+
+/*
+Two people opened the server at the same revision and the first moved it.
+
+With no shared credential, as where each person signs in with their own,
+nothing sealed under the scope tells the two states apart: only the scope
+itself does.
+*/
+func TestMCPServerRevision_heldFromBeforeAMove_refusesEveryLaterWrite(t *testing.T) {
+	ctx := context.Background()
+	writes := map[string]func(w moveWorld, stale domain.IfMatch) error{
+		"a second move": func(w moveWorld, stale domain.IfMatch) error {
+			_, err := w.integrations.MoveMCPServer(ctx, admin.MCPServerMove{
+				By: "usr_bia", Audit: platform, Name: movable, To: cxScope, Expect: stale, Strand: true,
+			})
+			return err
+		},
+		"a change of its settings": func(w moveWorld, stale domain.IfMatch) error {
+			_, err := w.integrations.WriteMCPServer(ctx, admin.MCPServerWrite{
+				By: "usr_bia", Scope: platform, At: settings.ScopeArea, Stored: opsScope, Expect: stale,
+				Server: domain.MCPServer{Name: movable, Transport: domain.TransportHTTP, URL: "https://mcp.example.com/mcp"},
+			})
+			return err
+		},
+		"a removal": func(w moveWorld, stale domain.IfMatch) error {
+			return w.integrations.RemoveMCPServer(ctx, admin.Removal{
+				By: "usr_bia", Scope: platform, Name: movable, Expect: stale,
+			})
+		},
+	}
+	for name, write := range writes {
+		t.Run(name, func(t *testing.T) {
+			w := withServerHolding(t, true, domain.MCPCredentialPatch{})
+			stale := ifMatch(t, w.revision)
+			current := w.toOps(t)
+			before := storedAt(t, w.pool)
+
+			err := write(w, stale)
+
+			var refused *domain.StaleError
+			if !errors.As(err, &refused) || refused.Current != current {
+				t.Errorf("err = %v, want it refused as stale, now at %s", err, current)
+			}
+			if after := storedAt(t, w.pool); after != before {
+				t.Errorf("rows = %s, want them untouched: %s", after, before)
+			}
+		})
+	}
+}
+
+// Between areas of one company too, where the area alone differs.
+func TestMoveMCPServer_betweenAreasTwiceWithOneRevision_secondRefused(t *testing.T) {
+	w := withServerHolding(t, true, domain.MCPCredentialPatch{})
+	atOps := w.toOps(t)
+	if _, err := w.move(t, admin.MCPServerMove{Expect: ifMatch(t, atOps), Strand: true}); err != nil {
+		t.Fatalf("first move: %v", err)
+	}
+
+	_, err := w.move(t, admin.MCPServerMove{
+		Expect: ifMatch(t, atOps), To: domain.Scope{Company: "acme"}, Strand: true,
+	})
+
+	var refused *domain.StaleError
+	if !errors.As(err, &refused) {
+		t.Errorf("err = %v, want the second move refused as stale", err)
+	}
+}
+
+// The revision a write or a move answers is the one the next read gives, or
+// its holder would be refused over nothing.
+func TestMCPServerRevision_answeredByAWriteAndAMove_isTheOneRead(t *testing.T) {
+	w := withServerHolding(t, true, domain.MCPCredentialPatch{})
+	read := func() domain.Revision {
+		server, err := w.integrations.MCPServerNamed(context.Background(), movable)
+		if err != nil {
+			t.Fatalf("MCPServerNamed: %v", err)
+		}
+		return server.Revision
+	}
+	if got := read(); got != w.revision {
+		t.Errorf("read = %s, the write answered %s", got, w.revision)
+	}
+	if moved := w.toOps(t); read() != moved {
+		t.Errorf("read = %s, the move answered %s", read(), moved)
 	}
 }

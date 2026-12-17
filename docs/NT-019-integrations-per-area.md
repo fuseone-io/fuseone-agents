@@ -552,6 +552,13 @@ too, as [Enforcement](#enforcement) states:
 7. Record `mcp_server.moved` in `admin_events` at the platform, at the area it left and
    at the one it reached, with the old and new scope, so each trail shows it.
 
+**The revision names where the server is stored.** A server whose shared credential is
+empty, as where each person signs in with their own, has the same configuration and the same
+fingerprint before and after a move. So the scope kind, the company and the area are part of
+a server's `ETag`: one read before a move answers 412 to a later move, change or removal.
+The release that adds this changes the `ETag` of every MCP server once, so a page open
+across the upgrade is told to read again.
+
 **What the move keeps as it is:**
 
 - **The platform's rulings.** A tool's ruling stored at the installation is the
