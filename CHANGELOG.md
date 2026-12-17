@@ -30,13 +30,23 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.161.0] — 2026-12-17
+
+Announcements stop reaching a conversation twice when an installation runs more than one worker
+replica (#528). No migration and nothing to configure. Nothing in this release adds a rollback
+floor; the floors of 0.156.0 hold.
+
+### Upgrade notes
+
+- Until every worker runs this version, a replica of the previous one still sweeps on its own,
+  so an announcement can be posted twice during the rollout.
+
 ### Fixed
 
 - With more than one worker replica, a conversation could hear every announcement twice: the
   same card, for the same run, posted by each replica. It happened whenever the replicas' sweeps
   lined up, which a rollout that starts them in the same second does until the next restart. Now
-  one replica sweeps at a time. While replicas of the previous version are still running, an
-  announcement can still be posted twice. No migration.
+  one replica sweeps at a time. No migration.
 
 ## [0.160.0] — 2026-12-16
 
