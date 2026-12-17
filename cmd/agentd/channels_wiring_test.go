@@ -52,6 +52,51 @@ func TestAnnouncingReporter_obeysTheAgentsOwnApprovalPolicy(t *testing.T) {
 	}
 }
 
+/*
+And it waits its turn among the worker's replicas.
+
+Every replica runs this sweep on the same clock, and two inside one pass post
+every card twice. The turn is what keeps them apart, and a reporter assembled
+without it sweeps on every replica regardless — so a turn somebody else holds
+must leave this one silent.
+*/
+func TestAnnouncingReporter_turnHeldElsewhere_saysNothing(t *testing.T) {
+	t.Parallel()
+	parked := channel.Report{
+		RunID: "run-1", AgentID: "triage", Version: "v1",
+		Event: channel.EventParked, AtSeq: 4, AwaitingDecision: true,
+		Scope: domain.Scope{Company: "acme", Area: "ops"},
+		At:    time.Now(),
+	}
+	posts := &postSpy{}
+
+	reporter := announcingReporter(reporterParts{
+		reports:     onePending{report: parked},
+		deliveries:  rememberedDeliveries{},
+		rooms:       noRooms{},
+		poster:      posts,
+		approvers:   fixedApprovers{"usr_ana"},
+		accounts:    boundAccounts{"usr_ana": "U-ana"},
+		policies:    askingPolicy{},
+		connections: oneWorkspace{},
+		turns:       turnTaken{},
+	})
+
+	if _, err := reporter.Sweep(context.Background(), 10); err != nil {
+		t.Fatalf("Sweep: %v", err)
+	}
+	if len(posts.to) != 0 {
+		t.Fatalf("posted to %v while another replica held the turn", posts.to)
+	}
+}
+
+// turnTaken is another replica mid-pass.
+type turnTaken struct{}
+
+func (turnTaken) Exclusively(context.Context, func(context.Context) error) (bool, error) {
+	return false, nil
+}
+
 type onePending struct{ report channel.Report }
 
 func (o onePending) Unreported(context.Context, time.Time, int) ([]channel.Report, error) {
@@ -148,6 +193,7 @@ func TestReporterPartsFor_namesEveryDependency(t *testing.T) {
 	}{
 		{"what has not been announced", parts.reports == nil},
 		{"what has been delivered", parts.deliveries == nil},
+		{"a turn among the worker's replicas", parts.turns == nil},
 		{"the rooms that hear", parts.rooms == nil},
 		{"something to post with", parts.poster == nil},
 		{"who may decide", parts.approvers == nil},
