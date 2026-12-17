@@ -30,6 +30,14 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- With more than one worker replica, a conversation could hear every announcement twice: the
+  same card, for the same run, posted by each replica. It happened whenever the replicas' sweeps
+  lined up, which a rollout that starts them in the same second does until the next restart. Now
+  one replica sweeps at a time. While replicas of the previous version are still running, an
+  announcement can still be posted twice. No migration.
+
 ## [0.160.0] — 2026-12-16
 
 The platform's administration can move a tool server between areas with its credential

@@ -33,6 +33,7 @@ type Reporter struct {
 	accounts      Accounts
 	approvals     Approvals
 	connections   Connections
+	turns         Turns
 	tickets       ticket.ApprovalRoutes
 	outcomes      Outcomes
 	content       engine.ContentStore
@@ -62,12 +63,11 @@ func NewReporter(
 	}
 }
 
-// Sweep says what has not been said, and answers how many messages left.
-//
-// One unreachable conversation does not silence the others: a workspace the
-// bot was removed from would otherwise stop every area's notifications, and
-// the failure would show up as silence, which is the hardest thing to notice.
-func (r *Reporter) Sweep(ctx context.Context, limit int) (int, error) {
+// sweep is one pass, run on this replica's turn. One unreachable conversation
+// does not silence the others: a workspace the bot was removed from would
+// otherwise stop every area's notifications, and the failure would show up as
+// silence, which is the hardest thing to notice.
+func (r *Reporter) sweep(ctx context.Context, limit int) (int, error) {
 	pending, err := r.reports.Unreported(ctx, r.clock().Add(-Window), limit)
 	if err != nil {
 		return 0, fmt.Errorf("channel: read what is unreported: %w", err)

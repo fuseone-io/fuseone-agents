@@ -25,6 +25,7 @@ owner, which nobody deploys.
 type reporterParts struct {
 	reports     channel.Reports
 	deliveries  channel.Deliveries
+	turns       channel.Turns
 	rooms       channel.Conversations
 	poster      channel.Poster
 	approvers   channel.Approvers
@@ -51,9 +52,12 @@ func reporterPartsFor(p *workerParts, baseURL string) reporterParts {
 	return reporterParts{
 		reports:    deliveries,
 		deliveries: deliveries,
-		rooms:      channel.NewConfigured(store),
-		poster:     channel.NewRouter(connect.New(store)),
-		approvers:  auth.NewPostgres(p.configPool),
+		// Every worker replica sweeps; the turn is what lets only one of them
+		// post a given pass.
+		turns:     deliveries,
+		rooms:     channel.NewConfigured(store),
+		poster:    channel.NewRouter(connect.New(store)),
+		approvers: auth.NewPostgres(p.configPool),
 		// Reads where people are reachable, and cannot configure anything: the
 		// type it holds has no method that does.
 		accounts:    admin.NewChannelFacts(p.configPool, store),
@@ -72,7 +76,8 @@ func reporterPartsFor(p *workerParts, baseURL string) reporterParts {
 func announcingReporter(parts reporterParts) *channel.Reporter {
 	return channel.NewReporter(
 		parts.reports, parts.rooms, parts.poster, time.Now, slog.Default(),
-	).WithDeliveries(parts.deliveries).WithBaseURL(parts.baseURL).
+	).WithDeliveries(parts.deliveries).WithTurns(parts.turns).
+		WithBaseURL(parts.baseURL).
 		// Who may decide, and where to reach them. Both are read once per
 		// sweep and neither grants anything: the button is checked by the
 		// console's own path wherever it is pressed.
