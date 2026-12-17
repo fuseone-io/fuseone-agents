@@ -30,6 +30,13 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.159.0] — 2026-12-16
+
+A classification now stands for every version of a tool it was made about, so a server that
+answers with two versions at once no longer sends classified tools back to review after a
+deploy (#523). One migration, nothing to configure. Nothing in this release adds a rollback
+floor; the floors of 0.156.0 hold.
+
 ### Upgrade notes
 
 - Migration 0132 adds one table and completes existing rulings with the approvals already in
@@ -43,17 +50,17 @@ field" is a commit message.
   and approving again only swapped which worker refused it. A ruling now stands for every
   version it was made about, and a version already approved that comes back is not reviewed
   again. A ruling with another effect starts over: the versions it does not name go back to
-  review.
+  review (#523).
 - The console lists a tool for review when any running worker holds a version nobody approved,
   shows every version in use, and settles them in one ruling. That includes a tool nobody
-  had classified yet.
+  had classified yet (#523).
 - Two people classifying two versions of a new tool at the same moment no longer lose one of
-  the approvals.
+  the approvals (#523).
 
 ### Changed
 
 - Classifying in bulk asks for confirmation before giving a tool a weaker effect than it was
-  ruled, and names each one.
+  ruled, and names each one (#523).
 
 ## [0.158.0] — 2026-12-16
 
