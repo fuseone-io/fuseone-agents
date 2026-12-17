@@ -6,7 +6,7 @@ import { MoveServerDialog } from "@/features/integrations/mcp/move-server-dialog
 import { moveOffered } from "@/features/integrations/mcp/move-offer";
 import { pathOf, scopeListsRoute } from "@/test/scope-lists-routes";
 
-// Moving a server of the installation to the area that owns it (NT-019).
+// Moving a server to the company or area that owns it (NT-019).
 
 type Sent = { ifMatch: string | null; body: Record<string, unknown> };
 
@@ -49,7 +49,7 @@ async function chooseArea(area: string) {
   return user;
 }
 
-describe("moving a server out of the installation", () => {
+describe("moving a server to a company or area", () => {
   it("moves it to the chosen area, against the revision the page read", async () => {
     const { sent, onMoved } = mount();
     const user = await chooseArea("Financeiro");
@@ -150,12 +150,13 @@ it("keeps saying to reload after the revision went stale, whatever the target", 
 });
 
 describe("when the page offers the move", () => {
-  it("offers it to the platform for a remote server at the installation, and in no other case", () => {
+  it("offers it to the platform for a remote server wherever it is stored, and in no other case", () => {
     const platform = { platformConfigure: true };
+    const remoteAt = (scopeKind: string) => ({ transport: "http" as const, scopeKind });
     expect(moveOffered(platform, { transport: "http" })).toBe(true);
-    expect(moveOffered(platform, { transport: "http", scopeKind: "installation" })).toBe(true);
+    expect(moveOffered(platform, remoteAt("installation"))).toBe(true);
     expect(moveOffered(platform, { transport: "stdio" })).toBe(false);
-    expect(moveOffered(platform, { transport: "http", scopeKind: "area" })).toBe(false);
+    expect(moveOffered(platform, remoteAt("area"))).toBe(true);
     expect(moveOffered({ platformConfigure: false }, { transport: "http" })).toBe(false);
   });
 });

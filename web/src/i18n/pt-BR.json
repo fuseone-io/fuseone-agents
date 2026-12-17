@@ -2247,7 +2247,7 @@
     "move": {
       "action": "Mover para…",
       "title": "Mover {{name}} para uma empresa ou área",
-      "description": "O servidor sai da instalação e passa a ser só da empresa ou área escolhida: mesmo nome, configuração, credencial e ferramentas. As outras áreas deixam de vê-lo e de usá-lo. Antes, a política de egress do destino precisa listar as origens dele.",
+      "description": "O servidor passa a ser só da empresa ou área escolhida: mesmo nome, configuração, credencial e ferramentas. Quem fica fora do destino deixa de vê-lo e de usá-lo. As classificações da plataforma continuam valendo; as feitas pela área de origem não vão junto. Antes, a política de egress do destino precisa listar as origens dele.",
       "companyRequired": "Informe a empresa.",
       "submit": "Mover",
       "moved": "Servidor movido para {{scope}}.",
@@ -2256,7 +2256,6 @@
       "strandedHint": "Depois da mudança, as execuções desses agentes que chamarem ferramentas deste servidor serão bloqueadas pelo Gate.",
       "strand": "Mover mesmo assim, sabendo que esses agentes perdem as ferramentas deste servidor",
       "egressRefused": "A política de egress de {{scope}} não lista {{origin}}. Peça à administração da plataforma para acrescentar essa origem antes de mover.",
-      "notAtInstallation": "Este servidor já não está na instalação. Recarregue a página.",
       "stale": "O servidor mudou desde que a página foi aberta. Recarregue antes de mover."
     },
     "signIn": {

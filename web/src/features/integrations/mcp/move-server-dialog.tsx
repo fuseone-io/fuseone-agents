@@ -32,8 +32,8 @@ type MoveValues = z.infer<typeof schema>;
 const pathOf = (s: { company: string; area: string }) => (s.area ? `${s.company}/${s.area}` : s.company);
 
 /**
- * Moves a server of the installation to the company or area that owns it
- * (NT-019). The platform's act alone, against the revision the page opened
+ * Moves a server to the company or area that owns it, from wherever it is
+ * stored (NT-019). The platform's act alone, against the revision the page opened
  * on: after a 412 nothing more is sent, and the page's reload brings a new
  * revision and a new dialog. When published agents outside the target name
  * the server's tools, they are listed, and the move goes ahead only once

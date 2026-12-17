@@ -82,8 +82,8 @@ integrations and the ones above it. Nothing here is done by an agent.
   existed. Every area inherits them, including servers one area runs for itself. The rule
   that the installation is inherited by every area stays. What changes is where those
   servers are stored: a platform-only door moves a server out of the installation, and
-  re-seals its secret under the new scope. See [Moving a server out of the
-  installation](#moving-a-server-out-of-the-installation).
+  re-seals its secret under the new scope. See [Moving a server to another
+  scope](#moving-a-server-to-another-scope).
 - **An area's administrator binds people to the area's own channel connection**
   (decided by Kleber on 2026-11-16, when phase 4 was planned). Only people who hold a
   grant inside the connection's scope may be bound there. Whoever owns a Slack app holds
@@ -481,17 +481,24 @@ any of them.
     (`internal/httpapi/channels.go:228-233`).
   - **Choosing a `runAs` user**, which needs `identity:write` (`channels.go:361`).
 
-### Moving a server out of the installation
+### Moving a server to another scope
 
-A server keeps its name, configuration, secret, tools and rulings. Only its scope
-changes, from the installation to a company or one of its areas. This phase moves out
-of the installation only. A server already stored at a company or area is not moved:
-its owner's rulings sit at its old scope, and nothing would carry them.
+A server keeps its name, configuration, secret, tools and the platform's rulings. Only
+its scope changes, to a company or one of its areas.
+
+The first release moved out of the installation only, because the owner's rulings of a
+server stored at a company or area sit at its old scope and nothing would carry them.
+**Since 2026-12-16 a server also moves from one company or area to another.** The case
+was a server registered under the wrong area whose credential nobody had at hand: removing
+and registering it again would have lost the credential. The old owner's rulings are not
+carried. They stay at the old scope, where they apply to nothing, and the new owner rules
+on whatever the platform did not. A server does not move to the installation, which would
+offer it to every area.
 
 **The door.** `POST /admin/integrations/mcp-servers/{name}/move`, body `{company, area, strand}`, `If-Match`
 required. Only the platform's administration may use it (`provider:write` at
-`adminScope`). Moving a server out of the installation takes it away from every other
-area, so no area may do that on its own.
+`adminScope`). Moving a server takes it away from every scope outside the target, so no
+area may do that on its own.
 
 **What it refuses, before writing anything:**
 
@@ -500,9 +507,9 @@ area, so no area may do that on its own.
 | A stale `If-Match` | 412 |
 | A local (stdio) server. Outside the installation a server is remote, and migration `0110` holds that in the database | 400 `fuseone:invalid-input` |
 | A target that is not a registered company or area, or is written in another form (`realScope`) | 400 `fuseone:invalid-input` |
-| A server already outside the installation | 409 |
+| The scope the server is already stored at | 400 `fuseone:invalid-input` |
 | An origin the target's egress policy does not admit: the server's URL, its OAuth token endpoint, its GitHub App API base. Same rule as the PUT: the area's policy, else its company's, never both | 400 `fuseone:egress-not-allowed`, naming the origin |
-| Published agents outside the target that use the server's tools, unless the request says `strand: true` | 409 `fuseone:move-strands-agents`, listing the agent ids and scopes |
+| Published agents that reach the server now, are outside the target and use its tools, unless the request says `strand: true` | 409 `fuseone:move-strands-agents`, listing the agent ids and scopes |
 
 The last refusal is there because the move has an effect beyond the row. `checkScope`
 (`internal/gate/checks.go:62-67`) blocks a tool whose scope does not contain the run's
@@ -527,11 +534,11 @@ too, as [Enforcement](#enforcement) states:
 
 1. The name lock `mcp_server:<name>`. Every write to the server takes it first, so a PUT
    and a move of the same server never interleave.
-2. The row guard at the installation key, then at the target key.
+2. The row guard at the key it is stored at, then at the target key.
 3. The egress policies lock, shared, to check the origins.
-4. Reveal the secret at the installation key. The sealed data names the scope
+4. Reveal the secret at the stored key. The sealed data names the scope
    (`contextFor`, `internal/settings/settings.go:275-278`), so it opens only there.
-5. Delete the installation row, insert the target row with the same value, and seal the
+5. Delete the stored row, insert the target row with the same value, and seal the
    secret again under the target's key.
    - The unique name index (`0108`) holds, because each statement is checked on its own
      and the old row is already gone.
@@ -542,8 +549,8 @@ too, as [Enforcement](#enforcement) states:
    this step the worker hands them nothing after the move (`sameServerRow`,
    `integrations.go:691`), while the presence check still reports them, because it
    reads no scope (`integrations.go:645-659`).
-7. Record `mcp_server.moved` in `admin_events` at both scopes, with the old and new
-   scope, so the platform's trail and the area's both show it.
+7. Record `mcp_server.moved` in `admin_events` at the platform, at the area it left and
+   at the one it reached, with the old and new scope, so each trail shows it.
 
 **What the move keeps as it is:**
 
@@ -555,7 +562,7 @@ too, as [Enforcement](#enforcement) states:
 - **The tools' rows.** They are stored at the installation with `value.server`, and
   their scope is read from the server's row (`mcp_server_scope.go:59-99`).
 
-**What the move ends:** a pending rediscovery or probe stored at the installation. The
+**What the move ends:** a pending rediscovery or probe stored at the old scope. The
 worker skips a request whose scope no longer matches. Ask again after the move.
 
 **When the worker notices.** Its reconnect fingerprint includes `updated_at`

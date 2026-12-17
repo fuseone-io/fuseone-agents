@@ -16,9 +16,8 @@ import (
 )
 
 /*
-Moving a server out of the installation (NT-019, "Moving a server out of the
-installation"). A server stored at the installation before areas had their
-own is moved to the area that owns it: same name, configuration, secret and
+Moving a server to the company or area that owns it (NT-019, "Moving a
+server to another scope"), from the installation or from another scope: same name, configuration, secret and
 tools, at another scope, with its secret sealed again there and every refusal
 answered before anything is written.
 */
@@ -209,7 +208,7 @@ func TestMoveMCPServer_refusesBeforeWritingAnything(t *testing.T) {
 			is:    func(err error) bool { var r *admin.EgressRefusal; return errors.As(err, &r) },
 		},
 		{
-			name: "a server already outside the installation", allow: true,
+			name: "the scope it is already at", allow: true,
 			setup: func(t *testing.T, w moveWorld) admin.MCPServerMove {
 				rev, err := w.move(t, admin.MCPServerMove{})
 				if err != nil {
@@ -217,7 +216,15 @@ func TestMoveMCPServer_refusesBeforeWritingAnything(t *testing.T) {
 				}
 				return admin.MCPServerMove{Expect: ifMatch(t, rev)}
 			},
-			is: func(err error) bool { return errors.Is(err, admin.ErrMoveNotAtInstallation) },
+			is: func(err error) bool { return errors.Is(err, admin.ErrMoveAlreadyThere) },
+		},
+		{
+			name: "a stale If-Match at an area", allow: true,
+			setup: func(t *testing.T, w moveWorld) admin.MCPServerMove {
+				w.toOps(t)
+				return admin.MCPServerMove{Expect: ifMatch(t, w.revision)}
+			},
+			is: func(err error) bool { var s *domain.StaleError; return errors.As(err, &s) },
 		},
 		{
 			name: "a local server", allow: true,
@@ -321,4 +328,109 @@ func storedAt(t *testing.T, pool *pgxpool.Pool) string {
 		t.Fatalf("read rows: %v", err)
 	}
 	return out
+}
+
+var opsScope = domain.Scope{Company: "acme", Area: "ops"}
+
+// toOps registers acme/ops, admits the server there and moves it, answering
+// the revision it has at the area.
+func (w moveWorld) toOps(t *testing.T) domain.Revision {
+	t.Helper()
+	if _, err := w.pool.Exec(context.Background(), `
+		insert into scopes (company_id, area_id, label) values ('acme', 'ops', 'Ops') on conflict do nothing`); err != nil {
+		t.Fatalf("register acme/ops: %v", err)
+	}
+	if err := w.integrations.PutMCPEgressPolicy(context.Background(), "usr_ana", platform, admin.MCPEgressPolicy{
+		Scope: opsScope, Origins: []string{"https://mcp.example.com"},
+	}); err != nil {
+		t.Fatalf("PutMCPEgressPolicy: %v", err)
+	}
+	rev, err := w.move(t, admin.MCPServerMove{To: opsScope, Strand: true})
+	if err != nil {
+		t.Fatalf("move to %s: %v", opsScope, err)
+	}
+	return rev
+}
+
+// From one area to another: nobody has the secret at hand, so it is opened at
+// the area it leaves and sealed again at the one it reaches.
+func TestMoveMCPServer_betweenAreas_carriesEverySecret(t *testing.T) {
+	ctx := context.Background()
+	w := withMovableServer(t, true)
+	rev := w.toOps(t)
+	if err := w.integrations.PutMCPPersonalCredential(ctx, "usr_bia", opsScope,
+		movable, domain.MCPCredentialPatch{Token: ptr("tok_bia")}); err != nil {
+		t.Fatalf("PutMCPPersonalCredential: %v", err)
+	}
+	if err := w.store.Put(ctx, settings.Setting{
+		ScopeKind: settings.ScopeArea, Scope: opsScope, Kind: settings.KindMCPOAuthLogin, Name: movable,
+		Secret: "login-secret", Enabled: true, UpdatedBy: "usr_ana",
+	}); err != nil {
+		t.Fatalf("store the sign-in's secret: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = w.pool.Exec(context.Background(), `delete from settings where kind = $1`, string(settings.KindMCPOAuthLogin))
+	})
+
+	if _, err := w.move(t, admin.MCPServerMove{Expect: ifMatch(t, rev)}); err != nil {
+		t.Fatalf("MoveMCPServer: %v", err)
+	}
+
+	servers, err := w.integrations.MCPServers(ctx)
+	if err != nil || len(servers) != 1 || servers[0].Scope != cxScope {
+		t.Fatalf("servers = %+v, %v; want %s at %s alone", servers, err, movable, cxScope)
+	}
+	if creds, err := w.integrations.MCPCredentials(ctx, movable); err != nil || creds.Token != "tok_movable" {
+		t.Errorf("token = %q, %v; want the one sealed at acme/ops", creds.Token, err)
+	}
+	creds, ok, err := w.integrations.MCPPersonalCredential(ctx, cxScope, movable, "usr_bia")
+	if err != nil || !ok || creds.Token != "tok_bia" {
+		t.Errorf("personal credential = %+v, %v, %v; want Bia's", creds, ok, err)
+	}
+	login, err := w.store.Reveal(ctx, settings.ScopeArea, cxScope, settings.KindMCPOAuthLogin, movable)
+	if err != nil || login.Secret != "login-secret" {
+		t.Errorf("sign-in's secret = %q, %v; want it opened at the new area", login.Secret, err)
+	}
+	if _, err := w.store.Reveal(ctx, settings.ScopeArea, opsScope, settings.KindMCPOAuthLogin, movable); !errors.Is(err, settings.ErrNotFound) {
+		t.Errorf("sign-in's secret at the old area = %v, want it gone", err)
+	}
+}
+
+// The area it leaves sees it leave, and from where.
+func TestMoveMCPServer_betweenAreas_isRecordedAtThePlatformAndBothAreas(t *testing.T) {
+	w := withMovableServer(t, true)
+	rev := w.toOps(t)
+	var last int64
+	if err := w.pool.QueryRow(context.Background(), `select coalesce(max(event_id), 0) from admin_events`).Scan(&last); err != nil {
+		t.Fatalf("last event: %v", err)
+	}
+	if _, err := w.move(t, admin.MCPServerMove{Expect: ifMatch(t, rev)}); err != nil {
+		t.Fatalf("MoveMCPServer: %v", err)
+	}
+	var recorded string
+	if err := w.pool.QueryRow(context.Background(), `
+		select string_agg(company_id || '/' || area_id || ' ' || (detail->>'from') || '>' || (detail->>'to'), ', ' order by area_id)
+		from admin_events where event_id > $1 and action = 'mcp_server.moved'`, last).Scan(&recorded); err != nil {
+		t.Fatalf("read events: %v", err)
+	}
+	move := " acme/ops>acme/cx"
+	if want := "acme/cx" + move + ", acme/ops" + move + ", " + string(platform.Company) + "/" + string(platform.Area) + move; recorded != want {
+		t.Errorf("recorded = %q, want %q", recorded, want)
+	}
+}
+
+// Only agents that reach the server now can lose it: one of a third area was
+// blocked before the move and is not its doing.
+func TestMoveMCPServer_betweenAreas_namesOnlyTheAgentsThatLoseIt(t *testing.T) {
+	w := withMovableServer(t, true)
+	rev := w.toOps(t)
+	loses := plantAgent(t, w.pool, "acme", "ops", movable+".lookup")
+	plantAgent(t, w.pool, "acme", "cx", movable+".lookup")
+	plantAgent(t, w.pool, "acme", "finance", movable+".lookup")
+
+	_, err := w.move(t, admin.MCPServerMove{Expect: ifMatch(t, rev)})
+	var stranded *admin.MoveStrandsAgents
+	if !errors.As(err, &stranded) || len(stranded.Agents) != 1 || stranded.Agents[0].Agent != loses {
+		t.Fatalf("MoveMCPServer = %v %+v, want %s alone", err, stranded, loses)
+	}
 }
