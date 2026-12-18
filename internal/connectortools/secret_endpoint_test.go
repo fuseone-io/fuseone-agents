@@ -27,6 +27,10 @@ func tokenInstances() map[string]Instance {
 		"elasticsearch": {Connector: "elasticsearch", Elasticsearch: ElasticsearchConfig{
 			BaseURL: "https://es.example:9200", Username: "reader", Index: "logs-*",
 		}},
+		"keycloak": {Connector: "keycloak", Keycloak: KeycloakConfig{
+			BaseURL: "https://sso.example/auth", Realm: "customers", ClientID: "fuseone-agent",
+			ManagedClients: []KeycloakManagedClient{{ID: "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", ClientID: "portal"}},
+		}},
 		"evidence": {Connector: "evidence", Evidence: EvidenceConfig{
 			BaseURL: "https://source.example", AuthHeader: "X-Api-Token", AuthPrefix: "Token ",
 			Rows: "result",
@@ -52,6 +56,10 @@ func TestSecretEndpoint_eachFieldThatAddressesTheToken_changesIt(t *testing.T) {
 		{"base url path", "evidence", func(i *Instance) { i.Evidence.BaseURL = "https://source.example/v2" }},
 		{"header", "evidence", func(i *Instance) { i.Evidence.AuthHeader = "X-Other" }},
 		{"prefix", "evidence", func(i *Instance) { i.Evidence.AuthPrefix = "" }},
+		{"base url", "keycloak", func(i *Instance) { i.Keycloak.BaseURL = "https://sso-new.example/auth" }},
+		{"base url context path", "keycloak", func(i *Instance) { i.Keycloak.BaseURL = "https://sso.example" }},
+		{"realm", "keycloak", func(i *Instance) { i.Keycloak.Realm = "partners" }},
+		{"client id", "keycloak", func(i *Instance) { i.Keycloak.ClientID = "other-agent" }},
 	}
 	for _, tc := range moves {
 		t.Run(tc.connector+" "+tc.name, func(t *testing.T) {
@@ -75,6 +83,7 @@ func TestSecretEndpoint_fieldsThatDoNotAddressTheToken_keepIt(t *testing.T) {
 		"cloudflare":    func(i *Instance) { i.Cloudflare.ListID = "other"; i.Cloudflare.MaxBlocksPerDay = 3 },
 		"elasticsearch": func(i *Instance) { i.Elasticsearch.Index = "other-*"; i.Elasticsearch.MaxWindowDays = 2 },
 		"evidence":      func(i *Instance) { i.Evidence.Rows = "data"; i.Evidence.MaxEvents = 5 },
+		"keycloak":      func(i *Instance) { i.Keycloak.ManagedClients = nil },
 	}
 	for connector, edit := range edits {
 		t.Run(connector, func(t *testing.T) {

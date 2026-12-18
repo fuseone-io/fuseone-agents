@@ -10,6 +10,7 @@ var catalog = []Connector{
 	cloudflareConnector,
 	elasticsearchConnector,
 	evidenceConnector,
+	keycloakConnector,
 	objectStorageConnector,
 	identityConnector,
 	kubernetesConnector,

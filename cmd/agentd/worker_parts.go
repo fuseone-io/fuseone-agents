@@ -131,14 +131,9 @@ func openWorkerParts(ctx context.Context, dsn string) (*workerParts, error) {
 		),
 		connectortools.NewPostgresSQLExecutor(nil),
 	)
-	parts.native = connectortools.New(
+	parts.native = withNativeRuntimes(connectortools.New(
 		parts.catalog, parts.catalog, parts.content, vaultClient,
-	).WithSQLRuntime(sqlRuntime).
-		WithCloudflare(connectortools.NewCloudflareBlocker(
-			connectortools.NewHTTPCloudflareClient(nil),
-		)).
-		WithElasticsearch(connectortools.NewHTTPElasticsearchClient(nil)).
-		WithEvidence(connectortools.NewHTTPEvidenceClient(nil))
+	).WithSQLRuntime(sqlRuntime))
 	if parts.configPool != nil {
 		graviteeAccess := connectortools.NewGraviteeAccessResolver(connectorSettings, vaultClient)
 		graviteeRemote := connectortools.NewHTTPGraviteeClient(nil)

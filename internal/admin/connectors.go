@@ -109,6 +109,9 @@ func connectorInstanceDetail(
 			"maxEntries":      instance.Cloudflare.MaxEntries,
 		}
 	}
+	if instance.Connector == "keycloak" {
+		detail["keycloak"] = keycloakDetail(instance.Keycloak)
+	}
 	if instance.Connector == "vault" {
 		detail["vault"] = map[string]any{
 			"address":             instance.Vault.Address,

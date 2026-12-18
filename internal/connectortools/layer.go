@@ -25,6 +25,7 @@ type Layer struct {
 	cloudflare    *CloudflareBlocker
 	elasticsearch ElasticsearchSearcher
 	evidence      EvidenceFetcher
+	keycloak      *KeycloakClients
 
 	mu        sync.RWMutex
 	instances map[instanceKey]Instance
@@ -256,6 +257,9 @@ func (l *Layer) Schema(id domain.ToolID) (string, string, map[string]any, bool) 
 		if instance.Connector == "cloudflare" {
 			description = cloudflareDescription(instance, op)
 		}
+		if instance.Connector == "keycloak" {
+			description = keycloakDescription(instance, op)
+		}
 		return string(id), description, schema, ok && instance.Enabled && instance.offers(op)
 	}
 	if schemas, ok := l.catalog.(interface {
@@ -373,6 +377,8 @@ func (l *Layer) Invoke(ctx context.Context, call engine.Call) (engine.ToolResult
 		return l.invokeElasticsearchNative(ctx, instance, op, call)
 	case "evidence":
 		return l.invokeEvidenceNative(ctx, instance, op, call)
+	case "keycloak":
+		return l.invokeKeycloakNative(ctx, instance, op, call)
 	default:
 		return failed(CodeConnectorUnavailable), nil
 	}
@@ -408,6 +414,7 @@ func cloneInstance(in Instance) Instance {
 	out.Evidence = cloneEvidence(in.Evidence)
 	out.Cloudflare.ProtectedRanges = slices.Clone(in.Cloudflare.ProtectedRanges)
 	out.Cloudflare.Lists = slices.Clone(in.Cloudflare.Lists)
+	out.Keycloak.ManagedClients = slices.Clone(in.Keycloak.ManagedClients)
 	out.SharedWith = slices.Clone(in.SharedWith)
 	return out
 }

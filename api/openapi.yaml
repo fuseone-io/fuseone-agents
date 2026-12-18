@@ -9130,6 +9130,7 @@ components:
         cloudflare: { $ref: '#/components/schemas/ConnectorCloudflareConfig' }
         elasticsearch: { $ref: '#/components/schemas/ConnectorElasticsearchConfig' }
         evidence: { $ref: '#/components/schemas/ConnectorEvidenceSummary' }
+        keycloak: { $ref: '#/components/schemas/ConnectorKeycloakConfig' }
 
     ConnectorInstanceDetail:
       type: object
@@ -9156,6 +9157,7 @@ components:
         cloudflare: { $ref: '#/components/schemas/ConnectorCloudflareConfig' }
         elasticsearch: { $ref: '#/components/schemas/ConnectorElasticsearchConfig' }
         evidence: { $ref: '#/components/schemas/ConnectorEvidenceConfig' }
+        keycloak: { $ref: '#/components/schemas/ConnectorKeycloakConfig' }
         sharedWith:
           type: array
           items: { type: string }
@@ -9465,6 +9467,48 @@ components:
           maximum: 30
           description: Window ceiling in days; zero means the default (7).
 
+    ConnectorKeycloakConfig:
+      type: object
+      required: [baseUrl, realm, clientId]
+      description: >
+        One Keycloak realm whose listed clients the connector reads (NT-021).
+        The sealed token is the connector client's secret. Changing baseUrl,
+        realm or clientId needs the token again; a stored secret never follows
+        a changed endpoint.
+      properties:
+        baseUrl:
+          type: string
+          description: >
+            Server root as the platform reaches it, context path included —
+            https://sso.example for Keycloak 17+ on Quarkus,
+            https://sso.example/auth for the legacy distribution.
+        realm:
+          type: string
+          maxLength: 255
+          description: The only realm the instance touches. master is refused.
+        clientId:
+          type: string
+          maxLength: 255
+          description: The connector's own confidential client in that realm.
+        managedClients:
+          type: array
+          maxItems: 100
+          description: >
+            The clients the instance may touch, each pinned by Keycloak's
+            internal id. Built-in clients and the connector's own client are
+            refused. Absent or empty means none.
+          items: { $ref: '#/components/schemas/ConnectorKeycloakManagedClient' }
+
+    ConnectorKeycloakManagedClient:
+      type: object
+      required: [id, clientId]
+      properties:
+        id:
+          type: string
+          maxLength: 36
+          description: Keycloak's internal id, shown in the client's URL in its admin console.
+        clientId: { type: string, maxLength: 255 }
+
     ConnectorEvidenceMatch:
       type: object
       description: One field holding one value.
@@ -9589,7 +9633,7 @@ components:
       properties:
         connector:
           type: string
-          description: Connector shape, such as vault, sql, gravitee, cloudflare, elasticsearch or evidence.
+          description: Connector shape, such as vault, sql, gravitee, cloudflare, elasticsearch, evidence or keycloak.
         enabled:
           type: boolean
           default: true
@@ -9602,6 +9646,7 @@ components:
         cloudflare: { $ref: '#/components/schemas/ConnectorCloudflareConfig' }
         elasticsearch: { $ref: '#/components/schemas/ConnectorElasticsearchConfig' }
         evidence: { $ref: '#/components/schemas/ConnectorEvidenceConfig' }
+        keycloak: { $ref: '#/components/schemas/ConnectorKeycloakConfig' }
         token:
           type: string
           description: >

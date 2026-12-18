@@ -5462,6 +5462,7 @@ export interface components {
             cloudflare?: components["schemas"]["ConnectorCloudflareConfig"];
             elasticsearch?: components["schemas"]["ConnectorElasticsearchConfig"];
             evidence?: components["schemas"]["ConnectorEvidenceSummary"];
+            keycloak?: components["schemas"]["ConnectorKeycloakConfig"];
         };
         /** @description The authored, non-secret configuration available only to connector configurers. SQL text is present because editing any other SQL field must not erase or replace a registered query. Gravitee's fixed Vault location is present for the same read-edit-write reason. Token presence is metadata; token bytes and generated credentials never leave storage. */
         ConnectorInstanceDetail: {
@@ -5481,6 +5482,7 @@ export interface components {
             cloudflare?: components["schemas"]["ConnectorCloudflareConfig"];
             elasticsearch?: components["schemas"]["ConnectorElasticsearchConfig"];
             evidence?: components["schemas"]["ConnectorEvidenceConfig"];
+            keycloak?: components["schemas"]["ConnectorKeycloakConfig"];
             /** @description The areas of the instance's company that also use its tools (NT-020). Only on an instance stored at an area that is not a Vault. */
             sharedWith?: string[];
         };
@@ -5629,6 +5631,22 @@ export interface components {
             /** @description Window ceiling in days; zero means the default (7). */
             maxWindowDays?: number;
         };
+        /** @description One Keycloak realm whose listed clients the connector reads (NT-021). The sealed token is the connector client's secret. Changing baseUrl, realm or clientId needs the token again; a stored secret never follows a changed endpoint. */
+        ConnectorKeycloakConfig: {
+            /** @description Server root as the platform reaches it, context path included — https://sso.example for Keycloak 17+ on Quarkus, https://sso.example/auth for the legacy distribution. */
+            baseUrl: string;
+            /** @description The only realm the instance touches. master is refused. */
+            realm: string;
+            /** @description The connector's own confidential client in that realm. */
+            clientId: string;
+            /** @description The clients the instance may touch, each pinned by Keycloak's internal id. Built-in clients and the connector's own client are refused. Absent or empty means none. */
+            managedClients?: components["schemas"]["ConnectorKeycloakManagedClient"][];
+        };
+        ConnectorKeycloakManagedClient: {
+            /** @description Keycloak's internal id, shown in the client's URL in its admin console. */
+            id: string;
+            clientId: string;
+        };
         /** @description One field holding one value. */
         ConnectorEvidenceMatch: {
             field?: string;
@@ -5703,7 +5721,7 @@ export interface components {
             queries: components["schemas"]["ConnectorEvidenceQuery"][];
         };
         ConnectorInstanceInput: {
-            /** @description Connector shape, such as vault, sql, gravitee, cloudflare, elasticsearch or evidence. */
+            /** @description Connector shape, such as vault, sql, gravitee, cloudflare, elasticsearch, evidence or keycloak. */
             connector: string;
             /** @default true */
             enabled: boolean;
@@ -5716,6 +5734,7 @@ export interface components {
             cloudflare?: components["schemas"]["ConnectorCloudflareConfig"];
             elasticsearch?: components["schemas"]["ConnectorElasticsearchConfig"];
             evidence?: components["schemas"]["ConnectorEvidenceConfig"];
+            keycloak?: components["schemas"]["ConnectorKeycloakConfig"];
             /** @description Connector token to seal. Only connectors that authenticate with a token of their own accept it; bound connectors such as SQL and Gravitee reject it. */
             token?: string;
             /** @description Remove the stored token. An enabled connector that authenticates directly is refused unless the same request also supplies a replacement. Bound connectors never keep a token of their own. */

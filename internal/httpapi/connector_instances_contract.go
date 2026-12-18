@@ -29,6 +29,7 @@ func connectorInstanceInput(
 		Cloudflare:    cloudflareConfigFromInput(body.Cloudflare),
 		Elasticsearch: elasticsearchConfigFromInput(body.Elasticsearch),
 		Evidence:      evidenceConfigFromInput(body.Evidence),
+		Keycloak:      keycloakConfigFromInput(body.Keycloak),
 	}
 	clear := body.ClearToken != nil && *body.ClearToken
 	return settings.ScopeKind(body.ScopeKind), scope, instance, body.Token, clear, nil
@@ -121,6 +122,9 @@ func connectorInstanceResponse(instance connectortools.ConfiguredInstance) opena
 	if instance.Connector == "elasticsearch" {
 		item.Elasticsearch = ptr(elasticsearchConfigToAPI(instance.Elasticsearch))
 	}
+	if instance.Connector == "keycloak" {
+		item.Keycloak = ptr(keycloakConfigToAPI(instance.Keycloak))
+	}
 	if instance.Connector == "evidence" {
 		item.Evidence = ptr(openapi.ConnectorEvidenceSummary{
 			BaseUrl: instance.Evidence.BaseURL, Queries: len(instance.Evidence.Queries),
@@ -154,6 +158,9 @@ func connectorInstanceDetailResponse(instance connectortools.ConfiguredInstance)
 	}
 	if instance.Connector == "evidence" {
 		item.Evidence = evidenceConfigToAPI(instance.Evidence)
+	}
+	if instance.Connector == "keycloak" {
+		item.Keycloak = ptr(keycloakConfigToAPI(instance.Keycloak))
 	}
 	return item
 }

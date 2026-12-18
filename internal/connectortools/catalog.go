@@ -87,6 +87,10 @@ func schemaFor(operationID string) (map[string]any, bool) {
 		return evidenceCollectSchema(), true
 	case "evidence.analyze":
 		return evidenceAnalyzeSchema(), true
+	case "keycloak.list_clients":
+		return keycloakListSchema(), true
+	case "keycloak.get_client":
+		return keycloakClientSchema(), true
 	default:
 		return nil, false
 	}
