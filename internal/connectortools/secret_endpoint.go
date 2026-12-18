@@ -27,6 +27,9 @@ func SecretEndpoint(instance Instance) (string, bool) {
 	case "evidence":
 		cfg := instance.Evidence
 		fields = []string{endpointURL(cfg.BaseURL), cfg.AuthHeader, cfg.AuthPrefix}
+	case "keycloak":
+		cfg := instance.Keycloak
+		fields = []string{keycloakBaseURL(cfg), cfg.Realm, cfg.ClientID}
 	default:
 		return "", false
 	}
