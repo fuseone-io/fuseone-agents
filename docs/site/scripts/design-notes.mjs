@@ -25,6 +25,7 @@ export const designDocs = [
   ["NT-018-authoring-workbench.md", "One screen to build an agent by conversation, rehearse it live, correct it and experiment."],
   ["NT-019-integrations-per-area.md", "Each area connects its own tool servers, model providers, connectors and channels."],
   ["NT-020-connector-reach-and-move.md", "Sharing connector tools with selected areas and moving connector instances between scopes."],
+  ["NT-021-keycloak-clients.md", "Disabling and re-enabling managed Keycloak clients in one realm, under a person's decision."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,
