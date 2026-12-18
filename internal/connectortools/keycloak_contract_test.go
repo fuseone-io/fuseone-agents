@@ -20,7 +20,7 @@ The contract suite runs the HTTP client against real Keycloak servers: we do
 not own Keycloak, and NT-021 rests on behaviour only a real server shows.
 
 TEST_KEYCLOAK_URLS is a comma-separated list of server roots, context path
-included (CI runs 17.0.1 under /auth and 26.2.5 at the root, so both shapes are
+included (CI runs 17.0.1 under /auth and 26.8.3 at the root, so both shapes are
 covered). Each server needs a master-realm administrator, admin/admin unless
 TEST_KEYCLOAK_ADMIN and TEST_KEYCLOAK_ADMIN_PASSWORD say otherwise. Unset, the
 suite skips; REQUIRE_KEYCLOAK=1 turns the skip into a failure, so CI cannot
@@ -121,17 +121,50 @@ func (a *kcAdmin) realmPath(rest string) string { return "/admin/realms/" + a.re
 func (a *kcAdmin) createClient(rep map[string]any) string {
 	a.t.Helper()
 	a.call(http.MethodPost, a.realmPath("/clients"), rep, nil)
+	return a.createdID(rep["clientId"].(string))
+}
+
+// connector creates the connector's own client with the realm-management
+// roles named, set up the way the manual tells an operator to set it up, and
+// answers its config and secret.
+func (a *kcAdmin) connector(roles ...string) (KeycloakConfig, SecretValue) {
+	a.t.Helper()
+	cfg, secret := a.bareConnector(roles...)
+	if scope, ok := a.adminAPIScope(); ok {
+		id := a.createdID(cfg.ClientID)
+		a.call(http.MethodPut, a.realmPath("/clients/"+id+"/default-client-scopes/"+scope), nil, nil)
+	}
+	return cfg, secret
+}
+
+// adminAPIScope answers the id of the realm's kc-admin-api client scope.
+// Keycloak versions that have it refuse admin API tokens whose audience does
+// not name the realm's admin API, and only that scope adds the audience;
+// versions without it do not check.
+func (a *kcAdmin) adminAPIScope() (string, bool) {
+	a.t.Helper()
+	var scopes []map[string]any
+	a.call(http.MethodGet, a.realmPath("/client-scopes"), nil, &scopes)
+	for _, scope := range scopes {
+		if scope["name"] == "kc-admin-api" {
+			return scope["id"].(string), true
+		}
+	}
+	return "", false
+}
+
+func (a *kcAdmin) createdID(clientID string) string {
+	a.t.Helper()
 	var found []map[string]any
-	a.call(http.MethodGet, a.realmPath("/clients?clientId="+url.QueryEscape(rep["clientId"].(string))), nil, &found)
+	a.call(http.MethodGet, a.realmPath("/clients?clientId="+url.QueryEscape(clientID)), nil, &found)
 	if len(found) != 1 {
-		a.t.Fatalf("client %v: found %d", rep["clientId"], len(found))
+		a.t.Fatalf("client %s: found %d", clientID, len(found))
 	}
 	return found[0]["id"].(string)
 }
 
-// connector creates the connector's own client with the realm-management
-// roles named, and answers its config and secret.
-func (a *kcAdmin) connector(roles ...string) (KeycloakConfig, SecretValue) {
+// bareConnector is the connector's client with its roles and nothing else.
+func (a *kcAdmin) bareConnector(roles ...string) (KeycloakConfig, SecretValue) {
 	a.t.Helper()
 	// Keycloak 17 creates a confidential client without a secret when the
 	// representation names none, so the secret is chosen here.
@@ -272,6 +305,33 @@ func TestKeycloakContract_noViewRole_isRefused(t *testing.T) {
 			_, err = client.Client(t.Context(), cfg, access, portal)
 			var remote keycloakRemoteError
 			if !asKeycloakRemote(err, &remote) || remote.status != http.StatusForbidden {
+				t.Fatalf("err = %v", err)
+			}
+		})
+	}
+}
+
+// Where the realm has the kc-admin-api scope, the connector's client needs it:
+// the manual's setup step, proven against the server rather than asserted.
+func TestKeycloakContract_withoutTheAdminAPIScope_isUnauthorizedWhereTheRealmHasIt(t *testing.T) {
+	t.Parallel()
+	for _, base := range keycloakServers(t) {
+		t.Run(base, func(t *testing.T) {
+			t.Parallel()
+			admin := newKCAdmin(t, base)
+			if _, ok := admin.adminAPIScope(); !ok {
+				t.Skip("this version has no kc-admin-api scope and checks no audience")
+			}
+			cfg, secret := admin.bareConnector("view-clients")
+			portal := admin.createClient(map[string]any{"clientId": "portal"})
+			client := NewHTTPKeycloakClient(nil)
+			access, err := client.Token(t.Context(), cfg, secret)
+			if err != nil {
+				t.Fatalf("Token: %v", err)
+			}
+			_, err = client.Client(t.Context(), cfg, access, portal)
+			var remote keycloakRemoteError
+			if !asKeycloakRemote(err, &remote) || remote.status != http.StatusUnauthorized {
 				t.Fatalf("err = %v", err)
 			}
 		})

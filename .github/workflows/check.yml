@@ -45,13 +45,14 @@ jobs:
         run: make verify-generate-go
 
       # NT-021: the Keycloak connector's contract runs against real servers,
-      # in this job so the required checks stay the same set. Both versions in
-      # use, pinned by digest because 26.0 and 26.2 differ in ways the
-      # connector depends on; 17 under /auth and 26 at the root, so both base
+      # in this job so the required checks stay the same set. The upstream
+      # baselines of both versions in use, pinned by version and digest because
+      # minor releases change what the connector depends on (26.8 checks the
+      # admin API audience); 17 under /auth and 26 at the root, so both base
       # URL shapes are exercised. docker run, because a service container
       # cannot pass Keycloak its start-dev command. REQUIRE_KEYCLOAK turns a
       # skipped suite into a failure.
-      - name: start Keycloak 17.0.1 and 26.2.5
+      - name: start Keycloak 17.0.1 and 26.8.3
         run: |
           docker run -d --name kc17 -p 18017:8080 \
             -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
@@ -59,7 +60,7 @@ jobs:
             start-dev --http-relative-path=/auth
           docker run -d --name kc26 -p 18026:8080 \
             -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-            quay.io/keycloak/keycloak:26.2.5@sha256:4883630ef9db14031cde3e60700c9a9a8eaf1b5c24db1589d6a2d43de38ba2a9 \
+            quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 \
             start-dev
           for url in http://localhost:18017/auth http://localhost:18026; do
             for i in $(seq 1 90); do
