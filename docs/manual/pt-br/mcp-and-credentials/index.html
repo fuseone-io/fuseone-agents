@@ -193,8 +193,10 @@ catálogo:</p>
 
 <table><thead><tr><th>Campo</th><th>O que é</th></tr></thead><tbody><tr><td>ID do App</td><td>O número na página de configurações do App</td></tr><tr><td>ID da instalação</td><td>A instalação desse App na organização ou na conta</td></tr><tr><td>Chave privada</td><td>O <code dir="auto">.pem</code> gerado nas configurações do App, colado ou enviado como arquivo</td></tr><tr><td>Repositórios (opcional)</td><td>Restringe cada token a esses repositórios; em branco vale tudo o que a instalação recebeu</td></tr><tr><td>URL base da API (opcional)</td><td>Em branco para github.com; <code dir="auto">https://HOST/api/v3</code> no GitHub Enterprise Server</td></tr><tr><td>Toolsets (opcional)</td><td>Enviado como <code dir="auto">X-MCP-Toolsets</code>, para o GitHub MCP hospedado</td></tr></tbody></table>
 <p>A chave fica selada no cofre. Depois de salva, a tela só informa que há uma
-chave configurada, e deixar o campo em branco mantém a que está guardada. A
-trilha da administração registra que a credencial do App mudou, nunca a chave.</p>
+chave configurada, e deixar o campo em branco mantém a que está guardada
+enquanto o App ID e a URL base da API não mudam; mudar qualquer um dos dois
+exige a chave de novo. A trilha da administração registra que a credencial do
+App mudou, nunca a chave.</p>
 <p>O worker transforma a chave em tokens de instalação: assina um JWT de vida
 curta, troca esse JWT por um token no GitHub, guarda o token só em memória e o
 substitui cinco minutos antes de expirar. Quando a geração falha, o worker

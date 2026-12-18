@@ -190,8 +190,9 @@ the catalogue:</p>
 
 <table><thead><tr><th>Field</th><th>What it is</th></tr></thead><tbody><tr><td>App id</td><td>The number on the App’s settings page</td></tr><tr><td>Installation id</td><td>The installation of that App on the organisation or account</td></tr><tr><td>Private key</td><td>The <code dir="auto">.pem</code> generated in the App’s settings, pasted or uploaded</td></tr><tr><td>Repositories (optional)</td><td>Narrows each token to these repositories; blank means everything the installation was given</td></tr><tr><td>API base URL (optional)</td><td>Blank for github.com; <code dir="auto">https://HOST/api/v3</code> for GitHub Enterprise Server</td></tr><tr><td>Toolsets (optional)</td><td>Sent as <code dir="auto">X-MCP-Toolsets</code>, for the hosted GitHub MCP server</td></tr></tbody></table>
 <p>The key is sealed in the vault. Once saved, the screen only says that a key
-is configured, and leaving the field blank keeps it. The administration trail
-records that the App credential changed, never the key.</p>
+is configured, and leaving the field blank keeps it while the App ID and the
+API base URL stay the same; changing either needs the key again. The
+administration trail records that the App credential changed, never the key.</p>
 <p>The worker turns the key into installation tokens: it signs a short-lived JWT,
 exchanges it with GitHub for a token, keeps that token in memory only and
 replaces it five minutes before it expires. When minting fails, the worker
