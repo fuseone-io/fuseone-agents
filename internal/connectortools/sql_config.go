@@ -57,7 +57,8 @@ type SQLConfig struct {
 // from it and must not carry a second credential of their own.
 func RequiresToken(connector string) bool {
 	return connector == "vault" || connector == "cloudflare" ||
-		connector == "elasticsearch" || connector == "evidence"
+		connector == "elasticsearch" || connector == "evidence" ||
+		connector == "keycloak"
 }
 
 func validateSQLConfig(instance Instance) error {

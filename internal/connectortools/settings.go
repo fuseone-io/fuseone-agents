@@ -84,6 +84,7 @@ type StoredInstance struct {
 	Cloudflare    *CloudflareConfig    `json:"cloudflare,omitempty"`
 	Elasticsearch *ElasticsearchConfig `json:"elasticsearch,omitempty"`
 	Evidence      *EvidenceConfig      `json:"evidence,omitempty"`
+	Keycloak      *KeycloakConfig      `json:"keycloak,omitempty"`
 	// SharedWith are the areas the instance is shared with (NT-020).
 	SharedWith []string `json:"sharedWith,omitempty"`
 }
@@ -120,6 +121,7 @@ func SettingInstance(row settings.Setting) (Instance, error) {
 		Cloudflare:    storedCloudflare(stored.Cloudflare),
 		Elasticsearch: storedElasticsearch(stored.Elasticsearch),
 		Evidence:      storedEvidence(stored.Evidence),
+		Keycloak:      storedKeycloak(stored.Keycloak),
 		SharedWith:    storedAreas(stored.SharedWith),
 		HasToken:      row.HasSecret,
 	}, nil
@@ -134,6 +136,7 @@ func SettingValue(instance Instance) (json.RawMessage, error) {
 		Cloudflare:    cloudflareToStore(instance.Cloudflare),
 		Elasticsearch: elasticsearchToStore(instance.Elasticsearch),
 		Evidence:      evidenceToStore(instance.Evidence),
+		Keycloak:      keycloakToStore(instance.Keycloak),
 		SharedWith:    areasToStore(instance.SharedWith),
 	})
 	if err != nil {
@@ -186,6 +189,8 @@ func ValidateInstanceConfig(instance Instance) error {
 		return validateElasticsearchConfig(instance)
 	case "evidence":
 		return validateEvidenceConfig(instance)
+	case "keycloak":
+		return validateKeycloakConfig(instance)
 	default:
 		return fmt.Errorf("connector: unsupported connector %q", instance.Connector)
 	}

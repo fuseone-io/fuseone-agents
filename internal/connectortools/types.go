@@ -55,6 +55,7 @@ type Instance struct {
 	Cloudflare    CloudflareConfig
 	Elasticsearch ElasticsearchConfig
 	Evidence      EvidenceConfig
+	Keycloak      KeycloakConfig
 	// Token is what the instance authenticates with, for the connectors that
 	// authenticate with one. RequiresToken says which; bound connectors are not
 	// among them.
