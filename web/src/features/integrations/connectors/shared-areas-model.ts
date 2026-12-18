@@ -28,28 +28,22 @@ export function sharingOffered(instance: ConnectorInstance) {
  * The PUT that changes only the areas: the stored detail sent back as it was
  * read, which the server answers as unchanged, with the list. No token, so
  * the stored one is kept.
+ *
+ * Everything but the fields that only describe the stored row is copied, so a
+ * connector added later travels without anyone remembering to list it here.
  */
 export function sharedAreasBody(
   detail: ConnectorInstanceDetail,
   sharedWith: string[],
   strand: boolean,
 ): ConnectorInstanceInput {
-  return {
-    connector: detail.connector,
-    enabled: detail.enabled,
-    scopeKind: detail.scopeKind,
-    company: detail.company,
-    area: detail.area,
-    vault: detail.vault,
-    sql: detail.sql,
-    gravitee: detail.gravitee,
-    cloudflare: detail.cloudflare,
-    elasticsearch: detail.elasticsearch,
-    evidence: detail.evidence,
-    sharedWith,
-    ...(strand ? { strand: true } : {}),
-  };
+  const stored: ConnectorInstanceInput = { ...detail };
+  for (const key of rowOnly) delete (stored as Record<string, unknown>)[key];
+  return { ...stored, sharedWith, ...(strand ? { strand: true } : {}) };
 }
+
+/** Fields of a detail that describe the stored row and are no part of a write. */
+const rowOnly = ["name", "hasToken", "updatedBy", "updatedAt"] as const;
 
 /** What the choice offers: the registered siblings, then any stored area no longer among them, by id. */
 export function areaChoices(offered: ShareableArea[], stored: string[]): ShareableArea[] {
