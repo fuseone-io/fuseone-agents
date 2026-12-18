@@ -32,14 +32,14 @@ field" is a commit message.
 
 ### Added
 
-- A Keycloak connector reads the clients of one realm that an operator lists, at Integrations →
-  Connectors → New Keycloak clients (NT-021). It logs in with its own client's credentials, never
-  as a user. An agent gets `list_clients` and `get_client` and names a client by its clientId;
+- A Keycloak connector reads the clients of one realm that an operator lists (NT-021). It is
+  configured through the administration API for now; the console form comes later. It logs in
+  with its own client's credentials, never as a user, with the `view-clients` role. An agent gets `list_clients` and `get_client` and names a client by its clientId;
   any client not on the list, Keycloak's built-in clients and the connector's own client are
   refused before Keycloak is contacted, and the `master` realm cannot be configured. Each listed
   client is pinned by Keycloak's internal id, so a rename shows as `renamed` instead of reaching
-  another client. Changing the address, the realm or the connector's client needs the secret
-  again. Tested against Keycloak 17.0.1 and 26.2.5.
+  another client. Changing the address, the realm, the connector's client or the connector type
+  needs the secret again. Tested against Keycloak 17.0.1 and 26.2.5.
 
 ## [0.162.0] — 2026-12-18
 

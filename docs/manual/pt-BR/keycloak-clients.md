@@ -40,22 +40,42 @@ gerenciar, crie um client confidencial para ele:
 1. Ative **Client authentication** e **Service accounts**. Os demais fluxos
    podem ficar desligados.
 2. Copie o secret do client na aba **Credentials**.
-3. Dê as permissões à service account, de acordo com a sua versão:
-   - **Keycloak 17 a 26.1:** atribua o papel `view-clients` do client
-     `realm-management`. Esse papel alcança todos os clients do realm, então
-     são as recusas do próprio conector que o mantêm dentro da sua lista.
-   - **Keycloak 26.2 em diante:** dá para restringir. Ative as permissões de
-     administração no realm e conceda à service account `view` só nos clients
-     gerenciados, sem o `view-clients`. Ter o papel amplo anularia a
-     permissão restrita.
+3. Atribua à service account o papel `view-clients` do client
+   `realm-management`. Esse papel alcança todos os clients do realm; são as
+   recusas do próprio conector que o mantêm dentro da sua lista.
+
+O Keycloak 26.2 consegue restringir um administrador a clients específicos com
+as permissões finas de administração (v2). Esse perfil ainda não é suportado
+pelo conector, porque não foi comprovado contra um servidor real. Use o papel
+acima em qualquer versão.
 
 O realm `master` é recusado. Gerencie os clients no realm onde eles estão.
 
 ## Configurando uma instância
 
-Vá em **Integrações → Conectores → Novo Clients do Keycloak** e preencha:
+O formulário no console ainda não está disponível. Configure a instância pela
+API de administração (veja [Automatizando a configuração](automating-configuration.md)):
 
-- **URL base:** a raiz do servidor como a plataforma a alcança, com o caminho
+```http
+PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&company=acme&area=security
+{
+  "connector": "keycloak",
+  "scopeKind": "area", "company": "acme", "area": "security",
+  "token": "<o secret do client do conector>",
+  "keycloak": {
+    "baseUrl": "https://sso.example",
+    "realm": "customers",
+    "clientId": "fuseone-agent",
+    "managedClients": [
+      { "id": "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "clientId": "portal" }
+    ]
+  }
+}
+```
+
+Os campos:
+
+- **URL base** (`baseUrl`): a raiz do servidor como a plataforma a alcança, com o caminho
   de contexto, se houver.
   - `https://sso.example` para o Keycloak 17 em diante, em Quarkus;
   - `https://sso.example/auth` para a distribuição antiga ou um proxy que
@@ -63,8 +83,8 @@ Vá em **Integrações → Conectores → Novo Clients do Keycloak** e preencha:
 
   http simples é aceito para endereço dentro do cluster.
 - **Realm**, e o **client id** do client do conector.
-- **Secret do client:** é selado ao salvar e depois aparece só como
-  armazenado ou ausente.
+- **Token:** o secret do client. É selado ao salvar, e as leituras respondem
+  só `hasToken`.
 - **Clients gerenciados:** para cada um, o clientId e o id interno do
   Keycloak. O id interno aparece na URL do client no console de administração
   do Keycloak. É ele que o conector realmente usa, então renomear o client no

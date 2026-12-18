@@ -107,9 +107,11 @@ signed.
 
 We accept that, and we accept it explicitly:
 
-- the managed list is an operator act, recorded as an admin event. The event
-  names the internal ids added and removed, and how many active mandates on
-  each write tool reach the added ones;
+- the managed list is an operator act, recorded as an admin event. From
+  delivery 1 the event carries the endpoint (`baseUrl`, `realm`, `clientId`)
+  and the internal ids the list holds after the write. Delivery 2, which adds
+  the write tools, extends it with the ids added and removed and with how many
+  active mandates on each write tool reach the added ones;
 - the mandate keeps its cap and its expiry;
 - the console shows, next to the list, how many active mandates cover each
   write. Adding an entry warns that those mandates now reach it.
@@ -279,30 +281,30 @@ logged or returned.
 
 The permissions depend on the Keycloak version:
 
-- **Keycloak 17 — RBAC, with the risk accepted.**
-  - The service account holds the `realm-management` roles `view-clients` and
-    `manage-clients`.
-  - `manage-clients` reaches every client in the realm. It can also rotate
-    secrets and edit redirect URIs.
+- **RBAC — the supported profile, on every version, with the risk accepted.**
+  - The service account holds the `realm-management` role `view-clients`, and
+    from delivery 2, which adds the writes, `manage-clients`.
+  - Those roles reach every client in the realm. `manage-clients` can also
+    rotate secrets and edit redirect URIs.
   - The connector's guards are the only thing that narrows it. The instance
     card says so.
-- **Keycloak 26.2+ — FGAP v2, without `manage-clients`.**
-  - The realm has admin permissions enabled.
-  - The service account holds **no** `view-clients` or `manage-clients`. Those
-    broad roles are granted before fine-grained evaluation runs, so holding
-    them would void the restriction.
-  - Instead it holds FGAP permissions on the managed clients only: `view` to
-    read and `manage` to update. Internally, the update endpoint calls
-    `requireConfigure`. FGAP v2 has no separate `configure` permission for
-    clients; it was removed in v2, so `manage` is what satisfies that check.
-    The contract test proves this minimal set, and that set is what the
-    operator manual prints.
-  - Adding a managed client therefore also means granting its permission in
-    Keycloak. If that step is skipped, the connector answers
-    `connector_upstream_refused_auth`, which is the intended way to fail.
+- **FGAP v2 (Keycloak 26.2+) — the narrower profile we want, not supported.**
+  - The intent: a realm with admin permissions enabled, a service account with
+    no `view-clients` or `manage-clients` (broad roles are granted before
+    fine-grained evaluation runs, so holding them would void the restriction),
+    and FGAP permissions on the managed clients only.
+  - No minimal working set has been proven; see the status below. The
+    operator manual prints only the RBAC profile, and nothing in the connector
+    depends on FGAP.
 
-Keycloak 26.0 and 26.1 have no supported FGAP v2. They fall into the RBAC
-profile.
+**Status of the FGAP v2 profile: not proven, not supported yet.** Against
+26.2.5, a realm with admin permissions enabled and a `view` permission on one
+client, granted to the connector's service account by a user policy or by a
+client policy, let the account *list* that client, but reading it by id still
+answered 403, with and without `query-clients`. Until a contract test shows a
+minimal working set, and the same set minus one permission refused, the
+connector documents and supports the RBAC profile on every version. Stage can
+use RBAC like production.
 
 ## How one write runs
 
@@ -406,8 +408,9 @@ The Cloudflare connector is the template:
   store and load conversions next to the other connectors in `settings.go`.
   No migration: instances live in settings.
 - **Admin and API:**
-  - the safe detail in `internal/admin/connectors.go`: realm, client and
-    managed-client count, never the secret;
+  - the safe detail in `internal/admin/connector_keycloak.go`: base URL,
+    realm, client and the managed internal ids, never the secret; the ids
+    added and removed and the mandate count come with delivery 2;
   - the instance contract in `internal/httpapi` and `api/openapi.yaml`;
   - then `make generate` for `server.gen.go` and `web/src/lib/api/schema.gen.ts`;
   - the connector writer refuses an edit that changes `BaseURL`, `Realm` or

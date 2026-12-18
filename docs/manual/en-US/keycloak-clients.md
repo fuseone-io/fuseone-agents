@@ -38,22 +38,42 @@ manage, create a confidential client for it:
 1. Turn **Client authentication** on and **Service accounts** on. Every other
    flow can stay off.
 2. Copy the client secret from the **Credentials** tab.
-3. Give the service account its permissions, according to your version:
-   - **Keycloak 17 to 26.1:** assign the `realm-management` role
-     `view-clients`. This role reaches every client in the realm, so here the
-     connector's own refusals are what keep it to your list.
-   - **Keycloak 26.2 and later:** you can narrow it instead. Enable admin
-     permissions on the realm and grant the service account `view` on the
-     managed clients only, without `view-clients`. Holding the broad role
-     would void the narrower grant.
+3. Assign the service account the `realm-management` role `view-clients`.
+   This role reaches every client in the realm; the connector's own refusals
+   are what keep it to your list.
+
+Keycloak 26.2 can narrow an administrator to specific clients with
+fine-grained admin permissions (v2). That profile is not yet supported by this
+connector: it has not been proven against a real server, so use the role
+above on every version.
 
 The `master` realm is refused. Manage the clients of the realm they live in.
 
 ## Configuring an instance
 
-Go to **Integrations → Connectors → New Keycloak clients** and fill in:
+The console form is not available yet. Configure the instance through the
+administration API (see [Automating configuration](automating-configuration.md)):
 
-- **Base URL:** the server root as the platform reaches it, including any
+```http
+PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&company=acme&area=security
+{
+  "connector": "keycloak",
+  "scopeKind": "area", "company": "acme", "area": "security",
+  "token": "<the connector client's secret>",
+  "keycloak": {
+    "baseUrl": "https://sso.example",
+    "realm": "customers",
+    "clientId": "fuseone-agent",
+    "managedClients": [
+      { "id": "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "clientId": "portal" }
+    ]
+  }
+}
+```
+
+The fields:
+
+- **Base URL** (`baseUrl`): the server root as the platform reaches it, including any
   context path.
   - `https://sso.example` for Keycloak 17 and later on Quarkus;
   - `https://sso.example/auth` for the legacy distribution or a proxy that
@@ -61,8 +81,8 @@ Go to **Integrations → Connectors → New Keycloak clients** and fill in:
 
   Plain http is accepted for an in-cluster address.
 - **Realm**, and the **client id** of the connector's client.
-- **Client secret:** sealed on save, and shown afterwards only as stored or
-  missing.
+- **Token:** the client secret. It is sealed on save, and reads answer only
+  `hasToken`.
 - **Managed clients:** for each one, the clientId and Keycloak's internal id.
   The internal id appears in the client's URL in the Keycloak admin console.
   It is what the connector actually targets, so a rename in Keycloak never
