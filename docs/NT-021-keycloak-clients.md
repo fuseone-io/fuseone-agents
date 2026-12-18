@@ -125,9 +125,10 @@ Keycloak has no endpoint that toggles one client's `enabled` flag. The only
 path is `PUT /admin/realms/{realm}/clients/{id}`. In both versions in use, that
 path runs code which **acts on fields the request omits**. We read the
 source of 17.0.1 and of 26.2.5 (`ClientResource.update` and
-`updateClientFromRep`):
+`updateClientFromRep`), and confirmed the 26 column against a running 26.8.3
+by sending `{"enabled": false}` alone:
 
-| Omitted field | 17.0.1 | 26.2.5 |
+| Omitted field | 17.0.1 | 26.2.5 and 26.8.3 |
 |---|---|---|
 | `serviceAccountsEnabled` | the service account user is **removed** | kept (fixed) |
 | `authorizationServicesEnabled` | the resource server is **deleted**, with every policy and permission | same |
@@ -297,6 +298,18 @@ The permissions depend on the Keycloak version:
     operator manual prints only the RBAC profile, and nothing in the connector
     depends on FGAP.
 
+**The admin API audience, on 26.8.3.** Whatever the profile, Keycloak 26.8.3
+refuses an admin API token whose audience does not name the realm's admin API,
+with 401 (`admin.audienceCheckEnabled`, on by default). 26.2.5 does not check;
+the release in between that introduced the check was not traced. A service
+account token gets that audience only from the realm's `kc-admin-api` client
+scope, which a new client does not have. So the operator assigns `kc-admin-api`
+to the connector's client as a default client scope. The connector requests no
+scope: both versions answer `invalid_scope` for a scope the client lacks, and
+17 has no such scope at all. If the step is skipped, the connector answers
+`connector_upstream_refused_auth`. A contract test proves both halves on
+26.8.3.
+
 **Status of the FGAP v2 profile: not proven, not supported yet.** Against
 26.2.5, a realm with admin permissions enabled and a `view` permission on one
 client, granted to the connector's service account by a user policy or by a
@@ -304,7 +317,9 @@ client policy, let the account *list* that client, but reading it by id still
 answered 403, with and without `query-clients`. Until a contract test shows a
 minimal working set, and the same set minus one permission refused, the
 connector documents and supports the RBAC profile on every version. Stage can
-use RBAC like production.
+use RBAC like production. The experiment ran on 26.2.5; FGAP v2 on 26.8.3 is
+left for a later investigation, and `view-clients` stays the conservative
+guidance until then.
 
 ## How one write runs
 
@@ -347,20 +362,18 @@ The rules are those of the Cloudflare client:
 
 ## Versions and contract tests
 
-The installations in use run Keycloak 17 (production) and 26 (stage). Their
-exact versions are **not confirmed**: this repository holds no manifest, image
-or inventory for them. These are provisional baselines:
+The installations in use run Keycloak 17 (production) and 26 (stage), confirmed
+from the running deployments. Both are custom builds on top of upstream
+releases; their own tags and digests are recorded with the deployment, not in
+this repository. The upstream releases they build on are the baselines:
 
 - `quay.io/keycloak/keycloak:17.0.1`;
-- `quay.io/keycloak/keycloak:26.2.5`.
+- `quay.io/keycloak/keycloak:26.8.3`.
 
-The images are pinned by full version and by digest, because 26.0 and 26.2
-differ in ways this note depends on. The digests are recorded in the test the
-day it is written.
-
-Before delivery 1 merges, the versions are confirmed from the running
-deployment or from the admin server info, and the pins follow them. If stage
-runs 26.0 or 26.1, it uses the RBAC profile.
+The images are pinned by full version and by digest, because minor releases
+change what this note depends on: 26.8.3 checks the admin API audience and
+26.2.5 does not, and 26.0 and 26.2 differ on FGAP. The digests live in the CI
+workflow.
 
 The tests run against both images in containers. A mock is not enough: we do
 not own Keycloak. They prove:
@@ -380,8 +393,8 @@ not own Keycloak. They prove:
   refused before any write;
 - the rotation attributes are visible in the admin read. If they are not, the
   rotation guard cannot see what it guards, and the note returns to review;
-- on 26.2.5, the FGAP v2 profile: the minimal permission set works, and the
-  set minus one permission is refused.
+- on 26.8.3, a connector client without the `kc-admin-api` scope is refused
+  with 401, and with it the reads work.
 
 ## Caveats for the catalogue card
 

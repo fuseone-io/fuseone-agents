@@ -41,6 +41,11 @@ manage, create a confidential client for it:
 3. Assign the service account the `realm-management` role `view-clients`.
    This role reaches every client in the realm; the connector's own refusals
    are what keep it to your list.
+4. On Keycloak 26.8.3, also give the client the admin API audience: in its
+   **Client scopes** tab, choose **Add client scope**, select `kc-admin-api`
+   and add it as **Default**. Without it Keycloak refuses every read with 401,
+   which the connector reports as `connector_upstream_refused_auth`.
+   Keycloak 17 has no such scope and needs no such step.
 
 Keycloak 26.2 can narrow an administrator to specific clients with
 fine-grained admin permissions (v2). That profile is not yet supported by this

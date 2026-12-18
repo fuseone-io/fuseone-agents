@@ -43,6 +43,12 @@ gerenciar, crie um client confidencial para ele:
 3. Atribua à service account o papel `view-clients` do client
    `realm-management`. Esse papel alcança todos os clients do realm; são as
    recusas do próprio conector que o mantêm dentro da sua lista.
+4. No Keycloak 26.8.3, dê também ao client a audiência da API de
+   administração: na aba **Client scopes** dele, escolha **Add client scope**,
+   selecione `kc-admin-api` e adicione como **Default**. Sem isso o Keycloak
+   recusa toda leitura com 401, que o conector informa como
+   `connector_upstream_refused_auth`. O Keycloak 17 não tem esse escopo e
+   dispensa esse passo.
 
 O Keycloak 26.2 consegue restringir um administrador a clients específicos com
 as permissões finas de administração (v2). Esse perfil ainda não é suportado
