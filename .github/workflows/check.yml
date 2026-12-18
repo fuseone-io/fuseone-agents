@@ -44,7 +44,35 @@ jobs:
       - name: generated Go matches the contract
         run: make verify-generate-go
 
+      # NT-021: the Keycloak connector's contract runs against real servers,
+      # in this job so the required checks stay the same set. Both versions in
+      # use, pinned by digest because 26.0 and 26.2 differ in ways the
+      # connector depends on; 17 under /auth and 26 at the root, so both base
+      # URL shapes are exercised. docker run, because a service container
+      # cannot pass Keycloak its start-dev command. REQUIRE_KEYCLOAK turns a
+      # skipped suite into a failure.
+      - name: start Keycloak 17.0.1 and 26.2.5
+        run: |
+          docker run -d --name kc17 -p 18017:8080 \
+            -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin \
+            quay.io/keycloak/keycloak:17.0.1@sha256:9e7e11f0c71e6959c94bb40610f60d1b27d8a71bcfecfe8c7c714837960a6d17 \
+            start-dev --http-relative-path=/auth
+          docker run -d --name kc26 -p 18026:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+            quay.io/keycloak/keycloak:26.2.5@sha256:4883630ef9db14031cde3e60700c9a9a8eaf1b5c24db1589d6a2d43de38ba2a9 \
+            start-dev
+          for url in http://localhost:18017/auth http://localhost:18026; do
+            for i in $(seq 1 90); do
+              curl -sf "$url/realms/master/.well-known/openid-configuration" >/dev/null && break
+              sleep 2
+            done
+            curl -sf "$url/realms/master/.well-known/openid-configuration" >/dev/null
+          done
+
       - name: test
+        env:
+          TEST_KEYCLOAK_URLS: http://localhost:18017/auth,http://localhost:18026
+          REQUIRE_KEYCLOAK: "1"
         run: go test $(go list ./... | grep -v '/node_modules/') -count=1 -race
 
   postgres:
