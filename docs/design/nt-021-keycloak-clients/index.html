@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>NT-021 — Governed Keycloak clients: disable and enable | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/design/nt-021-keycloak-clients/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="NT-021 — Governed Keycloak clients: disable and enable"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/design/nt-021-keycloak-clients/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Disabling and re-enabling managed Keycloak clients in one realm, under a person's decision."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Disabling and re-enabling managed Keycloak clients in one realm, under a person's decision."/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/fuseone-agents/docs/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/fuseone-agents/docs/_astro/common.Cd80cwrF.css"><script type="module" src="/fuseone-agents/docs/_astro/page.cNngjUgL.js"></script></head><body class="astro-vdxcvpsm"><a class="sl-skip-link astro-vxeigawq" href="#_top">Skip to content</a><div class="page sl-flex astro-gqpr5s5a"><header class="header astro-gqpr5s5a"><div class="header astro-nczgtkxc"><div class="title-wrapper sl-flex astro-nczgtkxc"><a href="/fuseone-agents/docs/" class="site-title sl-flex astro-clw6ags5"><img class="light:sl-hidden print:hidden astro-clw6ags5" alt src="/fuseone-agents/docs/_astro/logo-docs-dark.RgwYBWE_.svg" width="302" height="34"><img class="dark:sl-hidden print:block astro-clw6ags5" alt src="/fuseone-agents/docs/_astro/logo-docs-light.DMrXalo7.svg" width="302" height="34"><span class="sr-only astro-clw6ags5" translate="no">FuseOne Agents</span></a></div><div class="sl-flex print:hidden astro-nczgtkxc"><site-search class="astro-nczgtkxc astro-r5ar4xm7" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-r5ar4xm7"><svg aria-hidden="true" class="astro-r5ar4xm7 astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-r5ar4xm7" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-r5ar4xm7" style="display: none;"><kbd class="astro-r5ar4xm7">Ctrl</kbd><kbd class="astro-r5ar4xm7">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-r5ar4xm7"><div class="dialog-frame sl-flex astro-r5ar4xm7"><button data-close-modal class="sl-flex md:sl-hidden astro-r5ar4xm7">Cancel</button><div class="search-container astro-r5ar4xm7"><div id="starlight__search" class="astro-r5ar4xm7"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/fuseone-agents/docs/_astro/Search.astro_astro_type_script_index_0_lang.BOrHEjVz.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-nczgtkxc"><div class="sl-flex social-icons astro-nczgtkxc"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-gqpr5s5a" aria-label="Main"><starlight-menu-button class="print:hidden astro-vvx7mffu"><button aria-expanded="false" aria-label="Menu" aria-controls="starlight__sidebar" class="sl-flex md:sl-hidden astro-vvx7mffu"><svg aria-hidden="true" class="open-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg></button></starlight-menu-button><script type="module">var e=class extends HTMLElement{btn=this.querySelector(`button`);constructor(){super(),this.btn.addEventListener(`click`,()=>this.toggleExpanded());let e=this.closest(`nav`);e&&e.addEventListener(`keyup`,e=>this.closeOnEscape(e)),matchMedia(`(min-width: 50em)`).addEventListener(`change`,()=>this.setExpanded(!1))}setExpanded(e){this.setAttribute(`aria-expanded`,String(e)),document.body.toggleAttribute(`data-mobile-menu-expanded`,e),document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}toggleExpanded(){this.setExpanded(this.getAttribute(`aria-expanded`)!==`true`)}closeOnEscape(e){e.code===`Escape`&&(this.setExpanded(!1),this.btn.focus())}};customElements.define(`starlight-menu-button`,e);</script><div id="starlight__sidebar" class="sidebar-pane astro-gqpr5s5a"><div class="sidebar-content sl-flex astro-gqpr5s5a"><sl-sidebar-state-persist data-hash="0ihoryh" class="astro-f5yvicm7"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-ojxuodky"><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Start</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/" class="astro-ojxuodky"><span class="astro-ojxuodky">What is FuseOne?</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/start/install/" class="astro-ojxuodky"><span class="astro-ojxuodky">Install</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/reference/helm-chart/" class="astro-ojxuodky"><span class="astro-ojxuodky">Helm chart</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Core concepts</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/durable-execution/" class="astro-ojxuodky"><span class="astro-ojxuodky">Durable execution</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/gate/" class="astro-ojxuodky"><span class="astro-ojxuodky">Gate and labels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/integrations/" class="astro-ojxuodky"><span class="astro-ojxuodky">Integrations</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Duplicate effects</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed memory</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Operate</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/operate/runtime-finops/" class="astro-ojxuodky"><span class="astro-ojxuodky">Runtime and FinOps</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Manual</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/" class="astro-ojxuodky"><span class="astro-ojxuodky">Manual overview</span></a></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">English</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/" class="astro-ojxuodky"><span class="astro-ojxuodky">English overview</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/first-agent/" class="astro-ojxuodky"><span class="astro-ojxuodky">Your first agent, end to end</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/agents-and-runs/" class="astro-ojxuodky"><span class="astro-ojxuodky">Agents, versions and runs</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/what-the-gate-stops/" class="astro-ojxuodky"><span class="astro-ojxuodky">What the platform stops before it happens</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/writing-agent-blocks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Writing good blocks</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/slack-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">Slack and channels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/mcp-and-credentials/" class="astro-ojxuodky"><span class="astro-ojxuodky">MCPs and credentials</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/costs-and-limits/" class="astro-ojxuodky"><span class="astro-ojxuodky">Costs and limits</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/policies/" class="astro-ojxuodky"><span class="astro-ojxuodky">Policies</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/autonomy-stages/" class="astro-ojxuodky"><span class="astro-ojxuodky">Draft, copilot and autonomous</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/scopes-and-roles/" class="astro-ojxuodky"><span class="astro-ojxuodky">Companies, areas and roles</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/approving/" class="astro-ojxuodky"><span class="astro-ojxuodky">Approving an action</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/reading-a-run/" class="astro-ojxuodky"><span class="astro-ojxuodky">Reading a run</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/data-barriers/" class="astro-ojxuodky"><span class="astro-ojxuodky">Data labels and barriers</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/context-sharing/" class="astro-ojxuodky"><span class="astro-ojxuodky">Context sharing between agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/simulation-and-regressions/" class="astro-ojxuodky"><span class="astro-ojxuodky">Simulation and regressions</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/auditor-guide/" class="astro-ojxuodky"><span class="astro-ojxuodky">Auditor guide</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed memory</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Duplicate effect recognition</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/gravitee-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed Gravitee tickets</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/cloudflare-blocklist/" class="astro-ojxuodky"><span class="astro-ojxuodky">Cloudflare block list</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">Standing approvals</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/elasticsearch-window/" class="astro-ojxuodky"><span class="astro-ojxuodky">Elasticsearch window</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/software-factory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Software factory</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/github-webhooks/" class="astro-ojxuodky"><span class="astro-ojxuodky">GitHub webhooks</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/monitoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">Monitoring event dispatch</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">Evidence collection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/automating-configuration/" class="astro-ojxuodky"><span class="astro-ojxuodky">Automating configuration</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">Experiments</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Portuguese</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/" class="astro-ojxuodky"><span class="astro-ojxuodky">Portuguese overview</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/first-agent/" class="astro-ojxuodky"><span class="astro-ojxuodky">Seu primeiro agente, do começo ao fim</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/agents-and-runs/" class="astro-ojxuodky"><span class="astro-ojxuodky">Agentes, versões e execuções</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/what-the-gate-stops/" class="astro-ojxuodky"><span class="astro-ojxuodky">O que a plataforma para antes de acontecer</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/writing-agent-blocks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Como escrever bons blocos</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/slack-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">Slack e canais</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/mcp-and-credentials/" class="astro-ojxuodky"><span class="astro-ojxuodky">MCPs e credenciais</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/costs-and-limits/" class="astro-ojxuodky"><span class="astro-ojxuodky">Custos e limites</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/policies/" class="astro-ojxuodky"><span class="astro-ojxuodky">Políticas</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/autonomy-stages/" class="astro-ojxuodky"><span class="astro-ojxuodky">Rascunho, copiloto e autônomo</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/scopes-and-roles/" class="astro-ojxuodky"><span class="astro-ojxuodky">Empresas, áreas e papéis</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/approving/" class="astro-ojxuodky"><span class="astro-ojxuodky">Aprovar uma ação</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/reading-a-run/" class="astro-ojxuodky"><span class="astro-ojxuodky">Ler uma execução</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/data-barriers/" class="astro-ojxuodky"><span class="astro-ojxuodky">Labels e barreiras de dados</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/context-sharing/" class="astro-ojxuodky"><span class="astro-ojxuodky">Compartilhamento de contexto entre agentes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/simulation-and-regressions/" class="astro-ojxuodky"><span class="astro-ojxuodky">Simulação e regressões</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/auditor-guide/" class="astro-ojxuodky"><span class="astro-ojxuodky">Guia do auditor</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Memória governada</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Reconhecimento de efeito duplicado</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/gravitee-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">Chamados governados no Gravitee</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/cloudflare-blocklist/" class="astro-ojxuodky"><span class="astro-ojxuodky">Lista de bloqueio Cloudflare</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">Aprovações permanentes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/elasticsearch-window/" class="astro-ojxuodky"><span class="astro-ojxuodky">Janela Elasticsearch</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/software-factory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Fábrica de software</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/github-webhooks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Webhooks do GitHub</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/monitoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">Monitorando o despacho de eventos</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">Coleta de evidências</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/automating-configuration/" class="astro-ojxuodky"><span class="astro-ojxuodky">Automatizando a configuração</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">Experimentos</span></a></li></ul></details></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Design record</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/reference/manual-and-design-notes/" class="astro-ojxuodky"><span class="astro-ojxuodky">Manual and design notes</span></a></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Rendered source docs</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="7"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/prd-001-fuseone-agents/" class="astro-ojxuodky"><span class="astro-ojxuodky">PRD-001 · FuseOne Agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/dp-001-data-protection/" class="astro-ojxuodky"><span class="astro-ojxuodky">DP-001 — Data protection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/op-001-running-an-installation/" class="astro-ojxuodky"><span class="astro-ojxuodky">OP-001 — Running an installation</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-001-integration-boundary-and-execution-model/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-001 · Integration boundary and execution model</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-003-conversational-authoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-003 · Conversational authoring</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-004-ledger-volume-and-paging/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-004 · Ledger volume and paging</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-005-interaction-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-005 · Interaction channels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-006-evaluating-agents/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-006 · Evaluating agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-007-drawing-a-process/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-007 · Drawing a process</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-007-standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-007 — Standing approvals, and the taint waiver we rejected</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-008-a-catalogue-by-shape/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-008 · A catalogue by shape</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-009-governed-connectors/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-009 — Governed connectors</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-010-the-shape-of-the-platform/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-010 — The shape of the platform</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-011-durable-agent-execution-and-workflow-engines/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-011 — Durable agent execution and workflow engines</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-012-governed-slack-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-012 - Governed Slack tickets for Gravitee subscription approval</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-013-software-factory-pilot/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-013 — A software factory, piloted on this repository</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-014-governed-evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-014 — Governed evidence collection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-015-evaluation-datasets-and-experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-015 — Evaluation datasets and experiments</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-016-judge-evaluators/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-016 — Judge evaluators</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-017-terraform-provider/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-017 — A Terraform provider for FuseOne Agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-018-authoring-workbench/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-018 — The authoring workbench</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-019-integrations-per-area/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-019 — Integrations per area</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-020-connector-reach-and-move/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-020 — A connector shared with other areas, and moved between scopes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-021-keycloak-clients/" aria-current="page" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-021 — Governed Keycloak clients: disable and enable</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-b5gddk54"><div class="social-icons astro-b5gddk54"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-this-is" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What this is</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#actors-and-surfaces" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Actors and surfaces</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#operations" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Operations</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-who-releases-a-write" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: who releases a write</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-the-approval-names-the-exact-client" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: the approval names the exact client</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-the-managed-list-widens-a-mandate" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: the managed list widens a mandate</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#the-update-mechanism" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">The update mechanism</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuration" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuration</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-secret-is-bound-to-the-endpoint" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The secret is bound to the endpoint</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#authentication-and-permission-profiles" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Authentication and permission profiles</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-one-write-runs" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How one write runs</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#http-contract" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">HTTP contract</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#versions-and-contract-tests" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Versions and contract tests</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#caveats-for-the-catalogue-card" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Caveats for the catalogue card</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#integration-points" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Integration points</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deliveries" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deliveries</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#not-in-this-note" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Not in this note</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-this-is" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What this is</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#actors-and-surfaces" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Actors and surfaces</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#operations" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Operations</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-who-releases-a-write" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: who releases a write</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-the-approval-names-the-exact-client" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: the approval names the exact client</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#decisions-the-managed-list-widens-a-mandate" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Decisions: the managed list widens a mandate</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#the-update-mechanism" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">The update mechanism</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuration" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuration</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-secret-is-bound-to-the-endpoint" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The secret is bound to the endpoint</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#authentication-and-permission-profiles" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Authentication and permission profiles</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-one-write-runs" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How one write runs</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#http-contract" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">HTTP contract</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#versions-and-contract-tests" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Versions and contract tests</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#caveats-for-the-catalogue-card" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Caveats for the catalogue card</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#integration-points" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Integration points</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deliveries" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deliveries</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#not-in-this-note" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Not in this note</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">NT-021 — Governed Keycloak clients: disable and enable</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><p>Status: proposed · 2026-12-18 · extends <a href="../nt-009-governed-connectors/">NT-009</a></p>
+<div class="sl-heading-wrapper level-h2"><h2 id="what-this-is">What this is</h2><a class="sl-anchor-link" href="#what-this-is"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What this is”</span></a></div>
+<p>A native connector that lets an agent disable and re-enable a Keycloak client
+in one configured realm. The use case is a fast response: an agent that
+detects abuse, or a person who tells it in a channel, takes an application off
+Keycloak without waiting for an administrator to open the console.</p>
+<p>It manages <strong>clients only</strong>. Users, brute-force lockouts and token revocation
+are out of scope (see the end of this note).</p>
+<p>The connector is native, not an MCP server, for the same reason as Cloudflare:
+the realm, the set of clients that may be touched and the refusals live in
+code, not in the judgement of the model that asks for the action.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="actors-and-surfaces">Actors and surfaces</h2><a class="sl-anchor-link" href="#actors-and-surfaces"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Actors and surfaces”</span></a></div>
+<ul>
+<li><strong>The operator</strong> creates a <code dir="auto">keycloak</code> instance in the console (Integrations →
+Connectors). That instance holds the address, the realm, the connector’s own
+client and its sealed secret, and the list of managed clients.</li>
+<li><strong>The agent</strong> calls <code dir="auto">keycloak.&#x3C;instance>.&#x3C;operation></code> during a run. It names a
+<code dir="auto">clientId</code> from the managed list. It never names a realm, a URL or an
+internal id.</li>
+<li><strong>A person</strong> stands behind every write. That person approves the card, or
+signed the standing mandate that released the call.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="operations">Operations</h2><a class="sl-anchor-link" href="#operations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Operations”</span></a></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Operation</th><th>Effect</th><th>Approval</th><th>Arguments</th></tr></thead><tbody><tr><td><code dir="auto">keycloak.list_clients</code></td><td>read</td><td>none</td><td>none</td></tr><tr><td><code dir="auto">keycloak.get_client</code></td><td>read</td><td>none</td><td><code dir="auto">clientId</code></td></tr><tr><td><code dir="auto">keycloak.disable_client</code></td><td>write</td><td>policy</td><td><code dir="auto">clientId</code>, <code dir="auto">reason</code></td></tr><tr><td><code dir="auto">keycloak.enable_client</code></td><td>write</td><td>policy</td><td><code dir="auto">clientId</code>, <code dir="auto">reason</code></td></tr></tbody></table>
+<p>The writes are <code dir="auto">write</code>, not <code dir="auto">destructive</code>. The catalogue reserves destructive
+for what cannot be undone, and every disable is undone by an enable. That holds
+only for the clients this connector agrees to touch (see “The update
+mechanism”).</p>
+<p><strong>Every operation refuses a <code dir="auto">clientId</code> that is not managed before any network
+call.</strong> This includes <code dir="auto">get_client</code>: the connector is not a way to browse the
+realm.</p>
+<p><code dir="auto">list_clients</code> returns one entry per managed client, in configuration order,
+with a <code dir="auto">state</code>:</p>
+<ul>
+<li><code dir="auto">present</code>: the internal id exists and still carries the expected <code dir="auto">clientId</code>;</li>
+<li><code dir="auto">missing</code>: the internal id no longer exists;</li>
+<li><code dir="auto">renamed</code>: the internal id exists under a different <code dir="auto">clientId</code>;</li>
+<li><code dir="auto">unsupported</code>: the client uses a feature the update mechanism refuses.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="decisions-who-releases-a-write">Decisions: who releases a write</h3><a class="sl-anchor-link" href="#decisions-who-releases-a-write"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Decisions: who releases a write”</span></a></div>
+<p>Both writes refuse a call without <code dir="auto">call.DecidedBy</code> and answer
+<code dir="auto">connector_needs_decision</code>, whatever the policy says. This is the rule
+<code dir="auto">cloudflare.unblock_ip</code> already follows. An allow policy cannot make the
+connector act unattended: either a person clicked, or a standing mandate
+released the call, and the mandate records its author in <code dir="auto">DecidedBy</code>
+(<code dir="auto">internal/engine/act.go</code>, <code dir="auto">standingDecide</code>).</p>
+<p>A fast disable is a standing mandate on <code dir="auto">disable_client</code>. While the mandate
+holds, the call executes at once, and the ledger names the person who signed
+the mandate.</p>
+<p>When a person in a channel asks the agent to disable a client, that request is
+a request, not a decision. The call is still released by a mandate or by a
+click. Being able to write a message does not mean being able to switch an
+application off.</p>
+<p>Our recommendation is not to grant a mandate on <code dir="auto">enable_client</code>. Disabling closes
+access, which is the safe direction during an incident. Enabling reopens it,
+and reopening is exactly what an attacker would ask for. Standing mandates are
+granted per tool, so this is the operator’s choice and needs no engine change.
+The connector cannot enforce it, because <code dir="auto">engine.Call</code> does not say whether a
+click or a mandate released the call.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="decisions-the-approval-names-the-exact-client">Decisions: the approval names the exact client</h3><a class="sl-anchor-link" href="#decisions-the-approval-names-the-exact-client"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Decisions: the approval names the exact client”</span></a></div>
+<p>Both writes return an <code dir="auto">ApprovalBinding</code>, the mechanism SQL and Gravitee
+already use. It is a versioned digest of:</p>
+<ul>
+<li><code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> and the connector’s <code dir="auto">ClientID</code>;</li>
+<li>the managed entry, meaning its internal id and its expected <code dir="auto">clientId</code>;</li>
+<li>the operation.</li>
+</ul>
+<p><code dir="auto">Reserve</code> recomputes the digest before execution. A card approved for one
+client cannot execute against a different one, and the same holds for a
+changed realm, URL or entry.</p>
+<p>The card shows the <code dir="auto">clientId</code>, which is in the call’s arguments. The internal
+id is pinned by the binding, which is an opaque digest. Today’s pending
+approval carries no projection of the contract, so showing the internal id on
+the card would need its own approval evidence, API and UI, as Gravitee has for
+its subscription snapshot. That is not part of this note.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="decisions-the-managed-list-widens-a-mandate">Decisions: the managed list widens a mandate</h3><a class="sl-anchor-link" href="#decisions-the-managed-list-widens-a-mandate"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Decisions: the managed list widens a mandate”</span></a></div>
+<p>A standing mandate is bound to the tool, the agent, the scope, a daily cap
+and an expiry (<code dir="auto">internal/standing/store.go</code>). It is not bound to a contract
+digest. A mandate on <code dir="auto">disable_client</code> therefore covers whatever the managed
+list holds at the moment of the call, including entries added after it was
+signed.</p>
+<p>We accept that, and we accept it explicitly:</p>
+<ul>
+<li>the managed list is an operator act, recorded as an admin event. The event
+names the internal ids added and removed, and how many active mandates on
+each write tool reach the added ones;</li>
+<li>the mandate keeps its cap and its expiry;</li>
+<li>the console shows, next to the list, how many active mandates cover each
+write. Adding an entry warns that those mandates now reach it.</li>
+</ul>
+<p>Revoking mandates when the list changes would need a contract binding on
+standing grants. That is an engine change, and it is not part of this note.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-update-mechanism">The update mechanism</h2><a class="sl-anchor-link" href="#the-update-mechanism"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The update mechanism”</span></a></div>
+<p>Keycloak has no endpoint that toggles one client’s <code dir="auto">enabled</code> flag. The only
+path is <code dir="auto">PUT /admin/realms/{realm}/clients/{id}</code>. In both versions in use, that
+path runs code which <strong>acts on fields the request omits</strong>. We read the
+source of 17.0.1 and of 26.2.5 (<code dir="auto">ClientResource.update</code> and
+<code dir="auto">updateClientFromRep</code>):</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Omitted field</th><th>17.0.1</th><th>26.2.5</th></tr></thead><tbody><tr><td><code dir="auto">serviceAccountsEnabled</code></td><td>the service account user is <strong>removed</strong></td><td>kept (fixed)</td></tr><tr><td><code dir="auto">authorizationServicesEnabled</code></td><td>the resource server is <strong>deleted</strong>, with every policy and permission</td><td>same</td></tr><tr><td>secret rotation</td><td>—</td><td>every update <strong>removes</strong> the rotation info: the previous secret in its grace period and the current secret’s expiration</td></tr></tbody></table>
+<p>Sending <code dir="auto">authorizationServicesEnabled: true</code> is not a way out. Keycloak then
+calls <code dir="auto">ResourceServerService.create</code>, which requires <code dir="auto">manage-authorization</code>
+on the realm.</p>
+<p>Reading the whole representation and sending it back is not a way out either:</p>
+<ul>
+<li>it carries the client secret through the worker;</li>
+<li>the endpoint has no optimistic control, so the resend overwrites any change
+made in between;</li>
+<li>it still runs the authorization and rotation paths above.</li>
+</ul>
+<p>So the connector <strong>restricts the clients it supports</strong> and sends a body that
+neutralises the one omission it can neutralise:</p>
+<ol>
+<li>
+<p><strong>Preflight read.</strong> Read the client by its internal id. The response is
+decoded into a fixed struct, and the <code dir="auto">secret</code> field is dropped at decode.</p>
+</li>
+<li>
+<p><strong>Refuse when the update would cause damage.</strong> The answer is
+<code dir="auto">connector_guard_refused</code>, and <code dir="auto">list_clients</code> shows the client as
+<code dir="auto">unsupported</code>:</p>
+<ul>
+<li><code dir="auto">authorizationServicesEnabled</code> is <code dir="auto">true</code>;</li>
+<li>any secret-rotation attribute is present: <code dir="auto">client.secret.expiration.time</code>,
+<code dir="auto">client.secret.rotated</code>, <code dir="auto">client.secret.rotated.creation.time</code> or
+<code dir="auto">client.secret.rotated.expiration.time</code>.</li>
+</ul>
+<p>Public and bearer-only clients are supported. They can have no service
+account and no Authorization Services, and they hold no secret, so none of
+the three paths in the table has anything to damage. The contract test
+covers one of each.</p>
+</li>
+<li>
+<p><strong>Write a minimal body that echoes the read:</strong>
+<code dir="auto">{"enabled": &#x3C;target>, "serviceAccountsEnabled": &#x3C;as read>}</code>. With the value
+echoed, 17.0.1 keeps the service account.</p>
+</li>
+<li>
+<p><strong>Read again and compare</strong> the fields the mechanism must not touch:
+<code dir="auto">serviceAccountsEnabled</code>, <code dir="auto">authorizationServicesEnabled</code> and the attribute
+keys. If anything other than <code dir="auto">enabled</code> moved, the answer is
+<code dir="auto">connector_needs_attention</code> and the run says what moved.</p>
+</li>
+</ol>
+<p>What this does not cover is a race. An administrator could enable
+Authorization Services on a managed client between our read and our write.
+The write would then delete that new resource server. Keycloak offers no
+compare-and-set on this endpoint, so we accept and document the window, which
+is milliseconds wide. The post-write check reports it when it happens. It
+cannot prevent it.</p>
+<p>The contract tests (see “Versions”) prove this whole table against a real
+server.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="configuration">Configuration</h2><a class="sl-anchor-link" href="#configuration"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configuration”</span></a></div>
+<div class="expressive-code"><link rel="stylesheet" href="/fuseone-agents/docs/_astro/ec.w36nc.css"><script type="module" src="/fuseone-agents/docs/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="go"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">type</span><span style="--0:#D6DEEB;--1:#403F53"> KeycloakConfig </span><span style="--0:#C792EA;--1:#8844AE">struct</span><span style="--0:#D6DEEB;--1:#403F53"> {</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// BaseURL is the server root as the operator reaches it, including any</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// context path. Keycloak 17+ on Quarkus serves at the root; the legacy</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// WildFly distribution and some proxies serve under /auth. The code</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// appends /realms/... and /admin/realms/... and nothing else: no path</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// segment is hard-coded.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">BaseURL</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">string</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// Realm is the only realm whose clients this instance reads or writes,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// and the realm the connector's own client lives in.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">Realm</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">string</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// ClientID is the connector's own confidential client in Realm. Its</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// secret is the instance's sealed Token.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">ClientID</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">string</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// ManagedClients are the clients this instance may read, disable or</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#919F9F;--1:#5D6376">// enable. Empty means none.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">ManagedClients</span><span style="--0:#D6DEEB;--1:#403F53"> []KeycloakManagedClient</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">type</span><span style="--0:#D6DEEB;--1:#403F53"> KeycloakManagedClient </span><span style="--0:#C792EA;--1:#8844AE">struct</span><span style="--0:#D6DEEB;--1:#403F53"> {</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">ID</span><span style="--0:#D6DEEB;--1:#403F53">       </span><span style="--0:#C792EA;--1:#8844AE">string</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#919F9F;--1:#5D6376">// Keycloak's internal id: stable across renames</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">ClientID</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">string</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#919F9F;--1:#5D6376">// the name the agent uses and the card shows</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="type KeycloakConfig struct {    // BaseURL is the server root as the operator reaches it, including any    // context path. Keycloak 17+ on Quarkus serves at the root; the legacy    // WildFly distribution and some proxies serve under /auth. The code    // appends /realms/... and /admin/realms/... and nothing else: no path    // segment is hard-coded.    BaseURL string    // Realm is the only realm whose clients this instance reads or writes,    // and the realm the connector&#x27;s own client lives in.    Realm string    // ClientID is the connector&#x27;s own confidential client in Realm. Its    // secret is the instance&#x27;s sealed Token.    ClientID string    // ManagedClients are the clients this instance may read, disable or    // enable. Empty means none.    ManagedClients []KeycloakManagedClient}type KeycloakManagedClient struct {    ID       string // Keycloak&#x27;s internal id: stable across renames    ClientID string // the name the agent uses and the card shows}"><div></div></button></div></figure></div>
+<p>There is no <code dir="auto">AuthRealm</code>. The connector’s own client must live in the target
+realm:</p>
+<ul>
+<li>in the target realm, administration roles come from its own
+<code dir="auto">realm-management</code> client;</li>
+<li>in <code dir="auto">master</code>, administering another realm goes through a different client,
+<code dir="auto">&#x3C;realm>-realm</code>;</li>
+<li>a third, ordinary realm gets no rights over the target at all.</li>
+</ul>
+<p>Administration from <code dir="auto">master</code> would be a separate, explicit mode, and nothing
+here needs it.</p>
+<p>Validation:</p>
+<ul>
+<li><strong><code dir="auto">BaseURL</code>:</strong> must pass <code dir="auto">netguard.ValidateHTTPURL</code>. It may carry a path
+(<code dir="auto">https://sso.example/auth</code> or <code dir="auto">https://sso.example</code>). It may not carry
+userinfo, a query or a fragment, and a trailing slash is trimmed. Plain
+<code dir="auto">http</code> is accepted for in-cluster addresses, as the Elasticsearch connector
+allows.</li>
+<li><strong><code dir="auto">Realm</code>:</strong> required, contains no <code dir="auto">/</code>, and is path-escaped every time it is
+used. No realm name appears in code.
+<ul>
+<li><code dir="auto">master</code> is refused. Keycloak reserves that realm for administration, and
+its clients include the <code dir="auto">&#x3C;realm>-realm</code> clients that administer every
+other realm. Administration through <code dir="auto">master</code> is out of scope, and so is
+managing <code dir="auto">master</code> itself.</li>
+</ul>
+</li>
+<li><strong><code dir="auto">ClientID</code>:</strong> required. The instance also needs a token, which is the
+client secret.</li>
+<li><strong><code dir="auto">ManagedClients</code>:</strong>
+<ul>
+<li>at most 100 entries;</li>
+<li>every <code dir="auto">ID</code> is a UUID;</li>
+<li>no <code dir="auto">ID</code> and no <code dir="auto">ClientID</code> appears twice;</li>
+<li>none is a client the code always refuses: <code dir="auto">account</code>, <code dir="auto">account-console</code>,
+<code dir="auto">admin-cli</code>, <code dir="auto">broker</code>, <code dir="auto">realm-management</code> and <code dir="auto">security-admin-console</code>.
+Those refusals are checked again at call time, so a stored list that
+predates the rule cannot get around it;</li>
+<li>none is the instance’s own <code dir="auto">ClientID</code>, which keeps the connector from
+locking itself out.</li>
+</ul>
+</li>
+</ul>
+<p>The operator enters both halves of each entry: the <code dir="auto">clientId</code>, and the
+internal id. The internal id is shown in the Keycloak admin console, in the
+client’s URL. Nothing in this delivery looks the pair up remotely.</p>
+<p>The runtime checks the pair on every <code dir="auto">list_clients</code>, <code dir="auto">get_client</code> and write:</p>
+<ul>
+<li>a pair that does not match is reported as <code dir="auto">renamed</code> or <code dir="auto">missing</code>;</li>
+<li>a write against such a pair is refused with <code dir="auto">connector_snapshot_changed</code>;</li>
+<li>the runtime never falls back to a lookup by name.</li>
+</ul>
+<p>A lookup from the API process was considered and rejected: NT-009 lets only
+the worker reveal a connector credential, during execution. A future automatic
+lookup runs in the worker, as an audited administrative operation.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-secret-is-bound-to-the-endpoint">The secret is bound to the endpoint</h3><a class="sl-anchor-link" href="#the-secret-is-bound-to-the-endpoint"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The secret is bound to the endpoint”</span></a></div>
+<p>The connector secret belongs to one endpoint. An edit to a <code dir="auto">keycloak</code> instance
+that changes <code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> or <code dir="auto">ClientID</code> <strong>must carry the token again</strong>.
+Without it, the write is refused, and a stored secret never follows a changed
+endpoint.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="authentication-and-permission-profiles">Authentication and permission profiles</h2><a class="sl-anchor-link" href="#authentication-and-permission-profiles"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Authentication and permission profiles”</span></a></div>
+<p>The connector logs in as a client, never as a user. It uses the
+<code dir="auto">client_credentials</code> grant of its own confidential client, which has <strong>Service
+accounts enabled</strong>:</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">POST {BaseURL}/realms/{Realm}/protocol/openid-connect/token</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">grant_type=client_credentials, client_id={ClientID}, client_secret={Token}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="POST {BaseURL}/realms/{Realm}/protocol/openid-connect/tokengrant_type=client_credentials, client_id={ClientID}, client_secret={Token}"><div></div></button></div></figure></div>
+<p>It requests one access token per call. That token is never cached, stored,
+logged or returned.</p>
+<p>The permissions depend on the Keycloak version:</p>
+<ul>
+<li><strong>Keycloak 17 — RBAC, with the risk accepted.</strong>
+<ul>
+<li>The service account holds the <code dir="auto">realm-management</code> roles <code dir="auto">view-clients</code> and
+<code dir="auto">manage-clients</code>.</li>
+<li><code dir="auto">manage-clients</code> reaches every client in the realm. It can also rotate
+secrets and edit redirect URIs.</li>
+<li>The connector’s guards are the only thing that narrows it. The instance
+card says so.</li>
+</ul>
+</li>
+<li><strong>Keycloak 26.2+ — FGAP v2, without <code dir="auto">manage-clients</code>.</strong>
+<ul>
+<li>The realm has admin permissions enabled.</li>
+<li>The service account holds <strong>no</strong> <code dir="auto">view-clients</code> or <code dir="auto">manage-clients</code>. Those
+broad roles are granted before fine-grained evaluation runs, so holding
+them would void the restriction.</li>
+<li>Instead it holds FGAP permissions on the managed clients only: <code dir="auto">view</code> to
+read and <code dir="auto">manage</code> to update. Internally, the update endpoint calls
+<code dir="auto">requireConfigure</code>. FGAP v2 has no separate <code dir="auto">configure</code> permission for
+clients; it was removed in v2, so <code dir="auto">manage</code> is what satisfies that check.
+The contract test proves this minimal set, and that set is what the
+operator manual prints.</li>
+<li>Adding a managed client therefore also means granting its permission in
+Keycloak. If that step is skipped, the connector answers
+<code dir="auto">connector_upstream_refused_auth</code>, which is the intended way to fail.</li>
+</ul>
+</li>
+</ul>
+<p>Keycloak 26.0 and 26.1 have no supported FGAP v2. They fall into the RBAC
+profile.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="how-one-write-runs">How one write runs</h2><a class="sl-anchor-link" href="#how-one-write-runs"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “How one write runs”</span></a></div>
+<ol>
+<li><strong>Local guards, before any network call:</strong>
+<ul>
+<li>the <code dir="auto">clientId</code> names a managed entry;</li>
+<li>the entry is not a refused client;</li>
+<li><code dir="auto">DecidedBy</code> is set.</li>
+</ul>
+</li>
+<li><strong>Token</strong>, as above.</li>
+<li><strong>Preflight read and support checks</strong>, as in “The update mechanism”. If the
+internal id is gone or carries another <code dir="auto">clientId</code>, the call answers
+<code dir="auto">connector_snapshot_changed</code>. It never falls back to a lookup by name.</li>
+<li><strong>Already in the requested state:</strong> success with <code dir="auto">changed: false</code>, and
+nothing is written. A retry never fails because the first attempt
+succeeded.</li>
+<li><strong>Minimal write</strong>, then the post-write check.</li>
+<li><strong>Ambiguous outcome:</strong> read the client again and report the state found.
+<ul>
+<li>An outcome is ambiguous when the request may have reached Keycloak and
+no definitive answer came back: a network error after the request was
+sent, a timeout, or any 5xx.</li>
+<li>A 4xx is definitive and is not retried.</li>
+<li>The write is idempotent, so no durable reconciliation is needed, unlike
+Gravitee.</li>
+</ul>
+</li>
+</ol>
+<p>The result is a fixed projection: <code dir="auto">clientId</code>, <code dir="auto">id</code>, <code dir="auto">name</code>, <code dir="auto">enabled</code>,
+<code dir="auto">changed</code>. <code dir="auto">name</code> and <code dir="auto">description</code> are remote text and are labelled
+<code dir="auto">untrusted</code>.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="http-contract">HTTP contract</h2><a class="sl-anchor-link" href="#http-contract"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “HTTP contract”</span></a></div>
+<p>The rules are those of the Cloudflare client:</p>
+<ul>
+<li>the transport comes from <code dir="auto">guardedHTTPClient()</code>, so <code dir="auto">netguard</code> applies to
+every dial;</li>
+<li>redirects are refused;</li>
+<li>every request has a timeout of at most 30 seconds;</li>
+<li>response bodies are read through a 1 MiB limit;</li>
+<li>errors carry the HTTP status and never the remote body;</li>
+<li>the token response is decoded for <code dir="auto">access_token</code> only, and nothing in it is
+logged.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="versions-and-contract-tests">Versions and contract tests</h2><a class="sl-anchor-link" href="#versions-and-contract-tests"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Versions and contract tests”</span></a></div>
+<p>The installations in use run Keycloak 17 (production) and 26 (stage). Their
+exact versions are <strong>not confirmed</strong>: this repository holds no manifest, image
+or inventory for them. These are provisional baselines:</p>
+<ul>
+<li><code dir="auto">quay.io/keycloak/keycloak:17.0.1</code>;</li>
+<li><code dir="auto">quay.io/keycloak/keycloak:26.2.5</code>.</li>
+</ul>
+<p>The images are pinned by full version and by digest, because 26.0 and 26.2
+differ in ways this note depends on. The digests are recorded in the test the
+day it is written.</p>
+<p>Before delivery 1 merges, the versions are confirmed from the running
+deployment or from the admin server info, and the pins follow them. If stage
+runs 26.0 or 26.1, it uses the RBAC profile.</p>
+<p>The tests run against both images in containers. A mock is not enough: we do
+not own Keycloak. They prove:</p>
+<ul>
+<li>both base URL shapes, with and without <code dir="auto">/auth</code> (the second one through
+<code dir="auto">KC_HTTP_RELATIVE_PATH</code>);</li>
+<li><strong>for a confidential client with a service account</strong>, after disable and
+then enable:
+<ul>
+<li>the representation differs only in <code dir="auto">enabled</code>;</li>
+<li>the service account user still exists, with the same id and role
+mappings;</li>
+<li>the secret is unchanged;</li>
+<li>protocol mappers and client scopes are unchanged;</li>
+</ul>
+</li>
+<li>a public client and a bearer-only client toggle with nothing but
+<code dir="auto">enabled</code> changing;</li>
+<li>a client with Authorization Services and one under secret rotation are each
+refused before any write;</li>
+<li>the rotation attributes are visible in the admin read. If they are not, the
+rotation guard cannot see what it guards, and the note returns to review;</li>
+<li>on 26.2.5, the FGAP v2 profile: the minimal permission set works, and the
+set minus one permission is refused.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="caveats-for-the-catalogue-card">Caveats for the catalogue card</h2><a class="sl-anchor-link" href="#caveats-for-the-catalogue-card"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Caveats for the catalogue card”</span></a></div>
+<ul>
+<li><strong>Tokens already issued stay valid.</strong> Disabling a client stops new tokens and
+refreshes. An access token already issued remains valid until it expires,
+wherever a service validates it offline against JWKS.</li>
+<li><strong>Some clients are not supported.</strong> Clients with Authorization Services
+enabled, or under secret rotation, cannot be managed. Keycloak’s update
+endpoint would damage them.</li>
+<li><strong>RBAC on Keycloak 17 is broad.</strong> See the permission profiles.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="integration-points">Integration points</h2><a class="sl-anchor-link" href="#integration-points"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Integration points”</span></a></div>
+<p>The Cloudflare connector is the template:</p>
+<ul>
+<li><strong>Catalogue:</strong> <code dir="auto">internal/connectors/keycloak.go</code>, plus the entry in
+<code dir="auto">catalog.go</code>.</li>
+<li><strong>Runtime:</strong>
+<ul>
+<li><code dir="auto">internal/connectortools/keycloak_config.go</code>, <code dir="auto">keycloak_http.go</code>,
+<code dir="auto">keycloak_layer.go</code> and <code dir="auto">keycloak_approval.go</code>;</li>
+<li>the <code dir="auto">case</code> arms in <code dir="auto">layer.go</code> (<code dir="auto">Invoke</code>, <code dir="auto">ApprovalBinding</code>, <code dir="auto">Reserve</code>),
+<code dir="auto">settings.go</code> and <code dir="auto">catalog.go</code> (schemas).</li>
+</ul>
+</li>
+<li><strong>Persistence:</strong> a <code dir="auto">keycloak</code> field in the stored settings JSON, with the
+store and load conversions next to the other connectors in <code dir="auto">settings.go</code>.
+No migration: instances live in settings.</li>
+<li><strong>Admin and API:</strong>
+<ul>
+<li>the safe detail in <code dir="auto">internal/admin/connectors.go</code>: realm, client and
+managed-client count, never the secret;</li>
+<li>the instance contract in <code dir="auto">internal/httpapi</code> and <code dir="auto">api/openapi.yaml</code>;</li>
+<li>then <code dir="auto">make generate</code> for <code dir="auto">server.gen.go</code> and <code dir="auto">web/src/lib/api/schema.gen.ts</code>;</li>
+<li>the connector writer refuses an edit that changes <code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> or
+<code dir="auto">ClientID</code> without carrying the token again.</li>
+</ul>
+</li>
+<li><strong>Worker:</strong> <code dir="auto">WithKeycloak</code> in <code dir="auto">cmd/agentd/worker_parts.go</code>.</li>
+<li><strong>Web:</strong>
+<ul>
+<li><code dir="auto">keycloak-instance-form.tsx</code> and <code dir="auto">keycloak-instance-model.ts</code>;</li>
+<li>the editor registry entry;</li>
+<li>i18n in pt-BR and en-US;</li>
+<li>the base URL field shows both shapes as examples;</li>
+<li>the managed list takes <code dir="auto">clientId</code> and internal id, and shows the mandate
+warning.</li>
+</ul>
+</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="deliveries">Deliveries</h2><a class="sl-anchor-link" href="#deliveries"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deliveries”</span></a></div>
+<ol>
+<li><strong>Catalogue, configuration, persistence, API and reads.</strong>
+<ul>
+<li>The catalogue entry and <code dir="auto">KeycloakConfig</code> with its validation.</li>
+<li>Settings persistence.</li>
+<li>Admin detail, OpenAPI and the generated types.</li>
+<li>The rule that the secret is bound to the endpoint: an edit that changes
+<code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> or <code dir="auto">ClientID</code> without a token is refused.</li>
+<li>The HTTP client, and <code dir="auto">list_clients</code> and <code dir="auto">get_client</code> with the
+managed-only guard.</li>
+<li>The contract tests for both versions.</li>
+</ul>
+</li>
+<li><strong><code dir="auto">disable_client</code> and <code dir="auto">enable_client</code>.</strong>
+<ul>
+<li>The approval binding, the support checks, the minimal write, the
+post-write check and ambiguous-outcome reconciliation.</li>
+<li>Each guard is tested with the value the bug would accept: a listed
+built-in client, the connector’s own client, a renamed internal id, a
+client with Authorization Services, a client under rotation, and a
+missing <code dir="auto">DecidedBy</code>.</li>
+</ul>
+</li>
+<li><strong>Console form, mandate warning and i18n.</strong></li>
+</ol>
+<p><strong>Floor:</strong> once a <code dir="auto">keycloak</code> instance is stored, a binary that predates
+delivery 1 rejects it as an unsupported connector. The release that ships
+delivery 1 becomes the rollback floor from that point.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="not-in-this-note">Not in this note</h2><a class="sl-anchor-link" href="#not-in-this-note"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Not in this note”</span></a></div>
+<ul>
+<li><strong>Automatic lookup of a <code dir="auto">clientId</code>.</strong> When it comes, it runs in the worker,
+never in the API process.</li>
+<li><strong>Users:</strong> disabling users, ending their sessions, clearing brute-force
+lockouts.</li>
+<li><strong>Token revocation:</strong> <code dir="auto">push-revocation</code> and <code dir="auto">not-before</code>.</li>
+<li><strong>More than one realm per instance</strong>, and administration from <code dir="auto">master</code>.</li>
+<li><strong>Clients with Authorization Services or secret rotation.</strong></li>
+<li><strong>Binding standing mandates to a contract digest.</strong></li>
+</ul></div><footer class="sl-flex astro-xhxjzfa7"><div class="meta sl-flex astro-xhxjzfa7"></div><div class="pagination-links print:hidden astro-jgq3vlii" dir="ltr"><a href="/fuseone-agents/docs/design/nt-020-connector-reach-and-move/" rel="prev" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-jgq3vlii">Previous<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">NT-020 — A connector shared with other areas, and moved between scopes</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
