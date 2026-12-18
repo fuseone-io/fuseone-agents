@@ -1,0 +1,457 @@
+# NT-021 — Governed Keycloak clients: disable and enable
+
+Status: proposed · 2026-12-18 · extends [NT-009](NT-009-governed-connectors.md)
+
+## What this is
+
+A native connector that lets an agent disable and re-enable a Keycloak client
+in one configured realm. The use case is a fast response: an agent that
+detects abuse, or a person who tells it in a channel, takes an application off
+Keycloak without waiting for an administrator to open the console.
+
+It manages **clients only**. Users, brute-force lockouts and token revocation
+are out of scope (see the end of this note).
+
+The connector is native, not an MCP server, for the same reason as Cloudflare:
+the realm, the set of clients that may be touched and the refusals live in
+code, not in the judgement of the model that asks for the action.
+
+## Actors and surfaces
+
+- **The operator** creates a `keycloak` instance in the console (Integrations →
+  Connectors). That instance holds the address, the realm, the connector's own
+  client and its sealed secret, and the list of managed clients.
+- **The agent** calls `keycloak.<instance>.<operation>` during a run. It names a
+  `clientId` from the managed list. It never names a realm, a URL or an
+  internal id.
+- **A person** stands behind every write. That person approves the card, or
+  signed the standing mandate that released the call.
+
+## Operations
+
+| Operation | Effect | Approval | Arguments |
+|---|---|---|---|
+| `keycloak.list_clients` | read | none | none |
+| `keycloak.get_client` | read | none | `clientId` |
+| `keycloak.disable_client` | write | policy | `clientId`, `reason` |
+| `keycloak.enable_client` | write | policy | `clientId`, `reason` |
+
+The writes are `write`, not `destructive`. The catalogue reserves destructive
+for what cannot be undone, and every disable is undone by an enable. That holds
+only for the clients this connector agrees to touch (see "The update
+mechanism").
+
+**Every operation refuses a `clientId` that is not managed before any network
+call.** This includes `get_client`: the connector is not a way to browse the
+realm.
+
+`list_clients` returns one entry per managed client, in configuration order,
+with a `state`:
+
+- `present`: the internal id exists and still carries the expected `clientId`;
+- `missing`: the internal id no longer exists;
+- `renamed`: the internal id exists under a different `clientId`;
+- `unsupported`: the client uses a feature the update mechanism refuses.
+
+### Decisions: who releases a write
+
+Both writes refuse a call without `call.DecidedBy` and answer
+`connector_needs_decision`, whatever the policy says. This is the rule
+`cloudflare.unblock_ip` already follows. An allow policy cannot make the
+connector act unattended: either a person clicked, or a standing mandate
+released the call, and the mandate records its author in `DecidedBy`
+(`internal/engine/act.go`, `standingDecide`).
+
+A fast disable is a standing mandate on `disable_client`. While the mandate
+holds, the call executes at once, and the ledger names the person who signed
+the mandate.
+
+When a person in a channel asks the agent to disable a client, that request is
+a request, not a decision. The call is still released by a mandate or by a
+click. Being able to write a message does not mean being able to switch an
+application off.
+
+Our recommendation is not to grant a mandate on `enable_client`. Disabling closes
+access, which is the safe direction during an incident. Enabling reopens it,
+and reopening is exactly what an attacker would ask for. Standing mandates are
+granted per tool, so this is the operator's choice and needs no engine change.
+The connector cannot enforce it, because `engine.Call` does not say whether a
+click or a mandate released the call.
+
+### Decisions: the approval names the exact client
+
+Both writes return an `ApprovalBinding`, the mechanism SQL and Gravitee
+already use. It is a versioned digest of:
+
+- `BaseURL`, `Realm` and the connector's `ClientID`;
+- the managed entry, meaning its internal id and its expected `clientId`;
+- the operation.
+
+`Reserve` recomputes the digest before execution. A card approved for one
+client cannot execute against a different one, and the same holds for a
+changed realm, URL or entry.
+
+The card shows the `clientId`, which is in the call's arguments. The internal
+id is pinned by the binding, which is an opaque digest. Today's pending
+approval carries no projection of the contract, so showing the internal id on
+the card would need its own approval evidence, API and UI, as Gravitee has for
+its subscription snapshot. That is not part of this note.
+
+### Decisions: the managed list widens a mandate
+
+A standing mandate is bound to the tool, the agent, the scope, a daily cap
+and an expiry (`internal/standing/store.go`). It is not bound to a contract
+digest. A mandate on `disable_client` therefore covers whatever the managed
+list holds at the moment of the call, including entries added after it was
+signed.
+
+We accept that, and we accept it explicitly:
+
+- the managed list is an operator act, recorded as an admin event. The event
+  names the internal ids added and removed, and how many active mandates on
+  each write tool reach the added ones;
+- the mandate keeps its cap and its expiry;
+- the console shows, next to the list, how many active mandates cover each
+  write. Adding an entry warns that those mandates now reach it.
+
+Revoking mandates when the list changes would need a contract binding on
+standing grants. That is an engine change, and it is not part of this note.
+
+## The update mechanism
+
+Keycloak has no endpoint that toggles one client's `enabled` flag. The only
+path is `PUT /admin/realms/{realm}/clients/{id}`. In both versions in use, that
+path runs code which **acts on fields the request omits**. We read the
+source of 17.0.1 and of 26.2.5 (`ClientResource.update` and
+`updateClientFromRep`):
+
+| Omitted field | 17.0.1 | 26.2.5 |
+|---|---|---|
+| `serviceAccountsEnabled` | the service account user is **removed** | kept (fixed) |
+| `authorizationServicesEnabled` | the resource server is **deleted**, with every policy and permission | same |
+| secret rotation | — | every update **removes** the rotation info: the previous secret in its grace period and the current secret's expiration |
+
+Sending `authorizationServicesEnabled: true` is not a way out. Keycloak then
+calls `ResourceServerService.create`, which requires `manage-authorization`
+on the realm.
+
+Reading the whole representation and sending it back is not a way out either:
+
+- it carries the client secret through the worker;
+- the endpoint has no optimistic control, so the resend overwrites any change
+  made in between;
+- it still runs the authorization and rotation paths above.
+
+So the connector **restricts the clients it supports** and sends a body that
+neutralises the one omission it can neutralise:
+
+1. **Preflight read.** Read the client by its internal id. The response is
+   decoded into a fixed struct, and the `secret` field is dropped at decode.
+2. **Refuse when the update would cause damage.** The answer is
+   `connector_guard_refused`, and `list_clients` shows the client as
+   `unsupported`:
+   - `authorizationServicesEnabled` is `true`;
+   - any secret-rotation attribute is present: `client.secret.expiration.time`,
+     `client.secret.rotated`, `client.secret.rotated.creation.time` or
+     `client.secret.rotated.expiration.time`.
+
+   Public and bearer-only clients are supported. They can have no service
+   account and no Authorization Services, and they hold no secret, so none of
+   the three paths in the table has anything to damage. The contract test
+   covers one of each.
+3. **Write a minimal body that echoes the read:**
+   `{"enabled": <target>, "serviceAccountsEnabled": <as read>}`. With the value
+   echoed, 17.0.1 keeps the service account.
+4. **Read again and compare** the fields the mechanism must not touch:
+   `serviceAccountsEnabled`, `authorizationServicesEnabled` and the attribute
+   keys. If anything other than `enabled` moved, the answer is
+   `connector_needs_attention` and the run says what moved.
+
+What this does not cover is a race. An administrator could enable
+Authorization Services on a managed client between our read and our write.
+The write would then delete that new resource server. Keycloak offers no
+compare-and-set on this endpoint, so we accept and document the window, which
+is milliseconds wide. The post-write check reports it when it happens. It
+cannot prevent it.
+
+The contract tests (see "Versions") prove this whole table against a real
+server.
+
+## Configuration
+
+```go
+type KeycloakConfig struct {
+    // BaseURL is the server root as the operator reaches it, including any
+    // context path. Keycloak 17+ on Quarkus serves at the root; the legacy
+    // WildFly distribution and some proxies serve under /auth. The code
+    // appends /realms/... and /admin/realms/... and nothing else: no path
+    // segment is hard-coded.
+    BaseURL string
+    // Realm is the only realm whose clients this instance reads or writes,
+    // and the realm the connector's own client lives in.
+    Realm string
+    // ClientID is the connector's own confidential client in Realm. Its
+    // secret is the instance's sealed Token.
+    ClientID string
+    // ManagedClients are the clients this instance may read, disable or
+    // enable. Empty means none.
+    ManagedClients []KeycloakManagedClient
+}
+
+type KeycloakManagedClient struct {
+    ID       string // Keycloak's internal id: stable across renames
+    ClientID string // the name the agent uses and the card shows
+}
+```
+
+There is no `AuthRealm`. The connector's own client must live in the target
+realm:
+
+- in the target realm, administration roles come from its own
+  `realm-management` client;
+- in `master`, administering another realm goes through a different client,
+  `<realm>-realm`;
+- a third, ordinary realm gets no rights over the target at all.
+
+Administration from `master` would be a separate, explicit mode, and nothing
+here needs it.
+
+Validation:
+
+- **`BaseURL`:** must pass `netguard.ValidateHTTPURL`. It may carry a path
+  (`https://sso.example/auth` or `https://sso.example`). It may not carry
+  userinfo, a query or a fragment, and a trailing slash is trimmed. Plain
+  `http` is accepted for in-cluster addresses, as the Elasticsearch connector
+  allows.
+- **`Realm`:** required, contains no `/`, and is path-escaped every time it is
+  used. No realm name appears in code.
+  - `master` is refused. Keycloak reserves that realm for administration, and
+    its clients include the `<realm>-realm` clients that administer every
+    other realm. Administration through `master` is out of scope, and so is
+    managing `master` itself.
+- **`ClientID`:** required. The instance also needs a token, which is the
+  client secret.
+- **`ManagedClients`:**
+  - at most 100 entries;
+  - every `ID` is a UUID;
+  - no `ID` and no `ClientID` appears twice;
+  - none is a client the code always refuses: `account`, `account-console`,
+    `admin-cli`, `broker`, `realm-management` and `security-admin-console`.
+    Those refusals are checked again at call time, so a stored list that
+    predates the rule cannot get around it;
+  - none is the instance's own `ClientID`, which keeps the connector from
+    locking itself out.
+
+The operator enters both halves of each entry: the `clientId`, and the
+internal id. The internal id is shown in the Keycloak admin console, in the
+client's URL. Nothing in this delivery looks the pair up remotely.
+
+The runtime checks the pair on every `list_clients`, `get_client` and write:
+
+- a pair that does not match is reported as `renamed` or `missing`;
+- a write against such a pair is refused with `connector_snapshot_changed`;
+- the runtime never falls back to a lookup by name.
+
+A lookup from the API process was considered and rejected: NT-009 lets only
+the worker reveal a connector credential, during execution. A future automatic
+lookup runs in the worker, as an audited administrative operation.
+
+### The secret is bound to the endpoint
+
+The connector secret belongs to one endpoint. An edit to a `keycloak` instance
+that changes `BaseURL`, `Realm` or `ClientID` **must carry the token again**.
+Without it, the write is refused, and a stored secret never follows a changed
+endpoint.
+
+## Authentication and permission profiles
+
+The connector logs in as a client, never as a user. It uses the
+`client_credentials` grant of its own confidential client, which has **Service
+accounts enabled**:
+
+```text
+POST {BaseURL}/realms/{Realm}/protocol/openid-connect/token
+grant_type=client_credentials, client_id={ClientID}, client_secret={Token}
+```
+
+It requests one access token per call. That token is never cached, stored,
+logged or returned.
+
+The permissions depend on the Keycloak version:
+
+- **Keycloak 17 — RBAC, with the risk accepted.**
+  - The service account holds the `realm-management` roles `view-clients` and
+    `manage-clients`.
+  - `manage-clients` reaches every client in the realm. It can also rotate
+    secrets and edit redirect URIs.
+  - The connector's guards are the only thing that narrows it. The instance
+    card says so.
+- **Keycloak 26.2+ — FGAP v2, without `manage-clients`.**
+  - The realm has admin permissions enabled.
+  - The service account holds **no** `view-clients` or `manage-clients`. Those
+    broad roles are granted before fine-grained evaluation runs, so holding
+    them would void the restriction.
+  - Instead it holds FGAP permissions on the managed clients only: `view` to
+    read and `manage` to update. Internally, the update endpoint calls
+    `requireConfigure`. FGAP v2 has no separate `configure` permission for
+    clients; it was removed in v2, so `manage` is what satisfies that check.
+    The contract test proves this minimal set, and that set is what the
+    operator manual prints.
+  - Adding a managed client therefore also means granting its permission in
+    Keycloak. If that step is skipped, the connector answers
+    `connector_upstream_refused_auth`, which is the intended way to fail.
+
+Keycloak 26.0 and 26.1 have no supported FGAP v2. They fall into the RBAC
+profile.
+
+## How one write runs
+
+1. **Local guards, before any network call:**
+   - the `clientId` names a managed entry;
+   - the entry is not a refused client;
+   - `DecidedBy` is set.
+2. **Token**, as above.
+3. **Preflight read and support checks**, as in "The update mechanism". If the
+   internal id is gone or carries another `clientId`, the call answers
+   `connector_snapshot_changed`. It never falls back to a lookup by name.
+4. **Already in the requested state:** success with `changed: false`, and
+   nothing is written. A retry never fails because the first attempt
+   succeeded.
+5. **Minimal write**, then the post-write check.
+6. **Ambiguous outcome:** read the client again and report the state found.
+   - An outcome is ambiguous when the request may have reached Keycloak and
+     no definitive answer came back: a network error after the request was
+     sent, a timeout, or any 5xx.
+   - A 4xx is definitive and is not retried.
+   - The write is idempotent, so no durable reconciliation is needed, unlike
+     Gravitee.
+
+The result is a fixed projection: `clientId`, `id`, `name`, `enabled`,
+`changed`. `name` and `description` are remote text and are labelled
+`untrusted`.
+
+## HTTP contract
+
+The rules are those of the Cloudflare client:
+
+- the transport comes from `guardedHTTPClient()`, so `netguard` applies to
+  every dial;
+- redirects are refused;
+- every request has a timeout of at most 30 seconds;
+- response bodies are read through a 1 MiB limit;
+- errors carry the HTTP status and never the remote body;
+- the token response is decoded for `access_token` only, and nothing in it is
+  logged.
+
+## Versions and contract tests
+
+The installations in use run Keycloak 17 (production) and 26 (stage). Their
+exact versions are **not confirmed**: this repository holds no manifest, image
+or inventory for them. These are provisional baselines:
+
+- `quay.io/keycloak/keycloak:17.0.1`;
+- `quay.io/keycloak/keycloak:26.2.5`.
+
+The images are pinned by full version and by digest, because 26.0 and 26.2
+differ in ways this note depends on. The digests are recorded in the test the
+day it is written.
+
+Before delivery 1 merges, the versions are confirmed from the running
+deployment or from the admin server info, and the pins follow them. If stage
+runs 26.0 or 26.1, it uses the RBAC profile.
+
+The tests run against both images in containers. A mock is not enough: we do
+not own Keycloak. They prove:
+
+- both base URL shapes, with and without `/auth` (the second one through
+  `KC_HTTP_RELATIVE_PATH`);
+- **for a confidential client with a service account**, after disable and
+  then enable:
+  - the representation differs only in `enabled`;
+  - the service account user still exists, with the same id and role
+    mappings;
+  - the secret is unchanged;
+  - protocol mappers and client scopes are unchanged;
+- a public client and a bearer-only client toggle with nothing but
+  `enabled` changing;
+- a client with Authorization Services and one under secret rotation are each
+  refused before any write;
+- the rotation attributes are visible in the admin read. If they are not, the
+  rotation guard cannot see what it guards, and the note returns to review;
+- on 26.2.5, the FGAP v2 profile: the minimal permission set works, and the
+  set minus one permission is refused.
+
+## Caveats for the catalogue card
+
+- **Tokens already issued stay valid.** Disabling a client stops new tokens and
+  refreshes. An access token already issued remains valid until it expires,
+  wherever a service validates it offline against JWKS.
+- **Some clients are not supported.** Clients with Authorization Services
+  enabled, or under secret rotation, cannot be managed. Keycloak's update
+  endpoint would damage them.
+- **RBAC on Keycloak 17 is broad.** See the permission profiles.
+
+## Integration points
+
+The Cloudflare connector is the template:
+
+- **Catalogue:** `internal/connectors/keycloak.go`, plus the entry in
+  `catalog.go`.
+- **Runtime:**
+  - `internal/connectortools/keycloak_config.go`, `keycloak_http.go`,
+    `keycloak_layer.go` and `keycloak_approval.go`;
+  - the `case` arms in `layer.go` (`Invoke`, `ApprovalBinding`, `Reserve`),
+    `settings.go` and `catalog.go` (schemas).
+- **Persistence:** a `keycloak` field in the stored settings JSON, with the
+  store and load conversions next to the other connectors in `settings.go`.
+  No migration: instances live in settings.
+- **Admin and API:**
+  - the safe detail in `internal/admin/connectors.go`: realm, client and
+    managed-client count, never the secret;
+  - the instance contract in `internal/httpapi` and `api/openapi.yaml`;
+  - then `make generate` for `server.gen.go` and `web/src/lib/api/schema.gen.ts`;
+  - the connector writer refuses an edit that changes `BaseURL`, `Realm` or
+    `ClientID` without carrying the token again.
+- **Worker:** `WithKeycloak` in `cmd/agentd/worker_parts.go`.
+- **Web:**
+  - `keycloak-instance-form.tsx` and `keycloak-instance-model.ts`;
+  - the editor registry entry;
+  - i18n in pt-BR and en-US;
+  - the base URL field shows both shapes as examples;
+  - the managed list takes `clientId` and internal id, and shows the mandate
+    warning.
+
+## Deliveries
+
+1. **Catalogue, configuration, persistence, API and reads.**
+   - The catalogue entry and `KeycloakConfig` with its validation.
+   - Settings persistence.
+   - Admin detail, OpenAPI and the generated types.
+   - The rule that the secret is bound to the endpoint: an edit that changes
+     `BaseURL`, `Realm` or `ClientID` without a token is refused.
+   - The HTTP client, and `list_clients` and `get_client` with the
+     managed-only guard.
+   - The contract tests for both versions.
+2. **`disable_client` and `enable_client`.**
+   - The approval binding, the support checks, the minimal write, the
+     post-write check and ambiguous-outcome reconciliation.
+   - Each guard is tested with the value the bug would accept: a listed
+     built-in client, the connector's own client, a renamed internal id, a
+     client with Authorization Services, a client under rotation, and a
+     missing `DecidedBy`.
+3. **Console form, mandate warning and i18n.**
+
+**Floor:** once a `keycloak` instance is stored, a binary that predates
+delivery 1 rejects it as an unsupported connector. The release that ships
+delivery 1 becomes the rollback floor from that point.
+
+## Not in this note
+
+- **Automatic lookup of a `clientId`.** When it comes, it runs in the worker,
+  never in the API process.
+- **Users:** disabling users, ending their sessions, clearing brute-force
+  lockouts.
+- **Token revocation:** `push-revocation` and `not-before`.
+- **More than one realm per instance**, and administration from `master`.
+- **Clients with Authorization Services or secret rotation.**
+- **Binding standing mandates to a contract digest.**
