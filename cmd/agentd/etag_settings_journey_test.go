@@ -46,7 +46,7 @@ func managedResources() []managed {
 		body: func(secret string) map[string]any {
 			return optional(map[string]any{"transport": "http", "url": "https://mcp.example.com/a", "surface": []string{"search"}}, "token", secret)
 		},
-		change: func(b map[string]any) { b["url"] = "https://mcp.example.com/b" },
+		change: func(b map[string]any) { b["surface"] = []string{"search", "fetch"} },
 	}, {
 		name: "model provider", path: "/admin/integrations/providers/etag-provider",
 		row: installation(settings.KindModelProvider, "etag-provider"), secretField: "apiKey",

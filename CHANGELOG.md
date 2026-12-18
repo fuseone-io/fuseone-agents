@@ -30,6 +30,26 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.162.0] — 2026-12-18
+
+A stored credential no longer follows an administrative change of where it is sent
+(GHSA-hj24-4gc3-xqf4). No migration and nothing to configure. Nothing in this release adds a
+rollback floor; the floors of 0.156.0 hold.
+
+### Upgrade notes
+
+- A credential left out of an administrative write is kept only while what it was given for stays
+  the same. Changing a connector's address, a model provider's kind or base URL, a tool server's
+  address, a GitHub App's App ID or API base, a browser sign-in's client, token endpoint or
+  authentication method, or an identity provider's issuer or client ID now needs the credential
+  again. When a tool server's address changes, each person's own credential for it is removed and
+  they connect again.
+
+### Security
+
+- A stored credential no longer follows an administrative change of where it is sent
+  (GHSA-hj24-4gc3-xqf4).
+
 ## [0.161.0] — 2026-12-17
 
 Announcements stop reaching a conversation twice when an installation runs more than one worker

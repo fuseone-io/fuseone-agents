@@ -288,7 +288,7 @@ func TestReadBack_mcpServer_rowStoredBeforeTheDocument_readsAsItWouldAfter(t *te
 
 	// A real change is what re-seals it now: putting the same answer back writes nothing.
 	changed := maps.Clone(stored)
-	changed["url"] = "https://mcp.example.test/other"
+	changed["enabled"] = false
 	world.put(t, path, changed)
 	after, _ := world.get(t, path)
 	if stored["secretFingerprint"] != after["secretFingerprint"] {

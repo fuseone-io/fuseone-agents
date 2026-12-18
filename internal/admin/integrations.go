@@ -346,9 +346,17 @@ func (i *Integrations) WriteMCPServer(ctx context.Context, w MCPServerWrite) (do
 	// What the write does to the sign-in's sealed secret, decided by the fold
 	// and carried out after the server row, in the same transaction.
 	var loginSecret domain.LoginSecretChange
+	// Whether the server's address changed under its people's own credentials.
+	var personalGone bool
 	return writeRevised(ctx, i.pool, i.settings, folded{
 		then: func(ctx context.Context, tx settings.DB) error {
-			return i.writeLoginSecret(ctx, tx, at, storedScope, server.Name, by, loginSecret)
+			if err := i.writeLoginSecret(ctx, tx, at, storedScope, server.Name, by, loginSecret); err != nil {
+				return err
+			}
+			if !personalGone {
+				return nil
+			}
+			return i.dropPersonalCredentials(ctx, tx, server.Name)
 		},
 		by: by, scope: scope, action: "mcp_server.configured", target: server.Name,
 		// The guard takes the row's lock, after the name's: a removal takes
@@ -452,6 +460,9 @@ func (i *Integrations) WriteMCPServer(ctx context.Context, w MCPServerWrite) (do
 					return settings.Setting{}, nil, err
 				}
 			}
+			if personalGone, err = i.keptCredentialsStay(stored, was, w, held, merged, login); err != nil {
+				return settings.Setting{}, nil, err
+			}
 			if transport != domain.TransportStdio {
 				configEnv = ""
 				stdioEgress = nil
@@ -517,6 +528,7 @@ func (i *Integrations) WriteMCPServer(ctx context.Context, w MCPServerWrite) (do
 					"cache":                   resultCacheDetail(cache),
 					"stdioEgress":             stdioEgressDetail(stdioEgress),
 					"toolsRemoved":            toolsRemoved,
+					"personalDropped":         personalGone,
 				}, nil
 		},
 	})

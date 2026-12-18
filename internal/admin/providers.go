@@ -65,9 +65,9 @@ func providerFromRow(row settings.Setting) (domain.ModelProvider, error) {
 	}, nil
 }
 
-// PutProvider records a provider. An empty key keeps the stored one, so
-// changing a base URL does not require re-entering a credential — which is how
-// operators end up pasting keys into chat to look them up.
+// PutProvider records a provider. An empty key keeps the stored one while the
+// kind and base URL stay the ones it was given for; a change to either needs
+// the key again (see binding in credential_binding.go).
 func (i *Integrations) PutProvider(ctx context.Context, by domain.UserID, scope domain.Scope, provider domain.ModelProvider, apiKey string) error {
 	_, err := i.WriteProvider(ctx, ProviderWrite{By: by, Scope: scope, Provider: provider, APIKey: apiKey})
 	return err
@@ -136,7 +136,7 @@ func (i *Integrations) WriteProvider(ctx context.Context, w ProviderWrite) (doma
 
 	revised := i.providerRevised(w.Expect)
 	revised.lockedByGuard = true
-	return writeRevised(ctx, i.pool, i.settings, folded{
+	write := folded{
 		by: by, scope: scope, action: "provider.configured", target: provider.Name,
 		revised: revised,
 		guard:   providerWriteGuard(provider.Name, at, stored),
@@ -155,7 +155,20 @@ func (i *Integrations) WriteProvider(ctx context.Context, w ProviderWrite) (doma
 			"kind": provider.Kind, "baseURL": provider.BaseURL,
 			"enabled": provider.Enabled, "keyChanged": apiKey != "",
 		},
-	})
+	}
+	return writeRevised(ctx, i.pool, i.settings, withProviderKeyBound(write, provider, apiKey != ""))
+}
+
+// withProviderKeyBound judges the row as stored, under the guard's lock: a key
+// left out stays only with the kind and base URL it was given for.
+func withProviderKeyBound(write folded, provider domain.ModelProvider, sent bool) folded {
+	write.fold = func(held settings.Setting) (settings.Setting, any, error) {
+		if err := providerKeyStays(held, provider, sent); err != nil {
+			return settings.Setting{}, nil, err
+		}
+		return write.set, write.detail, nil
+	}
+	return write
 }
 
 // MaxProviderModels and MaxModelName bound a list somebody pastes.

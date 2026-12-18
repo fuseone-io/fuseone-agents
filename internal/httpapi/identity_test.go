@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
@@ -39,6 +40,13 @@ func (f *fakeIdentity) PutIdentityProvider(
 ) error {
 	if f.err != nil {
 		return f.err
+	}
+	// The same rule as the store: a secret left out stays only with the
+	// issuer and client it was given for.
+	for _, held := range f.stored {
+		if held.ID == p.ID && secret == "" && (held.Issuer != p.Issuer || held.ClientID != p.ClientID) {
+			return admin.ErrCredentialBound
+		}
 	}
 	f.putWith = secret
 	f.stored = append(f.stored, p)

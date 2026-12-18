@@ -112,8 +112,10 @@ catálogo:
 | Toolsets (opcional) | Enviado como `X-MCP-Toolsets`, para o GitHub MCP hospedado |
 
 A chave fica selada no cofre. Depois de salva, a tela só informa que há uma
-chave configurada, e deixar o campo em branco mantém a que está guardada. A
-trilha da administração registra que a credencial do App mudou, nunca a chave.
+chave configurada, e deixar o campo em branco mantém a que está guardada
+enquanto o App ID e a URL base da API não mudam; mudar qualquer um dos dois
+exige a chave de novo. A trilha da administração registra que a credencial do
+App mudou, nunca a chave.
 
 O worker transforma a chave em tokens de instalação: assina um JWT de vida
 curta, troca esse JWT por um token no GitHub, guarda o token só em memória e o

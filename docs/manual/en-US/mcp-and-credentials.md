@@ -109,8 +109,9 @@ the catalogue:
 | Toolsets (optional) | Sent as `X-MCP-Toolsets`, for the hosted GitHub MCP server |
 
 The key is sealed in the vault. Once saved, the screen only says that a key
-is configured, and leaving the field blank keeps it. The administration trail
-records that the App credential changed, never the key.
+is configured, and leaving the field blank keeps it while the App ID and the
+API base URL stay the same; changing either needs the key again. The
+administration trail records that the App credential changed, never the key.
 
 The worker turns the key into installation tokens: it signs a short-lived JWT,
 exchanges it with GitHub for a token, keeps that token in memory only and

@@ -82,9 +82,10 @@ func TestPutProvider_withoutAKey_keepsTheStoredOne(t *testing.T) {
 		t.Fatalf("PutProvider: %v", err)
 	}
 
-	// Changing a base URL must not demand re-entering the credential: that is
-	// how keys end up pasted into chat so somebody can look one up.
-	provider.BaseURL = "https://b.example"
+	// Changing what is not the key's binding must not demand re-entering the
+	// credential: that is how keys end up pasted into chat so somebody can
+	// look one up.
+	provider.Models = []string{"gpt-5"}
 	if err := i.PutProvider(ctx, "usr_ana", platform, provider, ""); err != nil {
 		t.Fatalf("PutProvider without key: %v", err)
 	}
@@ -996,7 +997,7 @@ func TestPutMCPServer_local_sealsAConfigFileAndOnlyListsPresence(t *testing.T) {
 /*
 Correcting one thing does not erase another.
 
-The failure is quiet and expensive: somebody fixes a command, the token they
+The failure is quiet and expensive: somebody fixes a setting, the token they
 never had to hand goes with it, and the server stops answering for a reason
 nothing on the screen mentions.
 */
@@ -1012,7 +1013,7 @@ func TestPutMCPServer_aWriteThatOmitsTheCredential_keepsTheStoredOne(t *testing.
 		domain.MCPCredentialPatch{Env: map[string]string{"GITHUB_TOKEN": "ghp_secret"}}); err != nil {
 		t.Fatalf("PutMCPServer: %v", err)
 	}
-	server.Args = []string{"--verbose"}
+	server.Enabled = false
 	if err := i.PutMCPServer(ctx, "usr_ana", platform, server,
 		domain.MCPCredentialPatch{}); err != nil {
 		t.Fatalf("PutMCPServer again: %v", err)
@@ -1023,7 +1024,7 @@ func TestPutMCPServer_aWriteThatOmitsTheCredential_keepsTheStoredOne(t *testing.
 		t.Fatalf("MCPCredentials: %v", err)
 	}
 	if creds.Env["GITHUB_TOKEN"] != "ghp_secret" {
-		t.Errorf("env = %v; editing the arguments dropped the credential", creds.Env)
+		t.Errorf("env = %v; editing the server dropped the credential", creds.Env)
 	}
 }
 
@@ -1039,7 +1040,7 @@ func TestPutMCPServer_aWriteThatOmitsTheConfigFile_keepsTheStoredOne(t *testing.
 		domain.MCPCredentialPatch{ConfigFile: ptr("sources: []\n")}); err != nil {
 		t.Fatalf("PutMCPServer: %v", err)
 	}
-	server.Args = []string{"serve"}
+	server.Enabled = false
 	if err := i.PutMCPServer(ctx, "usr_ana", platform, server,
 		domain.MCPCredentialPatch{}); err != nil {
 		t.Fatalf("PutMCPServer again: %v", err)
@@ -1050,7 +1051,7 @@ func TestPutMCPServer_aWriteThatOmitsTheConfigFile_keepsTheStoredOne(t *testing.
 		t.Fatalf("MCPCredentials: %v", err)
 	}
 	if creds.ConfigFile != "sources: []\n" {
-		t.Errorf("config file = %q; editing arguments dropped it", creds.ConfigFile)
+		t.Errorf("config file = %q; editing the server dropped it", creds.ConfigFile)
 	}
 }
 
@@ -1796,7 +1797,7 @@ func TestPutProvider_theModelsItServes_surviveAWriteWithNoCredential(t *testing.
 	if err := i.PutProvider(ctx, "usr_ana", platform, provider, "sk-secret"); err != nil {
 		t.Fatalf("PutProvider: %v", err)
 	}
-	provider.BaseURL = "https://litellm.internal/v2"
+	provider.Enabled = false
 	if err := i.PutProvider(ctx, "usr_ana", platform, provider, ""); err != nil {
 		t.Fatalf("PutProvider again: %v", err)
 	}

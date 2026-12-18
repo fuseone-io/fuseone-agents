@@ -74,7 +74,7 @@ func TestPutConnectorInstance_omittedTokenKeepsTheStoredToken(t *testing.T) {
 		t.Fatalf("PutConnectorInstance: %v", err)
 	}
 
-	instance.Vault.Address = "https://vault-b.example"
+	instance.Vault.AllowedPathPrefixes = []string{"certs", "keys"}
 	if err := instances.PutConnectorInstance(ctx, "usr_ana", platform,
 		settings.ScopeCompany, domain.Scope{Company: "acme"}, instance, nil, false); err != nil {
 		t.Fatalf("PutConnectorInstance update: %v", err)

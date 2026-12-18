@@ -149,6 +149,9 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			if needsToken && instance.Enabled && !willHaveSecret {
 				return settings.Setting{}, nil, ErrConnectorNeedsToken
 			}
+			if err := tokenStays(stored, instance, secret != "", clear); err != nil {
+				return settings.Setting{}, nil, err
+			}
 			set := base
 			set.ClearSecret = clear
 			after, shared, err := sharedAfter(stored, instance, w.SharedWith)

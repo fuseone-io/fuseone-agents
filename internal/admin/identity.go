@@ -70,7 +70,8 @@ func (i *Identity) IdentityProviders(ctx context.Context) ([]domain.IdentityProv
 
 // PutIdentityProvider stores one, creating or replacing.
 //
-// An empty secret keeps whichever one is stored. Changing a group mapping must
+// An empty secret keeps the stored one while the issuer and client id stay the
+// ones it was given for. Changing a group mapping must
 // not demand re-entering a credential nobody has to hand — the alternative is
 // an operator leaving the mapping wrong because fixing it costs more than they
 // can pay right then.
@@ -88,15 +89,43 @@ func (i *Identity) PutIdentityProvider(
 		return ErrNoIssuer
 	}
 
+	set, detail, err := identityRecord(by, provider, clientSecret)
+	if err != nil {
+		return err
+	}
+	write := folded{
+		by: by, scope: scope, action: "identity.provider.configured", target: provider.ID,
+		set: set, detail: detail,
+	}
+	// Only a write that keeps the stored secret opens it, under the row's lock,
+	// to judge its binding. A new secret replaces the old one unread, so a
+	// secret sealed under a lost or rotated vault key can still be replaced.
+	if clientSecret == "" {
+		write.fold = func(stored settings.Setting) (settings.Setting, any, error) {
+			if err := identitySecretStays(stored, provider, false); err != nil {
+				return settings.Setting{}, nil, err
+			}
+			return set, detail, nil
+		}
+	}
+	return writeGuarded(ctx, i.pool, i.settings, func(ctx context.Context, tx settings.DB) error {
+		return settings.GuardTx(ctx, tx, set)
+	}, write)
+}
+
+// identityRecord is the row and the trail one identity provider write leaves.
+func identityRecord(
+	by domain.UserID, provider domain.IdentityProvider, clientSecret string,
+) (settings.Setting, map[string]any, error) {
 	value, err := json.Marshal(storedProviderConfig{
 		Display: provider.Display, Issuer: provider.Issuer, ClientID: provider.ClientID,
 		GroupsClaim: provider.GroupsClaim, Mappings: provider.Mappings,
 	})
 	if err != nil {
-		return fmt.Errorf("admin: encode identity provider: %w", err)
+		return settings.Setting{}, nil, fmt.Errorf("admin: encode identity provider: %w", err)
 	}
 
-	return writeSetting(ctx, i.pool, i.settings, by, scope, settings.Setting{
+	set := settings.Setting{
 		ScopeKind: settings.ScopeInstallation,
 		Kind:      settings.KindIdentityProvider,
 		Name:      provider.ID,
@@ -104,14 +133,16 @@ func (i *Identity) PutIdentityProvider(
 		Secret:    clientSecret,
 		Enabled:   provider.Enabled,
 		UpdatedBy: string(by),
-	}, "identity.provider.configured", provider.ID, map[string]any{
+	}
+	detail := map[string]any{
 		// Never the secret, only that one arrived. Who may sign in and what it
 		// grants them is the most consequential thing on this screen, so the
 		// mappings themselves are in the trail.
 		"issuer": provider.Issuer, "clientId": provider.ClientID,
 		"enabled": provider.Enabled, "secretChanged": clientSecret != "",
 		"mappings": provider.Mappings,
-	})
+	}
+	return set, detail, nil
 }
 
 func (i *Identity) DeleteIdentityProvider(
