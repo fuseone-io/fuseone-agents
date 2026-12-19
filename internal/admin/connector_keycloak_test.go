@@ -15,9 +15,8 @@ func keycloakInstance() connectortools.Instance {
 		Name: "sso", Connector: "keycloak", Enabled: true,
 		Keycloak: connectortools.KeycloakConfig{
 			BaseURL: "https://sso.example/auth", Realm: "customers", ClientID: "fuseone-agent",
-			ManagedClients: []connectortools.KeycloakManagedClient{
-				{ID: "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", ClientID: "portal"},
-			},
+			ClientPrefixes:    []string{"portal"},
+			ExcludedClientIDs: []string{"portal-core"},
 		},
 	}
 }
@@ -92,7 +91,7 @@ func TestWriteConnectorInstance_keycloakBecomesOtherConnectorWithoutToken_refuse
 }
 
 // Edits that leave the endpoint alone keep the stored secret, as for every
-// other connector: the managed list changes without retyping the secret, and
+// other connector: the reach changes without retyping the secret, and
 // a trailing slash is not a move.
 func TestWriteConnectorInstance_keycloakSameEndpointWithoutToken_kept(t *testing.T) {
 	instances, _ := sharedFixture(t)
@@ -102,16 +101,16 @@ func TestWriteConnectorInstance_keycloakSameEndpointWithoutToken_kept(t *testing
 	}
 	edited := keycloakInstance()
 	edited.Keycloak.BaseURL += "/"
-	edited.Keycloak.ManagedClients = append(edited.Keycloak.ManagedClients,
-		connectortools.KeycloakManagedClient{ID: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", ClientID: "billing-api"})
+	edited.Keycloak.ClientPrefixes = append(edited.Keycloak.ClientPrefixes, "billing-")
+	edited.Keycloak.ExcludedClientIDs = nil
 	if err := writeKeycloak(t, instances, edited, nil); err != nil {
 		t.Fatalf("an edit that kept the endpoint: %v", err)
 	}
 }
 
-// The audit names the managed clients by internal id, so the trail shows
-// which clients a list change reached.
-func TestWriteConnectorInstance_keycloakDetail_namesManagedIDsNeverTheSecret(t *testing.T) {
+// The audit names the reach, prefixes and exclusions, so the trail shows
+// which names a change brought into reach.
+func TestWriteConnectorInstance_keycloakDetail_namesTheReachNeverTheSecret(t *testing.T) {
 	instances, pool := sharedFixture(t)
 	secret := "CANARY-kc-secret"
 	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
@@ -124,7 +123,8 @@ func TestWriteConnectorInstance_keycloakDetail_namesManagedIDsNeverTheSecret(t *
 		order by event_id desc limit 1`).Scan(&detail); err != nil {
 		t.Fatalf("read the event: %v", err)
 	}
-	for _, want := range []string{"6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "customers", "fuseone-agent"} {
+	for _, want := range []string{`"clientPrefixes": ["portal"]`, `"excludedClientIds": ["portal-core"]`,
+		"customers", "fuseone-agent"} {
 		if !contains(detail, want) {
 			t.Fatalf("detail %s misses %s", detail, want)
 		}

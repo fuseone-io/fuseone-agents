@@ -11,20 +11,18 @@ import (
 	"github.com/fuseone/agents/internal/settings"
 )
 
-// keycloakDetail is the audit's view: the endpoint and the managed clients
-// by internal id, so the trail shows which clients a list change reached.
+// keycloakDetail is the audit's view: the endpoint and the reach, so the
+// trail shows which names a change brought into reach (NT-021, amendment 1).
 func keycloakDetail(cfg connectortools.KeycloakConfig) map[string]any {
 	return map[string]any{
-		"baseUrl": cfg.BaseURL, "realm": cfg.Realm, "clientId": cfg.ClientID, "managedClients": managedIDs(cfg),
+		"baseUrl": cfg.BaseURL, "realm": cfg.Realm, "clientId": cfg.ClientID,
+		"clientPrefixes": names(cfg.ClientPrefixes), "excludedClientIds": names(cfg.ExcludedClientIDs),
 	}
 }
 
-func managedIDs(cfg connectortools.KeycloakConfig) []string {
-	ids := make([]string, 0, len(cfg.ManagedClients))
-	for _, managed := range cfg.ManagedClients {
-		ids = append(ids, managed.ID)
-	}
-	return ids
+// names is never null in the trail: an empty reach reads as [].
+func names(in []string) []string {
+	return append([]string{}, in...)
 }
 
 // keycloakWriteTools are the operations a standing mandate can release
@@ -33,51 +31,58 @@ var keycloakWriteTools = []string{"disable_client", "enable_client"}
 
 /*
 keycloakAudit completes a Keycloak instance's audit inside the write's own
-transaction (NT-021, "the managed list widens a mandate").
+transaction (NT-021, "the reach widens a mandate").
 
 A standing mandate is bound to a tool, not to a client, so every active
-mandate on a write tool reaches every client the list now holds, those just
-added included. The event says which ids came and went, and how many active
-mandates each write tool has, so the trail shows what a list change widened.
+mandate on a write tool reaches every client in reach, those that enter a
+prefix later included. The event says which prefixes and exclusions came and
+went, and how many active mandates each write tool has, so the trail shows
+what a change widened.
 */
 type keycloakAudit struct {
 	instance connectortools.Instance
 	detail   map[string]any
 }
 
-// newKeycloakAudit records the ids added and removed against the stored row.
-// Anything else stored under the name, or nothing, had no managed clients.
+// newKeycloakAudit records the prefixes and exclusions added and removed
+// against the stored row. Anything else stored under the name, or nothing,
+// had no reach.
 func newKeycloakAudit(
 	stored settings.Setting, after connectortools.Instance, detail map[string]any,
 ) (*keycloakAudit, error) {
 	if after.Connector != "keycloak" {
 		return nil, nil
 	}
-	var was []string
+	var was connectortools.KeycloakConfig
 	if stored.Kind != "" {
 		previous, err := connectortools.SettingInstance(stored)
 		if err != nil {
 			return nil, err
 		}
 		if previous.Connector == "keycloak" {
-			was = managedIDs(previous.Keycloak)
+			was = previous.Keycloak
 		}
 	}
-	now := managedIDs(after.Keycloak)
+	now := after.Keycloak
 	view, _ := detail["keycloak"].(map[string]any)
 	if view == nil {
 		return nil, fmt.Errorf("admin: the keycloak detail is missing")
 	}
-	view["added"], view["removed"] = missingFrom(now, was), missingFrom(was, now)
+	view["prefixesAdded"] = missingFrom(now.ClientPrefixes, was.ClientPrefixes)
+	view["prefixesRemoved"] = missingFrom(was.ClientPrefixes, now.ClientPrefixes)
+	view["exclusionsAdded"] = missingFrom(now.ExcludedClientIDs, was.ExcludedClientIDs)
+	view["exclusionsRemoved"] = missingFrom(was.ExcludedClientIDs, now.ExcludedClientIDs)
 	return &keycloakAudit{instance: after, detail: view}, nil
 }
 
-// missingFrom answers the ids of from that other does not hold, in order.
+// missingFrom answers the names of from that other does not hold, in order.
+// Byte for byte: Keycloak's clientId is case-sensitive, so "Portal" and
+// "portal" are two names.
 func missingFrom(from, other []string) []string {
 	out := []string{}
-	for _, id := range from {
-		if !slices.ContainsFunc(other, func(o string) bool { return strings.EqualFold(o, id) }) {
-			out = append(out, id)
+	for _, name := range from {
+		if !slices.Contains(other, name) {
+			out = append(out, name)
 		}
 	}
 	return out
@@ -98,15 +103,15 @@ func (a *keycloakAudit) countMandates(ctx context.Context, tx settings.DB) error
 }
 
 // KeycloakMandates is how many active standing mandates release each write of
-// one Keycloak instance. Each of them reaches every client the managed list
-// holds, those added later included (NT-021).
+// one Keycloak instance. Each of them reaches every client in reach, those
+// that enter a prefix later included (NT-021).
 type KeycloakMandates struct {
 	DisableClient int
 	EnableClient  int
 }
 
 // KeycloakMandates reads the count the audit records, for the editor to show
-// beside the managed list. It is a reading, not a fence: a mandate granted or
+// beside the reach. It is a reading, not a fence: a mandate granted or
 // revoked after it is not in it.
 func (c *ConnectorInstances) KeycloakMandates(
 	ctx context.Context, instance connectortools.Instance,

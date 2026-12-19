@@ -26,7 +26,7 @@ func TestKeycloakInstance_throughTheAPI_roundTripsAndBindsTheSecret(t *testing.T
 			"connector": "keycloak", "scopeKind": "installation",
 			"keycloak": map[string]any{
 				"baseUrl": base, "realm": "customers", "clientId": "fuseone-agent",
-				"managedClients": []map[string]any{{"id": "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "clientId": "portal"}},
+				"clientPrefixes": []string{"portal-"}, "excludedClientIds": []string{"portal-core"},
 			},
 		}
 		if token != nil {
@@ -46,7 +46,7 @@ func TestKeycloakInstance_throughTheAPI_roundTripsAndBindsTheSecret(t *testing.T
 		t.Fatalf("decode: %v", err)
 	}
 	const want = `{"baseUrl":"https://sso.example/auth","clientId":"fuseone-agent",` +
-		`"managedClients":[{"clientId":"portal","id":"6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"}],"realm":"customers"}`
+		`"clientPrefixes":["portal-"],"excludedClientIds":["portal-core"],"realm":"customers"}`
 	if !read.HasToken || string(read.Keycloak) != want {
 		t.Fatalf("read back = %s (hasToken %v)", read.Keycloak, read.HasToken)
 	}

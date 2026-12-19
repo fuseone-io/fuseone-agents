@@ -5652,7 +5652,7 @@ export interface components {
             /** @description Window ceiling in days; zero means the default (7). */
             maxWindowDays?: number;
         };
-        /** @description One Keycloak realm whose listed clients the connector reads, disables and re-enables (NT-021). The sealed token is the connector client's secret. Changing baseUrl, realm or clientId needs the token again; a stored secret never follows a changed endpoint. */
+        /** @description One Keycloak realm whose clients in reach the connector reads, disables and re-enables (NT-021). A client is in reach when its clientId starts with one of clientPrefixes, byte for byte, and is not excluded, built in or the connector's own client. The sealed token is the connector client's secret. Changing baseUrl, realm or clientId needs the token again; a stored secret never follows a changed endpoint. */
         ConnectorKeycloakConfig: {
             /** @description Server root as the platform reaches it, context path included — https://sso.example for Keycloak 17+ on Quarkus, https://sso.example/auth for the legacy distribution. */
             baseUrl: string;
@@ -5660,18 +5660,15 @@ export interface components {
             realm: string;
             /** @description The connector's own confidential client in that realm. */
             clientId: string;
-            /** @description The clients the instance may touch, each pinned by Keycloak's internal id. Built-in clients and the connector's own client are refused. Absent or empty means none. */
-            managedClients?: components["schemas"]["ConnectorKeycloakManagedClient"][];
+            /** @description clientId prefixes in reach. A client created or renamed under one enters the reach, and every standing mandate on the instance covers it. Absent or empty means no client is in reach. */
+            clientPrefixes?: string[];
+            /** @description Exact clientIds kept out of reach whatever the prefixes say, for as long as a client carries that name: a rename re-evaluates the reach. */
+            excludedClientIds?: string[];
         };
-        /** @description How many active standing mandates release each write of a Keycloak instance, in every scope the instance reaches, counted when the instance was read. A mandate is bound to the tool, not to a client: each of them reaches every client the managed list holds, those added later included (NT-021). Only on a Keycloak instance. */
+        /** @description How many active standing mandates release each write of a Keycloak instance, in every scope the instance reaches, counted when the instance was read. A mandate is bound to the tool, not to a client: each of them reaches every client in reach, those that enter a prefix later included (NT-021). Only on a Keycloak instance. */
         ConnectorKeycloakMandates: {
             disableClient: number;
             enableClient: number;
-        };
-        ConnectorKeycloakManagedClient: {
-            /** @description Keycloak's internal id, shown in the client's URL in its admin console. */
-            id: string;
-            clientId: string;
         };
         /** @description One field holding one value. */
         ConnectorEvidenceMatch: {

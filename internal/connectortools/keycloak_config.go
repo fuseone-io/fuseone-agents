@@ -4,17 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/fuseone/agents/internal/netguard"
 )
-
-// maxKeycloakManagedClients bounds the managed list: each read asks Keycloak
-// once per entry, and a list past this is not a list a person reviewed.
-const maxKeycloakManagedClients = 100
 
 const maxKeycloakNameChars = 255
 
@@ -45,7 +40,7 @@ var keycloakRefusedClients = []string{
 	"account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console",
 }
 
-// KeycloakConfig configures one realm's managed clients (NT-021). Everything
+// KeycloakConfig configures one realm's reach (NT-021). Everything
 // specific to an installation — address, realm, which clients — is here, never
 // a constant: the connector ships generic.
 type KeycloakConfig struct {
@@ -60,8 +55,6 @@ type KeycloakConfig struct {
 	// ClientID is the connector's own confidential client; its secret is the
 	// instance's sealed token.
 	ClientID string
-	// ManagedClients are the clients this instance may touch. Empty means none.
-	ManagedClients []KeycloakManagedClient
 	// ClientPrefixes put in reach every client whose clientId starts with one
 	// of them, byte for byte: Keycloak's clientId is case-sensitive. Empty
 	// means no client is in reach.
@@ -71,15 +64,6 @@ type KeycloakConfig struct {
 	// names, not objects: a rename re-evaluates the reach.
 	ExcludedClientIDs []string
 }
-
-// KeycloakManagedClient pins one client by Keycloak's internal id, which a
-// rename does not change, and names the clientId the agent and card use.
-type KeycloakManagedClient struct {
-	ID       string
-	ClientID string
-}
-
-var keycloakUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func validateKeycloakConfig(instance Instance) error {
 	cfg := instance.Keycloak
@@ -91,9 +75,6 @@ func validateKeycloakConfig(instance Instance) error {
 	}
 	if !keycloakName(cfg.ClientID) {
 		return fmt.Errorf("connector: keycloak %s needs the connector's client id", instance.Name)
-	}
-	if err := validateKeycloakManaged(instance.Name, cfg); err != nil {
-		return err
 	}
 	if err := validateKeycloakNames(instance.Name, "prefixes", cfg.ClientPrefixes, maxKeycloakPrefixes); err != nil {
 		return err
@@ -149,28 +130,6 @@ func validateKeycloakRealm(name, realm string) error {
 		return fmt.Errorf("connector: keycloak %s needs a realm name", name)
 	case strings.EqualFold(realm, "master"):
 		return fmt.Errorf("connector: keycloak %s cannot manage the master realm", name)
-	}
-	return nil
-}
-
-func validateKeycloakManaged(name string, cfg KeycloakConfig) error {
-	if len(cfg.ManagedClients) > maxKeycloakManagedClients {
-		return fmt.Errorf("connector: keycloak %s manages at most %d clients", name, maxKeycloakManagedClients)
-	}
-	ids, clientIDs := map[string]bool{}, map[string]bool{}
-	for _, managed := range cfg.ManagedClients {
-		id := strings.ToLower(managed.ID)
-		switch {
-		case !keycloakUUID.MatchString(managed.ID):
-			return fmt.Errorf("connector: keycloak %s managed client needs Keycloak's internal id", name)
-		case !keycloakName(managed.ClientID):
-			return fmt.Errorf("connector: keycloak %s managed client needs a client id", name)
-		case ids[id] || clientIDs[managed.ClientID]:
-			return fmt.Errorf("connector: keycloak %s lists client %q twice", name, managed.ClientID)
-		case keycloakRefused(cfg, managed.ClientID):
-			return fmt.Errorf("connector: keycloak %s cannot manage client %q", name, managed.ClientID)
-		}
-		ids[id], clientIDs[managed.ClientID] = true, true
 	}
 	return nil
 }
@@ -232,7 +191,7 @@ func storedKeycloak(cfg *KeycloakConfig) KeycloakConfig {
 }
 
 func keycloakToStore(cfg KeycloakConfig) *KeycloakConfig {
-	if cfg.BaseURL == "" && cfg.Realm == "" && cfg.ClientID == "" && len(cfg.ManagedClients) == 0 &&
+	if cfg.BaseURL == "" && cfg.Realm == "" && cfg.ClientID == "" &&
 		len(cfg.ClientPrefixes) == 0 && len(cfg.ExcludedClientIDs) == 0 {
 		return nil
 	}

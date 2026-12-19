@@ -14,9 +14,7 @@ import (
 	"github.com/fuseone/agents/internal/settings"
 )
 
-const kcAPIPortalID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
-
-// The configuration crosses whole — managed clients with both halves — and
+// The configuration crosses whole — prefixes and exclusions — and
 // the client secret travels beside it to be sealed.
 func TestPutConnectorInstance_carriesTheKeycloakConfiguration(t *testing.T) {
 	t.Parallel()
@@ -30,9 +28,8 @@ func TestPutConnectorInstance_carriesTheKeycloakConfiguration(t *testing.T) {
 				Token: ptr("CANARY-secret"),
 				Keycloak: &openapi.ConnectorKeycloakConfig{
 					BaseUrl: "https://sso.example/auth", Realm: "customers", ClientId: "fuseone-agent",
-					ManagedClients: &[]openapi.ConnectorKeycloakManagedClient{
-						{Id: kcAPIPortalID, ClientId: "portal"},
-					},
+					ClientPrefixes:    &[]string{"portal", "billing-"},
+					ExcludedClientIds: &[]string{"portal-core"},
 				},
 			},
 		})
@@ -44,8 +41,8 @@ func TestPutConnectorInstance_carriesTheKeycloakConfiguration(t *testing.T) {
 	}
 	cfg := spy.put.Keycloak
 	if cfg.BaseURL != "https://sso.example/auth" || cfg.Realm != "customers" || cfg.ClientID != "fuseone-agent" ||
-		len(cfg.ManagedClients) != 1 || cfg.ManagedClients[0].ID != kcAPIPortalID ||
-		cfg.ManagedClients[0].ClientID != "portal" {
+		!slices.Equal(cfg.ClientPrefixes, []string{"portal", "billing-"}) ||
+		!slices.Equal(cfg.ExcludedClientIDs, []string{"portal-core"}) {
 		t.Fatalf("Keycloak = %+v", cfg)
 	}
 	if spy.putToken == nil || *spy.putToken != "CANARY-secret" {
@@ -61,7 +58,7 @@ func TestConnectorInstanceResponses_keycloakNeverReturnsTheSecret(t *testing.T) 
 			Scope: domain.Scope{Company: "acme", Area: "platform"},
 			Keycloak: connectortools.KeycloakConfig{
 				BaseURL: "https://sso.example/auth", Realm: "customers", ClientID: "fuseone-agent",
-				ManagedClients: []connectortools.KeycloakManagedClient{{ID: kcAPIPortalID, ClientID: "portal"}},
+				ClientPrefixes: []string{"portal"}, ExcludedClientIDs: []string{"portal-core"},
 			},
 			Token: "CANARY-secret", HasToken: true,
 		},
@@ -78,7 +75,7 @@ func TestConnectorInstanceResponses_keycloakNeverReturnsTheSecret(t *testing.T) 
 		if strings.Contains(string(raw), "CANARY") {
 			t.Fatalf("the %s exposed the secret: %s", name, raw)
 		}
-		for _, want := range []string{"customers", kcAPIPortalID, `"portal"`} {
+		for _, want := range []string{"customers", `"clientPrefixes":["portal"]`, `"excludedClientIds":["portal-core"]`} {
 			if !strings.Contains(string(raw), want) {
 				t.Fatalf("the %s lost %s: %s", name, want, raw)
 			}
