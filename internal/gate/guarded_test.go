@@ -14,9 +14,10 @@ untrusted read asks for, the built-in write rule and Copilot. These tests hold
 the declarations to that shape and keep everything else from borrowing it.
 */
 
-// The set is exactly the three calls the Gate already excused by hand: moving
-// them into declarations changes who decides, not what is decided.
-func TestGuardedWrites_declareExactlyTheExistingExceptions(t *testing.T) {
+// The set is the three calls the Gate already excused by hand, whose move into
+// declarations changed who decides and not what is decided, and the notice,
+// which is the one new waiver NT-022 grants.
+func TestGuardedWrites_declareExactlyTheExceptionsAndTheNotice(t *testing.T) {
 	t.Parallel()
 	if err := validateGuarded(guardedWrites()); err != nil {
 		t.Fatalf("the declared set is invalid: %v", err)
@@ -25,7 +26,7 @@ func TestGuardedWrites_declareExactlyTheExistingExceptions(t *testing.T) {
 	for _, w := range guardedWrites() {
 		tools = append(tools, w.tool)
 	}
-	want := []domain.ToolID{domain.ToolWorkItemClaim, domain.ToolWorkItemLink, domain.ToolMemorySuggest}
+	want := []domain.ToolID{domain.ToolWorkItemClaim, domain.ToolWorkItemLink, domain.ToolMemorySuggest, domain.ToolNotify}
 	if !slices.Equal(tools, want) {
 		t.Fatalf("guarded tools = %v, want %v", tools, want)
 	}
@@ -80,6 +81,7 @@ func TestEvaluate_guardedWaiver_isNotBorrowed(t *testing.T) {
 		"context read as a write":          {domain.ToolContextRead, domain.EffectWrite, true, true, domain.VerdictRequireApproval},
 		"connector with every flag":        {"keycloak.sso.disable_client", domain.EffectWrite, true, true, domain.VerdictRequireApproval},
 		"review suggestion as destructive": {domain.ToolMemorySuggest, domain.EffectDestructive, true, false, domain.VerdictBlock},
+		"notice as destructive":            {domain.ToolNotify, domain.EffectDestructive, false, false, domain.VerdictBlock},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -108,7 +110,10 @@ func TestEvaluate_guardedCall_recordsTheDeclarationThatQualifiedIt(t *testing.T)
 	review := claimRequest(domain.StageCopilot, domain.LabelUntrusted)
 	review.Tool, review.PendingReview = domain.ToolMemorySuggest, true
 	review.Pack = NewPack(domain.ToolMemorySuggest)
+	notice := claimRequest(domain.StageCopilot, domain.LabelUntrusted)
+	notice.Tool, notice.Pack = domain.ToolNotify, NewPack(domain.ToolNotify)
 	cases := map[string]Request{
+		"notice":            notice,
 		"claim":             claimRequest(domain.StageCopilot, domain.LabelUntrusted),
 		"proven link":       link,
 		"review suggestion": review,

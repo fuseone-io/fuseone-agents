@@ -63,6 +63,17 @@ func guardedWrites() []guardedWrite {
 			limits:  "enters the review queue, never memory itself",
 			applies: func(r Request) bool { return r.PendingReview },
 		},
+		{
+			// NT-022: the tool refuses before queuing anything that falls
+			// outside these, so every call it accepts is one of them, and a
+			// call it refuses changes nothing. Checked in the tool rather
+			// than here because replay re-decides from what the ledger
+			// holds, and a condition computed by the engine is not in it.
+			tool: domain.ToolNotify, effect: domain.EffectWrite,
+			limits: "a room sealed at run start and still opted in, 1–3,000 characters " +
+				"under the platform's own header, no secret, 5 per run and 200 per room per day",
+			applies: func(Request) bool { return true },
+		},
 	}
 }
 
