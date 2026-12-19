@@ -30,6 +30,21 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.163.0] — 2026-12-19
+
+Agents can read, disable and re-enable the managed clients of one Keycloak realm, each write
+released by a person's decision (NT-021). No migration and nothing to configure unless you use
+the connector. Once a Keycloak instance is stored, this release is the rollback floor: an
+earlier binary rejects it as an unsupported connector.
+
+### Upgrade notes
+
+- To use the connector, create a confidential client in the target realm with a service
+  account. Give it `view-clients` for the reads and `manage-clients` for the writes. On
+  Keycloak 26.8.3, also assign it the `kc-admin-api` client scope as Default. The realm
+  `master` cannot be configured. See the manual, "Keycloak clients".
+- Do not roll back below 0.163.0 once a Keycloak instance is stored.
+
 ### Added
 
 - A Keycloak connector reads the clients of one realm that an operator lists (NT-021). It is
