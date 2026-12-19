@@ -93,7 +93,7 @@ func TestKeycloakContract_disableThenEnable_changesOnlyEnabled(t *testing.T) {
 				if kind.serviceAccount {
 					admin.grantServiceRole(id)
 				}
-				cfg.ManagedClients = []KeycloakManagedClient{{ID: id, ClientID: "portal"}}
+				cfg.ClientPrefixes = []string{"portal"}
 				layer := kcContractLayer(t, cfg, secret)
 				before, _ := admin.snapshot(id, kind.confidential, kind.serviceAccount)
 
@@ -131,7 +131,7 @@ func TestKeycloakContract_authorizationAndRotation_refusedBeforeAnyWrite(t *test
 				"serviceAccountsEnabled": true, "authorizationServicesEnabled": true})
 			rotating := admin.createClient(map[string]any{"clientId": "rotating", "publicClient": false,
 				"attributes": map[string]any{"client.secret.rotated": "old-secret", "client.secret.rotated.creation.time": "1765000000"}})
-			cfg.ManagedClients = []KeycloakManagedClient{{ID: authz, ClientID: "with-authz"}, {ID: rotating, ClientID: "rotating"}}
+			cfg.ClientPrefixes = []string{"with-authz", "rotating"}
 			layer := kcContractLayer(t, cfg, secret)
 			for id, clientID := range map[string]string{authz: "with-authz", rotating: "rotating"} {
 				before, _ := admin.snapshot(id, true, id == authz)
@@ -159,7 +159,7 @@ func TestKeycloakContract_noManageRole_writeRefusedByKeycloak(t *testing.T) {
 			admin := newKCAdmin(t, base)
 			cfg, secret := admin.connector("view-clients")
 			id := admin.createClient(map[string]any{"clientId": "portal", "publicClient": true})
-			cfg.ManagedClients = []KeycloakManagedClient{{ID: id, ClientID: "portal"}}
+			cfg.ClientPrefixes = []string{"portal"}
 			result, err := kcInvoke(t.Context(), kcContractLayer(t, cfg, secret), kcWrite("disable_client", kcDisablePortal))
 			if err != nil || result.ErrorCode != CodeConnectorUpstreamAuth {
 				t.Fatalf("result = %+v, err = %v", result, err)

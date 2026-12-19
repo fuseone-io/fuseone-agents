@@ -29,7 +29,7 @@ func tokenInstances() map[string]Instance {
 		}},
 		"keycloak": {Connector: "keycloak", Keycloak: KeycloakConfig{
 			BaseURL: "https://sso.example/auth", Realm: "customers", ClientID: "fuseone-agent",
-			ManagedClients: []KeycloakManagedClient{{ID: "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", ClientID: "portal"}},
+			ClientPrefixes: []string{"portal"}, ExcludedClientIDs: []string{"portal-core"},
 		}},
 		"evidence": {Connector: "evidence", Evidence: EvidenceConfig{
 			BaseURL: "https://source.example", AuthHeader: "X-Api-Token", AuthPrefix: "Token ",
@@ -83,7 +83,10 @@ func TestSecretEndpoint_fieldsThatDoNotAddressTheToken_keepIt(t *testing.T) {
 		"cloudflare":    func(i *Instance) { i.Cloudflare.ListID = "other"; i.Cloudflare.MaxBlocksPerDay = 3 },
 		"elasticsearch": func(i *Instance) { i.Elasticsearch.Index = "other-*"; i.Elasticsearch.MaxWindowDays = 2 },
 		"evidence":      func(i *Instance) { i.Evidence.Rows = "data"; i.Evidence.MaxEvents = 5 },
-		"keycloak":      func(i *Instance) { i.Keycloak.ManagedClients = nil },
+		"keycloak": func(i *Instance) {
+			i.Keycloak.ClientPrefixes = []string{"billing-"}
+			i.Keycloak.ExcludedClientIDs = nil
+		},
 	}
 	for connector, edit := range edits {
 		t.Run(connector, func(t *testing.T) {

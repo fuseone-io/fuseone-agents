@@ -10,15 +10,9 @@ import {
 import { Input } from "@/components/ui/input";
 import type { KeycloakInstanceValues } from "@/features/integrations/connectors/keycloak-instance-model";
 
-type FieldName =
-  | "baseUrl"
-  | "realm"
-  | "clientId"
-  | "token"
-  | `managed.${number}.clientId`
-  | `managed.${number}.id`;
+type FieldName = "baseUrl" | "realm" | "clientId" | "token";
 
-/** One labelled machine value of the Keycloak form: an address, a name, an id. */
+/** One labelled machine value of the Keycloak form: an address or a name. */
 export function KeycloakTextField({
   name,
   label,

@@ -10,17 +10,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
-	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/settings"
 )
 
-const kcBillingID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
-
 type keycloakAudit struct {
-	ManagedClients []string       `json:"managedClients"`
-	Added          []string       `json:"added"`
-	Removed        []string       `json:"removed"`
-	Mandates       map[string]int `json:"mandates"`
+	ClientPrefixes    []string       `json:"clientPrefixes"`
+	ExcludedClientIDs []string       `json:"excludedClientIds"`
+	PrefixesAdded     []string       `json:"prefixesAdded"`
+	PrefixesRemoved   []string       `json:"prefixesRemoved"`
+	ExclusionsAdded   []string       `json:"exclusionsAdded"`
+	ExclusionsRemoved []string       `json:"exclusionsRemoved"`
+	Mandates          map[string]int `json:"mandates"`
 }
 
 func lastKeycloakAudit(t *testing.T, pool *pgxpool.Pool) keycloakAudit {
@@ -41,31 +41,35 @@ func lastKeycloakAudit(t *testing.T, pool *pgxpool.Pool) keycloakAudit {
 	return detail.Keycloak
 }
 
-// A list change names what it reached: the ids added and the ids removed,
-// beside the list as it stands (NT-021, "the managed list widens a mandate").
-func TestWriteConnectorInstance_keycloakListChange_recordsAddedAndRemovedIDs(t *testing.T) {
+// A reach change names what it moved: the prefixes and exclusions added and
+// removed, beside the reach as it stands (NT-021, "the reach widens a
+// mandate"). Names compare byte for byte, as Keycloak compares clientIds.
+func TestWriteConnectorInstance_keycloakReachChange_recordsWhatCameAndWent(t *testing.T) {
 	instances, pool := sharedFixture(t)
 	secret := "kc-secret"
 	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
 		t.Fatalf("first write: %v", err)
 	}
 	first := lastKeycloakAudit(t, pool)
-	portal := keycloakInstance().Keycloak.ManagedClients[0].ID
-	if !slices.Equal(first.Added, []string{portal}) || len(first.Removed) != 0 {
-		t.Fatalf("first write: added %v removed %v", first.Added, first.Removed)
+	if !slices.Equal(first.PrefixesAdded, []string{"portal"}) || len(first.PrefixesRemoved) != 0 ||
+		!slices.Equal(first.ExclusionsAdded, []string{"portal-core"}) || len(first.ExclusionsRemoved) != 0 {
+		t.Fatalf("first write: %+v", first)
 	}
 
 	swapped := keycloakInstance()
-	swapped.Keycloak.ManagedClients = []connectortools.KeycloakManagedClient{{ID: kcBillingID, ClientID: "billing-api"}}
+	swapped.Keycloak.ClientPrefixes = []string{"Portal", "billing-"}
+	swapped.Keycloak.ExcludedClientIDs = nil
 	if err := writeKeycloak(t, instances, swapped, nil); err != nil {
 		t.Fatalf("second write: %v", err)
 	}
 	second := lastKeycloakAudit(t, pool)
-	if !slices.Equal(second.Added, []string{kcBillingID}) || !slices.Equal(second.Removed, []string{portal}) {
-		t.Fatalf("second write: added %v removed %v", second.Added, second.Removed)
+	if !slices.Equal(second.PrefixesAdded, []string{"Portal", "billing-"}) ||
+		!slices.Equal(second.PrefixesRemoved, []string{"portal"}) ||
+		len(second.ExclusionsAdded) != 0 || !slices.Equal(second.ExclusionsRemoved, []string{"portal-core"}) {
+		t.Fatalf("second write: %+v", second)
 	}
-	if !slices.Equal(second.ManagedClients, []string{kcBillingID}) {
-		t.Fatalf("managed = %v", second.ManagedClients)
+	if !slices.Equal(second.ClientPrefixes, []string{"Portal", "billing-"}) || len(second.ExcludedClientIDs) != 0 {
+		t.Fatalf("reach = %v minus %v", second.ClientPrefixes, second.ExcludedClientIDs)
 	}
 }
 

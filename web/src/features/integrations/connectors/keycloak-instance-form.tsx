@@ -21,7 +21,7 @@ import {
   keycloakTokenIssue,
   type KeycloakInstanceValues,
 } from "@/features/integrations/connectors/keycloak-instance-model";
-import { KeycloakManagedEditor } from "@/features/integrations/connectors/keycloak-managed-editor";
+import { KeycloakReachEditor } from "@/features/integrations/connectors/keycloak-reach-editor";
 import { problemMessage } from "@/lib/api/problem-message";
 import { useStaleRevision } from "@/hooks/use-stale-revision";
 
@@ -71,7 +71,7 @@ export function KeycloakInstanceForm({
             {stale.notice}
             <ConnectorIdentityFields editing={instance !== null} connector="keycloak" />
             <KeycloakFields hasToken={instance?.hasToken === true} />
-            <KeycloakManagedEditor stored={instance} mandates={mandates} />
+            <KeycloakReachEditor stored={instance} mandates={mandates} />
           </PropertiesSheetBody>
           <PropertiesSheetFooter>
             <Button type="button" variant="outline" onClick={onClose}>

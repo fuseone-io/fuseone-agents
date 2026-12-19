@@ -26,15 +26,6 @@ func kcInvoke(ctx context.Context, layer *Layer, call engine.Call) (engine.ToolR
 	return layer.Invoke(ctx, call)
 }
 
-func kcLayerWith(t *testing.T, remote *fakeKeycloak, instance Instance) *Layer {
-	t.Helper()
-	layer := New(nil, nil, engine.NewMemoryContent(), nil).WithKeycloak(NewKeycloakClients(remote))
-	if err := layer.SetInstances([]Instance{instance}); err != nil {
-		t.Fatalf("SetInstances: %v", err)
-	}
-	return layer
-}
-
 const kcDisablePortal = `{"clientId":"portal","reason":"credential leak reported in the incident channel"}`
 
 func TestKeycloakDisableClient_enabledClient_sendsOnlyEnabledAndTheServiceAccountFlagAsRead(t *testing.T) {
@@ -56,7 +47,11 @@ func TestKeycloakDisableClient_enabledClient_sendsOnlyEnabledAndTheServiceAccoun
 		if remote.clients[kcPortalID].ServiceAccountsEnabled != serviceAccount {
 			t.Fatal("the service account flag moved")
 		}
-		// Preflight and the post-write check, both by the pinned id.
+		// One exact lookup by name, then the preflight and the post-write
+		// check by the id it resolved.
+		if !slices.Equal(remote.lookups, []string{"portal"}) || len(remote.searches) != 0 {
+			t.Fatalf("lookups = %v, searches = %v", remote.lookups, remote.searches)
+		}
 		if !slices.Equal(remote.reads, []string{kcPortalID, kcPortalID}) || remote.tokens != 1 {
 			t.Fatalf("reads = %v, tokens = %d", remote.reads, remote.tokens)
 		}
@@ -89,77 +84,114 @@ func TestKeycloakEnableClient_disabledClient_enablesIt(t *testing.T) {
 }
 
 // Every refusal below happens before any network call. Each case is the
-// value the bug would accept: a managed-looking name, a stored list older
-// than the rule, a call nobody decided.
+// value the bug would accept: a name under no prefix, an excluded name that
+// matches one, a built-in or the connector itself under a wide prefix, a
+// call nobody decided.
 func TestKeycloakWrite_guards_refusedBeforeTheNetwork(t *testing.T) {
 	t.Parallel()
-	builtIn := validKeycloakInstance()
-	builtIn.Keycloak.ManagedClients[0].ClientID = "realm-management"
-	itself := validKeycloakInstance()
-	itself.Keycloak.ManagedClients[0].ClientID = "fuseone-agent"
+	wide := validKeycloakInstance()
+	wide.Keycloak.ClientPrefixes = append(wide.Keycloak.ClientPrefixes, "realm", "fuse")
 	undecided := kcCall("disable_client", kcDisablePortal)
 	cases := map[string]struct {
-		instance Instance
-		call     engine.Call
-		code     string
+		instance   Instance
+		call       engine.Call
+		code, rule string
 	}{
-		"not managed": {validKeycloakInstance(),
-			kcWrite("disable_client", `{"clientId":"admin-portal","reason":"r"}`), CodeConnectorGuardRefused},
-		"a built-in in a stored list": {builtIn,
-			kcWrite("disable_client", `{"clientId":"realm-management","reason":"r"}`), CodeConnectorGuardRefused},
-		"the connector's own client": {itself,
-			kcWrite("disable_client", `{"clientId":"fuseone-agent","reason":"r"}`), CodeConnectorGuardRefused},
-		"nobody decided":   {validKeycloakInstance(), undecided, CodeConnectorNeedsDecision},
-		"enable undecided": {validKeycloakInstance(), kcCall("enable_client", kcDisablePortal), CodeConnectorNeedsDecision},
+		"out of reach": {validKeycloakInstance(),
+			kcWrite("disable_client", `{"clientId":"admin-portal","reason":"r"}`), CodeConnectorGuardRefused, keycloakOutOfReach},
+		"excluded under a prefix": {validKeycloakInstance(),
+			kcWrite("disable_client", `{"clientId":"billing-core","reason":"r"}`), CodeConnectorGuardRefused, keycloakExcluded},
+		"a built-in under a prefix": {wide,
+			kcWrite("disable_client", `{"clientId":"realm-management","reason":"r"}`), CodeConnectorGuardRefused, keycloakBuiltIn},
+		"the connector's own client": {wide,
+			kcWrite("disable_client", `{"clientId":"fuseone-agent","reason":"r"}`), CodeConnectorGuardRefused, keycloakBuiltIn},
+		"nobody decided":   {validKeycloakInstance(), undecided, CodeConnectorNeedsDecision, ""},
+		"enable undecided": {validKeycloakInstance(), kcCall("enable_client", kcDisablePortal), CodeConnectorNeedsDecision, ""},
 		"no reason": {validKeycloakInstance(),
-			kcWrite("disable_client", `{"clientId":"portal"}`), CodeConnectorBadArguments},
+			kcWrite("disable_client", `{"clientId":"portal"}`), CodeConnectorBadArguments, ""},
 		"blank reason": {validKeycloakInstance(),
-			kcWrite("disable_client", `{"clientId":"portal","reason":"  "}`), CodeConnectorBadArguments},
+			kcWrite("disable_client", `{"clientId":"portal","reason":"  "}`), CodeConnectorBadArguments, ""},
 		"unknown field": {validKeycloakInstance(),
-			kcWrite("disable_client", `{"clientId":"portal","reason":"r","realm":"master"}`), CodeConnectorBadArguments},
+			kcWrite("disable_client", `{"clientId":"portal","reason":"r","realm":"master"}`), CodeConnectorBadArguments, ""},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
-			result, err := kcLayerWith(t, remote, c.instance).Invoke(t.Context(), c.call)
+			layer := kcLayerWith(t, remote, c.instance)
+			result, err := kcInvoke(t.Context(), layer, c.call)
 			if err != nil {
 				t.Fatalf("Invoke: %v", err)
 			}
-			if !result.Failed || result.ErrorCode != c.code {
-				t.Fatalf("result = %+v, want %s", result, c.code)
+			if c.rule != "" {
+				kcRefusedBy(t, layer, remote, result, c.rule)
+				return
 			}
-			if remote.calls() != 0 {
-				t.Fatalf("%d network calls before the refusal", remote.calls())
+			if !result.Failed || result.ErrorCode != c.code || remote.calls() != 0 {
+				t.Fatalf("result = %+v, want %s, calls = %d", result, c.code, remote.calls())
 			}
 		})
 	}
 }
 
-// The pinned id is the only way to the client: gone or renamed, the write
-// stops; it never looks the name up.
-func TestKeycloakWrite_snapshotChanged_refusedWithoutWriting(t *testing.T) {
+// No client under the name: nothing to act on, and nothing is written.
+func TestKeycloakWrite_noClientUnderTheName_notFoundWithoutWriting(t *testing.T) {
 	t.Parallel()
-	renamed := kcPortal()
-	renamed.ClientID = "portal-v2"
-	cases := map[string]map[string]KeycloakClient{
-		"missing": {},
-		"renamed": {kcPortalID: renamed},
+	remote := &fakeKeycloak{clients: map[string]KeycloakClient{}}
+	result, _ := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
+	if result.ErrorCode != CodeConnectorUpstreamNotFound || len(remote.updates) != 0 || len(remote.reads) != 0 {
+		t.Fatalf("result = %+v, updates = %d, reads = %d", result, len(remote.updates), len(remote.reads))
 	}
-	for name, clients := range cases {
+}
+
+// The lookup fixes the id for the rest of the call. Renamed or gone between
+// the lookup and the preflight read, the write stops: it never resolves a
+// second time.
+func TestKeycloakWrite_renamedOrGoneAfterTheLookup_snapshotChangedWithoutWriting(t *testing.T) {
+	t.Parallel()
+	cases := map[string]func(map[string]KeycloakClient){
+		"renamed out of reach": func(clients map[string]KeycloakClient) {
+			client := clients[kcPortalID]
+			client.ClientID = "retired-portal"
+			clients[kcPortalID] = client
+		},
+		"deleted": func(clients map[string]KeycloakClient) { delete(clients, kcPortalID) },
+	}
+	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			remote := &fakeKeycloak{clients: clients}
+			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}, afterLookup: change}
 			result, _ := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
-			if result.ErrorCode != CodeConnectorSnapshotChanged || len(remote.updates) != 0 {
-				t.Fatalf("result = %+v, updates = %d", result, len(remote.updates))
+			if result.ErrorCode != CodeConnectorSnapshotChanged || len(remote.updates) != 0 || len(remote.lookups) != 1 {
+				t.Fatalf("result = %+v, updates = %d, lookups = %d", result, len(remote.updates), len(remote.lookups))
 			}
 		})
+	}
+}
+
+// The fourth accepted race (NT-021): renamed after the preflight read, the
+// update still lands on the id; the read-back names clientId and the run is
+// told it needs a person. The report does not undo the action.
+func TestKeycloakWrite_renamedAfterThePreflight_writesThenNeedsAttentionNamingClientID(t *testing.T) {
+	t.Parallel()
+	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()},
+		drift: func(c *KeycloakClient) { c.ClientID = "retired-portal" }}
+	layer := kcLayer(t, remote)
+	result, err := kcInvoke(t.Context(), layer, kcWrite("disable_client", kcDisablePortal))
+	if err != nil {
+		t.Fatalf("Invoke: %v", err)
+	}
+	if len(remote.updates) != 1 || result.ErrorCode != CodeConnectorNeedsAttention {
+		t.Fatalf("result = %+v, updates = %d", result, len(remote.updates))
+	}
+	moved, _ := kcDecode(t, layer, result)["moved"].([]any)
+	if len(moved) != 1 || moved[0] != "clientId" {
+		t.Fatalf("moved = %v, want clientId alone", moved)
 	}
 }
 
 // Keycloak's update would delete a resource server or drop a rotated secret:
-// such clients are refused after the read and before any write.
+// such clients are refused after the read and before any write, saying so.
 func TestKeycloakWrite_unsupportedClient_refusedWithoutWriting(t *testing.T) {
 	t.Parallel()
 	cases := map[string]func(*KeycloakClient){
@@ -172,9 +204,13 @@ func TestKeycloakWrite_unsupportedClient_refusedWithoutWriting(t *testing.T) {
 			portal := kcPortal()
 			mark(&portal)
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: portal}}
-			result, _ := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
+			layer := kcLayer(t, remote)
+			result, _ := kcInvoke(t.Context(), layer, kcWrite("disable_client", kcDisablePortal))
 			if result.ErrorCode != CodeConnectorGuardRefused || len(remote.updates) != 0 {
 				t.Fatalf("result = %+v, updates = %d", result, len(remote.updates))
+			}
+			if got := kcDecode(t, layer, result)["refused"]; got != keycloakUnsupported {
+				t.Fatalf("refused = %v", got)
 			}
 		})
 	}
@@ -223,6 +259,8 @@ func TestKeycloakWrite_protectedFieldMoved_needsAttentionNamingIt(t *testing.T) 
 		"attribute gone":  {func(c *KeycloakClient) { c.AttributeKeys = nil }, "attributes"},
 		"attribute added": {func(c *KeycloakClient) { c.AttributeKeys = append(c.AttributeKeys, "x") }, "attributes"},
 		"not applied":     {func(c *KeycloakClient) { c.Enabled = true }, "enabled"},
+		// Internal ids are case-sensitive: another case is another client.
+		"id in another case": {func(c *KeycloakClient) { c.ID = strings.ToUpper(c.ID) }, "clientId"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

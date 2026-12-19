@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/fuseone/agents/internal/connectors"
@@ -18,13 +19,15 @@ import (
 // by the consumer.
 type KeycloakRemote interface {
 	Token(ctx context.Context, cfg KeycloakConfig, secret SecretValue) (SecretValue, error)
+	Lookup(ctx context.Context, cfg KeycloakConfig, access SecretValue, clientID string) (KeycloakClient, error)
+	Search(ctx context.Context, cfg KeycloakConfig, access SecretValue, prefix string, first int) ([]KeycloakClient, error)
 	Client(ctx context.Context, cfg KeycloakConfig, access SecretValue, id string) (KeycloakClient, error)
 	UpdateClient(ctx context.Context, cfg KeycloakConfig, access SecretValue, id string, update KeycloakUpdate) error
 }
 
-// KeycloakClients guards one realm's managed clients (NT-021). Every refusal
-// lives in code, because the agent that asks is the component whose judgement
-// this connector exists to bound.
+// KeycloakClients guards one realm's clients in reach (NT-021). Every
+// refusal lives in code, because the agent that asks is the component whose
+// judgement this connector exists to bound.
 type KeycloakClients struct {
 	remote KeycloakRemote
 }
@@ -39,16 +42,21 @@ func (l *Layer) WithKeycloak(clients *KeycloakClients) *Layer {
 	return l
 }
 
-// Client states a read reports, per managed entry.
+// Client states a read reports.
 const (
 	keycloakPresent     = "present"
-	keycloakMissing     = "missing"
 	keycloakRenamed     = "renamed"
 	keycloakUnsupported = "unsupported"
 )
 
 type keycloakClientArgs struct {
 	ClientID string `json:"clientId"`
+}
+
+// keycloakStop is why a call ends before the network: a code, and for a
+// guard the rule from NT-021's fixed vocabulary.
+type keycloakStop struct {
+	code, rule string
 }
 
 func (l *Layer) invokeKeycloakNative(
@@ -59,16 +67,16 @@ func (l *Layer) invokeKeycloakNative(
 	}
 	switch op.ID {
 	case "keycloak.list_clients":
-		if !decodeEmptyArgs(call.Args) {
+		return l.keycloakList(ctx, instance, op, call)
+	case "keycloak.get_client":
+		args, ok := decodeKeycloakClientArgs(call.Args)
+		if !ok {
 			return failed(CodeConnectorBadArguments), nil
 		}
-		return l.keycloakList(ctx, instance, call)
-	case "keycloak.get_client":
-		entry, code := keycloakEntry(instance.Keycloak, call.Args)
-		if code != "" {
-			return failed(code), nil
+		if rule := keycloakReach(instance.Keycloak, args.ClientID); rule != "" {
+			return l.keycloakRefused(ctx, call, op, rule)
 		}
-		return l.keycloakGet(ctx, instance, call, entry)
+		return l.keycloakGet(ctx, instance, call, args.ClientID)
 	case "keycloak.disable_client", "keycloak.enable_client":
 		return l.keycloakWrite(ctx, instance, op, call)
 	default:
@@ -76,97 +84,67 @@ func (l *Layer) invokeKeycloakNative(
 	}
 }
 
-/*
-keycloakEntry turns the model's arguments into a managed entry, or the code
-that refuses them. Nothing here touches the network: an unmanaged client, a
-built-in one or the connector's own is refused before Keycloak hears of it.
-*/
-func keycloakEntry(cfg KeycloakConfig, raw []byte) (KeycloakManagedClient, string) {
-	args, ok := decodeKeycloakClientArgs(raw)
-	if !ok {
-		return KeycloakManagedClient{}, CodeConnectorBadArguments
-	}
-	entry, managed := cfg.managed(args.ClientID)
-	if !managed || keycloakRefused(cfg, entry.ClientID) {
-		return KeycloakManagedClient{}, CodeConnectorGuardRefused
-	}
-	return entry, ""
-}
-
+// decodeKeycloakClientArgs holds the name the agent sends to the clientId
+// rule: under a reach the argument itself reaches Keycloak's URL.
 func decodeKeycloakClientArgs(raw []byte) (keycloakClientArgs, bool) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	var args keycloakClientArgs
-	if err := decoder.Decode(&args); err != nil || args.ClientID == "" {
+	if err := decoder.Decode(&args); err != nil || !keycloakName(args.ClientID) {
 		return keycloakClientArgs{}, false
 	}
 	return args, errors.Is(decoder.Decode(&struct{}{}), io.EOF)
 }
 
-func (l *Layer) keycloakList(ctx context.Context, instance Instance, call engine.Call) (engine.ToolResult, error) {
-	access, err := l.keycloak.remote.Token(ctx, instance.Keycloak, SecretValue{value: instance.Token})
-	if err != nil {
-		return keycloakFailure(err)
-	}
-	listed := make([]map[string]any, 0, len(instance.Keycloak.ManagedClients))
-	for _, entry := range instance.Keycloak.ManagedClients {
-		if keycloakRefused(instance.Keycloak, entry.ClientID) {
-			continue
-		}
-		view, err := l.keycloakView(ctx, instance.Keycloak, access, entry)
-		if err != nil {
-			return keycloakFailure(err)
-		}
-		listed = append(listed, view)
-	}
-	return l.storeJSON(ctx, call, domain.NewLabels(domain.LabelUntrusted), map[string]any{
-		"operation": "keycloak.list_clients", "clients": listed,
+// keycloakRefused records a guard refusal that names its rule and nothing
+// else: no remote text, no argument, so it carries no label.
+func (l *Layer) keycloakRefused(
+	ctx context.Context, call engine.Call, op connectors.Operation, rule string,
+) (engine.ToolResult, error) {
+	result, err := l.storeJSON(ctx, call, domain.Labels{}, map[string]any{
+		"operation": op.ID, "status": CodeConnectorGuardRefused, "refused": rule,
 	})
+	if err != nil {
+		return engine.ToolResult{}, err
+	}
+	result.Failed, result.ErrorCode = true, CodeConnectorGuardRefused
+	return result, nil
 }
 
 func (l *Layer) keycloakGet(
-	ctx context.Context, instance Instance, call engine.Call, entry KeycloakManagedClient,
+	ctx context.Context, instance Instance, call engine.Call, clientID string,
 ) (engine.ToolResult, error) {
 	access, err := l.keycloak.remote.Token(ctx, instance.Keycloak, SecretValue{value: instance.Token})
 	if err != nil {
 		return keycloakFailure(err)
 	}
-	view, err := l.keycloakView(ctx, instance.Keycloak, access, entry)
+	client, err := l.keycloak.remote.Lookup(ctx, instance.Keycloak, access, clientID)
 	if err != nil {
 		return keycloakFailure(err)
 	}
 	return l.storeJSON(ctx, call, domain.NewLabels(domain.LabelUntrusted), map[string]any{
-		"operation": "keycloak.get_client", "client": view,
+		"operation": "keycloak.get_client", "client": keycloakView(client),
 	})
 }
 
-// keycloakView reads one pinned entry and reports it with its state. A
-// missing client is a state, not a failure: the list is still worth reading.
-func (l *Layer) keycloakView(
-	ctx context.Context, cfg KeycloakConfig, access SecretValue, entry KeycloakManagedClient,
-) (map[string]any, error) {
-	view := map[string]any{"clientId": entry.ClientID, "id": entry.ID}
-	client, err := l.keycloak.remote.Client(ctx, cfg, access, entry.ID)
-	if errors.Is(err, errKeycloakClientMissing) {
-		view["state"] = keycloakMissing
-		return view, nil
+// keycloakView is the fixed projection of one client in reach. Every field
+// came from Keycloak, the clientId included: the result is untrusted.
+func keycloakView(client KeycloakClient) map[string]any {
+	state := keycloakPresent
+	if client.AuthorizationServicesEnabled || client.Rotating {
+		state = keycloakUnsupported
 	}
-	if err != nil {
-		return nil, err
+	return map[string]any{
+		"clientId": client.ClientID, "id": client.ID, "state": state, "enabled": client.Enabled,
+		"name": client.Name, "description": client.Description,
 	}
-	view["state"] = keycloakState(entry, client)
-	view["enabled"] = client.Enabled
-	view["name"] = client.Name
-	view["description"] = client.Description
-	if client.ClientID != entry.ClientID {
-		view["currentClientId"] = client.ClientID
-	}
-	return view, nil
 }
 
-func keycloakState(entry KeycloakManagedClient, client KeycloakClient) string {
+// keycloakState judges the preflight read against the name the call
+// resolved: another clientId under the id is a rename since the lookup.
+func keycloakState(clientID string, client KeycloakClient) string {
 	switch {
-	case !strings.EqualFold(client.ID, entry.ID) || client.ClientID != entry.ClientID:
+	case client.ClientID != clientID:
 		return keycloakRenamed
 	case client.AuthorizationServicesEnabled || client.Rotating:
 		return keycloakUnsupported
@@ -180,6 +158,9 @@ func keycloakState(entry KeycloakManagedClient, client KeycloakClient) string {
 func keycloakFailure(err error) (engine.ToolResult, error) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return engine.ToolResult{}, err
+	}
+	if errors.Is(err, errKeycloakClientMissing) {
+		return failed(CodeConnectorUpstreamNotFound), nil
 	}
 	var remote keycloakRemoteError
 	if errors.As(err, &remote) {
@@ -195,23 +176,34 @@ func keycloakFailure(err error) (engine.ToolResult, error) {
 	return failed(CodeConnectorUpstreamFailed), nil
 }
 
-// keycloakDescription names the managed clients so the model picks one
-// rather than guessing; the address and realm are not the model's business.
+// keycloakDescription names the prefixes so the model knows which names are
+// in reach and can say when one is not; the address and realm are not the
+// model's business.
 func keycloakDescription(instance Instance, op connectors.Operation) string {
-	names := make([]string, 0, len(instance.Keycloak.ManagedClients))
-	for _, entry := range instance.Keycloak.ManagedClients {
-		if !keycloakRefused(instance.Keycloak, entry.ClientID) {
-			names = append(names, entry.ClientID)
-		}
+	prefixes := instance.Keycloak.ClientPrefixes
+	if len(prefixes) == 0 {
+		return op.Summary + " This instance reaches no clients yet."
 	}
-	if len(names) == 0 {
-		return op.Summary + " This instance manages no clients yet."
+	quoted := make([]string, len(prefixes))
+	for i, prefix := range prefixes {
+		quoted[i] = strconv.Quote(prefix)
 	}
-	return fmt.Sprintf("%s Managed clients: %s.", op.Summary, strings.Join(names, ", "))
+	return fmt.Sprintf("%s In reach: clients whose clientId starts with %s, except built-in and excluded ones.",
+		op.Summary, strings.Join(quoted, ", "))
 }
 
 func keycloakListSchema() map[string]any {
-	return map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false}
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"clientIdPrefix": map[string]any{
+				"type": "string",
+				"description": "Optional. Lists only clients whose clientId starts with this, " +
+					"which must itself start with one of the instance's prefixes.",
+			},
+		},
+		"additionalProperties": false,
+	}
 }
 
 func keycloakClientSchema() map[string]any {
@@ -220,7 +212,7 @@ func keycloakClientSchema() map[string]any {
 		"properties": map[string]any{
 			"clientId": map[string]any{
 				"type":        "string",
-				"description": "The clientId of one managed client, exactly as listed. Any other client is refused.",
+				"description": "The exact clientId of a client in reach, as list_clients shows it.",
 			},
 		},
 		"required":             []string{"clientId"},

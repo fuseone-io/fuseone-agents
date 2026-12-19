@@ -421,7 +421,8 @@ func cloneInstance(in Instance) Instance {
 	out.Evidence = cloneEvidence(in.Evidence)
 	out.Cloudflare.ProtectedRanges = slices.Clone(in.Cloudflare.ProtectedRanges)
 	out.Cloudflare.Lists = slices.Clone(in.Cloudflare.Lists)
-	out.Keycloak.ManagedClients = slices.Clone(in.Keycloak.ManagedClients)
+	out.Keycloak.ClientPrefixes = slices.Clone(in.Keycloak.ClientPrefixes)
+	out.Keycloak.ExcludedClientIDs = slices.Clone(in.Keycloak.ExcludedClientIDs)
 	out.SharedWith = slices.Clone(in.SharedWith)
 	return out
 }

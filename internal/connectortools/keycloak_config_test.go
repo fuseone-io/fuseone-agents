@@ -2,26 +2,22 @@ package connectortools
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/fuseone/agents/internal/settings"
 )
 
-const (
-	kcPortalID  = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
-	kcBillingID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
-)
+const kcPortalID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
 
 func validKeycloakInstance() Instance {
 	return Instance{
 		Connector: "keycloak", Name: "sso", Enabled: true, Token: "CANARY-secret",
 		Keycloak: KeycloakConfig{
 			BaseURL: "https://sso.example/auth", Realm: "customers", ClientID: "fuseone-agent",
-			ManagedClients: []KeycloakManagedClient{
-				{ID: kcPortalID, ClientID: "portal"},
-				{ID: kcBillingID, ClientID: "billing-api"},
-			},
+			ClientPrefixes:    []string{"portal", "billing-"},
+			ExcludedClientIDs: []string{"billing-core"},
 		},
 	}
 }
@@ -39,12 +35,6 @@ func TestValidateKeycloakConfig_eitherBaseURLShape_accepted(t *testing.T) {
 
 func TestValidateKeycloakConfig_badConfiguration_refused(t *testing.T) {
 	t.Parallel()
-	tooMany := make([]KeycloakManagedClient, maxKeycloakManagedClients+1)
-	for i := range tooMany {
-		tooMany[i] = KeycloakManagedClient{
-			ID: fmt.Sprintf("00000000-0000-4000-8000-%012d", i), ClientID: fmt.Sprintf("app-%d", i),
-		}
-	}
 	cases := map[string]func(*KeycloakConfig){
 		"no base url":              func(c *KeycloakConfig) { c.BaseURL = "" },
 		"base url with userinfo":   func(c *KeycloakConfig) { c.BaseURL = "https://u:p@sso.example" },
@@ -58,30 +48,37 @@ func TestValidateKeycloakConfig_badConfiguration_refused(t *testing.T) {
 		"realm with a slash":       func(c *KeycloakConfig) { c.Realm = "customers/../master" },
 		"realm with spaces around": func(c *KeycloakConfig) { c.Realm = " customers" },
 		"no client id":             func(c *KeycloakConfig) { c.ClientID = "" },
-		"managed id not a uuid":    func(c *KeycloakConfig) { c.ManagedClients[0].ID = "portal" },
-		"managed client id empty":  func(c *KeycloakConfig) { c.ManagedClients[0].ClientID = "" },
-		"managed id twice": func(c *KeycloakConfig) {
-			c.ManagedClients[1].ID = c.ManagedClients[0].ID
+		"empty prefix":             func(c *KeycloakConfig) { c.ClientPrefixes[0] = "" },
+		"prefix with space around": func(c *KeycloakConfig) {
+			c.ClientPrefixes[0] = "portal "
 		},
-		"managed id twice, other case": func(c *KeycloakConfig) {
-			c.ManagedClients[1].ID = strings.ToUpper(c.ManagedClients[0].ID)
+		"prefix with a control character": func(c *KeycloakConfig) {
+			c.ClientPrefixes[0] = "port\nal"
 		},
-		"managed client id twice": func(c *KeycloakConfig) {
-			c.ManagedClients[1].ClientID = c.ManagedClients[0].ClientID
+		"prefix past the name limit": func(c *KeycloakConfig) {
+			c.ClientPrefixes[0] = strings.Repeat("p", maxKeycloakNameChars+1)
 		},
-		"managed is the connector itself": func(c *KeycloakConfig) {
-			c.ManagedClients[0].ClientID = c.ClientID
+		"prefix twice": func(c *KeycloakConfig) { c.ClientPrefixes[1] = c.ClientPrefixes[0] },
+		"too many prefixes": func(c *KeycloakConfig) {
+			c.ClientPrefixes = kcNames("app-", maxKeycloakPrefixes+1)
 		},
-		"too many managed": func(c *KeycloakConfig) { c.ManagedClients = tooMany },
-	}
-	for _, builtin := range keycloakRefusedClients {
-		cases["managed built-in "+builtin] = func(c *KeycloakConfig) { c.ManagedClients[0].ClientID = builtin }
+		"empty exclusion": func(c *KeycloakConfig) { c.ExcludedClientIDs[0] = "" },
+		"exclusion with a control character": func(c *KeycloakConfig) {
+			c.ExcludedClientIDs[0] = "billing\tcore"
+		},
+		"exclusion twice": func(c *KeycloakConfig) {
+			c.ExcludedClientIDs = []string{"billing-core", "billing-core"}
+		},
+		"too many exclusions": func(c *KeycloakConfig) {
+			c.ExcludedClientIDs = kcNames("billing-", maxKeycloakExclusions+1)
+		},
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			instance := validKeycloakInstance()
-			instance.Keycloak.ManagedClients = append([]KeycloakManagedClient(nil), instance.Keycloak.ManagedClients...)
+			instance.Keycloak.ClientPrefixes = slices.Clone(instance.Keycloak.ClientPrefixes)
+			instance.Keycloak.ExcludedClientIDs = slices.Clone(instance.Keycloak.ExcludedClientIDs)
 			mutate(&instance.Keycloak)
 			if err := ValidateInstance(instance); err == nil {
 				t.Fatal("accepted")
@@ -90,12 +87,61 @@ func TestValidateKeycloakConfig_badConfiguration_refused(t *testing.T) {
 	}
 }
 
-func TestValidateKeycloakConfig_emptyManagedList_accepted(t *testing.T) {
+func kcNames(prefix string, n int) []string {
+	names := make([]string, n)
+	for i := range names {
+		names[i] = fmt.Sprintf("%s%d", prefix, i)
+	}
+	return names
+}
+
+// A prefix that also starts a built-in name is the operator's choice: the
+// built-ins are refused per call, not per prefix (NT-021, amendment 1).
+func TestValidateKeycloakConfig_widePrefixes_accepted(t *testing.T) {
 	t.Parallel()
 	instance := validKeycloakInstance()
-	instance.Keycloak.ManagedClients = nil
+	instance.Keycloak.ClientPrefixes = []string{"a", "app-", "app-pay-", "x_y%"}
+	instance.Keycloak.ExcludedClientIDs = kcNames("billing-", maxKeycloakExclusions)
 	if err := ValidateInstance(instance); err != nil {
-		t.Fatalf("an instance that manages nothing yet: %v", err)
+		t.Fatalf("a wide but well-formed reach: %v", err)
+	}
+}
+
+func TestValidateKeycloakConfig_noReach_accepted(t *testing.T) {
+	t.Parallel()
+	instance := validKeycloakInstance()
+	instance.Keycloak.ClientPrefixes, instance.Keycloak.ExcludedClientIDs = nil, nil
+	if err := ValidateInstance(instance); err != nil {
+		t.Fatalf("an instance that reaches nothing yet: %v", err)
+	}
+}
+
+// keycloakReach answers the rule that refused, from NT-021's fixed
+// vocabulary, or "" for a clientId in reach. Each case is the value a
+// weaker rule would accept.
+func TestKeycloakReach_eachRule_namesItsRefusal(t *testing.T) {
+	t.Parallel()
+	cfg := validKeycloakInstance().Keycloak
+	cfg.ClientPrefixes = []string{"portal", "billing-", "a", "fuse", "x_"}
+	cases := map[string]string{
+		"portal":         "",
+		"portal-v2":      "",
+		"billing-api":    "",
+		"x_one":          "",
+		"Portal":         keycloakOutOfReach,
+		"billing":        keycloakOutOfReach,
+		"x-one":          keycloakOutOfReach,
+		"pay-portal":     keycloakOutOfReach,
+		"billing-core":   keycloakExcluded,
+		"account":        keycloakBuiltIn,
+		"admin-cli":      keycloakBuiltIn,
+		"fuseone-agent":  keycloakBuiltIn,
+		"billing-core-2": "",
+	}
+	for clientID, want := range cases {
+		if got := keycloakReach(cfg, clientID); got != want {
+			t.Errorf("%q: got %q, want %q", clientID, got, want)
+		}
 	}
 }
 
@@ -142,7 +188,8 @@ func TestKeycloakConfig_settingRoundTrip_keepsEveryField(t *testing.T) {
 	}
 	got, want := back.Keycloak, instance.Keycloak
 	if got.BaseURL != want.BaseURL || got.Realm != want.Realm || got.ClientID != want.ClientID ||
-		len(got.ManagedClients) != 2 || got.ManagedClients[1] != want.ManagedClients[1] {
+		!slices.Equal(got.ClientPrefixes, want.ClientPrefixes) ||
+		!slices.Equal(got.ExcludedClientIDs, want.ExcludedClientIDs) {
 		t.Fatalf("round trip = %+v, want %+v", got, want)
 	}
 }
@@ -155,5 +202,31 @@ func TestKeycloakConfig_otherConnectors_storeNoKeycloakObject(t *testing.T) {
 	}
 	if strings.Contains(string(value), "keycloak") {
 		t.Fatalf("an elasticsearch instance stored a keycloak object: %s", value)
+	}
+}
+
+// A row stored by 0.163.0 holds a managed list this release no longer reads.
+// It loads, valid, with nothing in reach: it fails closed until the operator
+// enters prefixes (NT-021, amendment 1).
+func TestKeycloakConfig_rowFromTheManagedListRelease_loadsWithNothingInReach(t *testing.T) {
+	t.Parallel()
+	stored := []byte(`{"connector":"keycloak","keycloak":{"BaseURL":"https://sso.example/auth",` +
+		`"Realm":"customers","ClientID":"fuseone-agent",` +
+		`"ManagedClients":[{"ID":"` + kcPortalID + `","ClientID":"portal"}]}}`)
+	instance, err := SettingInstance(settings.Setting{
+		Name: "sso", Value: stored, Enabled: true, ScopeKind: settings.ScopeInstallation, HasSecret: true,
+	})
+	if err != nil {
+		t.Fatalf("SettingInstance: %v", err)
+	}
+	instance.Token = "secret"
+	if err := ValidateInstance(instance); err != nil {
+		t.Fatalf("the old row no longer loads: %v", err)
+	}
+	if instance.Keycloak.Realm != "customers" || len(instance.Keycloak.ClientPrefixes) != 0 {
+		t.Fatalf("keycloak = %+v", instance.Keycloak)
+	}
+	if rule := keycloakReach(instance.Keycloak, "portal"); rule != keycloakOutOfReach {
+		t.Fatalf("the old managed client is %q, want out of reach", rule)
 	}
 }

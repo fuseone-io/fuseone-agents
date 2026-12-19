@@ -12,9 +12,6 @@ import {
 import { useActiveScope } from "@/features/scope/active-scope";
 import { setLocale } from "@/i18n";
 
-const portalID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
-const billingID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-
 const sso: ConnectorInstanceDetail = {
   name: "sso",
   connector: "keycloak",
@@ -27,9 +24,10 @@ const sso: ConnectorInstanceDetail = {
     baseUrl: "https://sso.example/auth",
     realm: "customers",
     clientId: "fuseone-agent",
-    managedClients: [{ id: portalID, clientId: "portal" }],
+    clientPrefixes: ["portal"],
+    excludedClientIds: ["portal-core"],
   },
-  keycloakMandates: { disableClient: 2, enableClient: 0 },
+  keycloakMandates: { disableClient: 1, enableClient: 0 },
 };
 
 const listed: ConnectorInstance = listedShape(sso);
@@ -90,7 +88,7 @@ beforeEach(() => {
 });
 
 describe("the Keycloak instance editor", () => {
-  it("creates an instance with its secret and one managed client", async () => {
+  it("creates an instance with its secret, its prefixes and an exclusion", async () => {
     const user = userEvent.setup();
     const save = editor(null);
     await user.type(screen.getByLabelText("Nome da instância"), "sso");
@@ -98,16 +96,15 @@ describe("the Keycloak instance editor", () => {
     await user.type(screen.getByLabelText("Realm"), "customers");
     await user.type(screen.getByLabelText("Client do conector"), "fuseone-agent");
     await user.type(screen.getByLabelText("Segredo do client"), "s3cret");
-    await user.click(screen.getByRole("button", { name: "Adicionar client" }));
-    await user.type(screen.getByLabelText("clientId do client 1"), "portal");
-    await user.type(screen.getByLabelText("Id interno do client 1"), portalID);
+    await user.type(screen.getByLabelText("Prefixos de clientId"), "teste-{Enter}portal");
+    await user.type(screen.getByLabelText("clientIds excluídos"), "teste-core");
     await user.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const body = save.mock.calls[0]![0].body;
     expect(body.token).toBe("s3cret");
     expect(body.keycloak).toEqual({
       baseUrl: "https://sso.example", realm: "customers", clientId: "fuseone-agent",
-      managedClients: [{ id: portalID, clientId: "portal" }],
+      clientPrefixes: ["teste-", "portal"], excludedClientIds: ["teste-core"],
     });
   });
 
@@ -120,18 +117,58 @@ describe("the Keycloak instance editor", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("shows the active standing approvals and names the clients a save adds to their reach", async () => {
+  it("says the active standing approvals reach clients that enter a prefix later", async () => {
+    storedDetail();
+    editor(listed);
+    expect(
+      await screen.findByText(/Aprovações permanentes ativas, contadas ao abrir: 1 em desativar e 0 em reativar/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/inclusive os criados ou renomeados depois com um desses prefixos/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ao salvar/)).not.toBeInTheDocument();
+  });
+
+  it("names the prefixes a save adds to the approvals' reach", async () => {
     storedDetail();
     const user = userEvent.setup();
     editor(listed);
-    expect(
-      await screen.findByText(/Aprovações permanentes ativas, contadas ao abrir: 2 em desativar e 0 em reativar/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/passam a alcançar/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Adicionar client" }));
-    await user.type(screen.getByLabelText("clientId do client 2"), "billing");
-    await user.type(screen.getByLabelText("Id interno do client 2"), billingID);
-    expect(screen.getByText(/passam a alcançar também: billing/)).toBeInTheDocument();
+    const prefixes = await screen.findByLabelText("Prefixos de clientId");
+    await screen.findByText(/1 em desativar/);
+    await user.type(prefixes, "{Enter}billing-");
+    expect(screen.getByText(/todo client cujo clientId comece com: billing-/)).toBeInTheDocument();
+  });
+
+  it("warns of no widening when no standing approval is active", async () => {
+    vi.stubGlobal("fetch", async () =>
+      new Response(JSON.stringify({ ...sso, keycloakMandates: { disableClient: 0, enableClient: 0 } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ETag: '"v1-read"' },
+      }),
+    );
+    const user = userEvent.setup();
+    editor(listed);
+    await screen.findByText(/0 em desativar e 0 em reativar/);
+    await user.type(screen.getByLabelText("Prefixos de clientId"), "{Enter}billing-");
+    expect(screen.queryByText(/Ao salvar/)).not.toBeInTheDocument();
+  });
+
+  it("names the exclusions a save removes from under the approvals", async () => {
+    storedDetail();
+    const user = userEvent.setup();
+    editor(listed);
+    const excluded = await screen.findByLabelText("clientIds excluídos");
+    await screen.findByText(/1 em desativar/);
+    await user.clear(excluded);
+    expect(screen.getByText(/deixam de ser exclusões: portal-core/)).toBeInTheDocument();
+  });
+
+  it("refuses a prefix listed twice beside the field, and saves nothing", async () => {
+    storedDetail();
+    const user = userEvent.setup();
+    const save = editor(listed);
+    await user.type(await screen.findByLabelText("Prefixos de clientId"), "{Enter}portal");
+    expect(await screen.findByText("Um nome aparece duas vezes.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("asks for the secret again when the realm moves, and saves nothing", async () => {
@@ -148,18 +185,18 @@ describe("the Keycloak instance editor", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("removes a managed client from what is saved", async () => {
+  it("saves an emptied reach without asking for the secret again", async () => {
     storedDetail();
     const user = userEvent.setup();
     const save = editor(listed);
-    await user.click(await screen.findByRole("button", { name: "Remover o client 1" }));
+    await user.clear(await screen.findByLabelText("Prefixos de clientId"));
     await user.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    expect(save.mock.calls[0]![0].body.keycloak?.managedClients).toEqual([]);
+    expect(save.mock.calls[0]![0].body.keycloak?.clientPrefixes).toEqual([]);
     expect(save.mock.calls[0]![0].body.token).toBeUndefined();
   });
 
-  it("counts, before the save, the mandates a recreated name inherits and names the clients they reach", async () => {
+  it("counts, before the save, the mandates a recreated name inherits and names the prefixes they reach", async () => {
     const asked = inheritedMandates(inherited);
     const user = userEvent.setup();
     editor(null);
@@ -170,10 +207,8 @@ describe("the Keycloak instance editor", () => {
     const last = asked.at(-1)!;
     expect(last.pathname).toBe("/api/v1/admin/integrations/connectors/keycloak-mandates");
     expect(Object.fromEntries(last.searchParams)).toEqual({ name: "sso", scopeKind: "area", company: "acme", area: "platform" });
-    await user.click(screen.getByRole("button", { name: "Adicionar client" }));
-    await user.type(screen.getByLabelText("clientId do client 1"), "portal");
-    await user.type(screen.getByLabelText("Id interno do client 1"), portalID);
-    expect(screen.getByText(/passam a alcançar também: portal/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Prefixos de clientId"), "portal");
+    expect(screen.getByText(/todo client cujo clientId comece com: portal/)).toBeInTheDocument();
   });
 
   it("says it could not count, never zero, when the count cannot be read", async () => {

@@ -10,13 +10,13 @@ import (
 	"github.com/fuseone/agents/internal/engine"
 )
 
-const keycloakContractVersion = "keycloak-contract/v1"
+const keycloakContractVersion = "keycloak-contract/v2"
 
 // ErrKeycloakContractChanged means the client, realm or endpoint a person
 // approved is not the one the call would now reach.
 var ErrKeycloakContractChanged = errors.New("connector: the Keycloak contract changed after approval")
 
-// keycloakWrites are the operations whose approval names one exact client.
+// keycloakWrites are the operations whose approval names one exact clientId.
 var keycloakWrites = map[string]bool{
 	"keycloak.disable_client": true,
 	"keycloak.enable_client":  true,
@@ -24,25 +24,23 @@ var keycloakWrites = map[string]bool{
 
 /*
 keycloakApprovalBinding pins what the server chose behind one write: the
-endpoint, the connector's own client, the managed entry by internal id and
-clientId, and the operation (NT-021). The reason is the model's text and is
-bound by the arguments' digest, not here.
+endpoint, the connector's own client, the clientId the call names and the
+operation (NT-021, amendment 1). v2 binds the name, not an internal id: the
+policy's identity is the clientId, and the worker resolves the id at call
+time. The reason is the model's text and is bound by the arguments' digest,
+not here.
 
-An argument that names no managed client binds nothing. Reserve then refuses
-any call whose binding differs from the one recorded, so a client that became
-managed after the card was proposed is not run under that card.
+A name out of reach binds nothing. Reserve then refuses any call whose
+binding differs from the one recorded, so a name that came into reach after
+the card was proposed is not run under that card.
 */
 func keycloakApprovalBinding(instance Instance, op connectors.Operation, call engine.Call) string {
 	if !keycloakWrites[op.ID] {
 		return ""
 	}
 	args, ok := decodeKeycloakWriteArgs(call.Args)
-	if !ok {
-		return ""
-	}
 	cfg := instance.Keycloak
-	entry, managed := cfg.managed(args.ClientID)
-	if !managed || keycloakRefused(cfg, entry.ClientID) {
+	if !ok || keycloakReach(cfg, args.ClientID) != "" {
 		return ""
 	}
 	contract := struct {
@@ -51,12 +49,10 @@ func keycloakApprovalBinding(instance Instance, op connectors.Operation, call en
 		BaseURL   string `json:"base_url"`
 		Realm     string `json:"realm"`
 		Connector string `json:"connector_client_id"`
-		ID        string `json:"id"`
 		ClientID  string `json:"client_id"`
 	}{
 		Version: keycloakContractVersion, Operation: op.ID,
-		BaseURL: keycloakBaseURL(cfg), Realm: cfg.Realm, Connector: cfg.ClientID,
-		ID: entry.ID, ClientID: entry.ClientID,
+		BaseURL: keycloakBaseURL(cfg), Realm: cfg.Realm, Connector: cfg.ClientID, ClientID: args.ClientID,
 	}
 	body, err := json.Marshal(contract)
 	if err != nil {
