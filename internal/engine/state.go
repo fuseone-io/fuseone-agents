@@ -129,6 +129,10 @@ type State struct {
 	// through the platform-owned context tool. The set is sealed on
 	// run_started and never grows from model text.
 	ContextArtifacts []domain.ContextArtifact
+	// NoticeDestinations are the rooms this run may notify, sealed on
+	// run_started (NT-022). The model picks one by name; nothing it writes
+	// adds to the list.
+	NoticeDestinations []domain.NoticeDestination
 	// Ticket is the support request revision sealed when this run opened.
 	// Zero means this run did not originate from the ticket workflow.
 	Ticket domain.TicketContext

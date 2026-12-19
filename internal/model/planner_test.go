@@ -35,6 +35,12 @@ func (schemas) Schema(id domain.ToolID) (string, string, map[string]any, bool) {
 	case domain.ToolMemoryFind:
 		return string(id), "Find governed structured memory assertions.",
 			map[string]any{"search": map[string]any{"type": "string"}}, true
+	case domain.ToolNotify:
+		return string(id), "Post a short notice to a room the platform lists.",
+			map[string]any{
+				"destination": map[string]any{"type": "string"},
+				"text":        map[string]any{"type": "string"},
+			}, true
 	case domain.ToolMemorySuggest:
 		return string(id), "Suggest a structured memory assertion.",
 			map[string]any{

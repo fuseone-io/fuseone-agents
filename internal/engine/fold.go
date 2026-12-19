@@ -80,6 +80,7 @@ func (s *State) applyKind(step domain.Step) error {
 		s.VersionID = step.VersionID
 		s.OnBehalfOf = step.OnBehalfOf
 		s.ContextArtifacts = p.ContextArtifacts
+		s.NoticeDestinations = p.NoticeDestinations
 		s.Chain = domain.ChainPosition{Trigger: p.Trigger, Chain: p.Chain}
 		if p.Ticket != nil {
 			if !p.Ticket.Valid() {

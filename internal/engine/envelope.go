@@ -63,6 +63,9 @@ func envelopeForState(start Start, state State) gate.Pack {
 			pack = gate.NewPack(append(pack.Tools(), tool)...)
 		}
 	}
+	if offersNotify(start, state) {
+		pack = gate.NewPack(append(pack.Tools(), domain.ToolNotify)...)
+	}
 	if start.MemoryLearning.Enabled() {
 		pack = gate.NewPack(append(pack.Tools(), domain.ToolMemoryFind, domain.ToolMemorySuggest)...)
 	}
@@ -70,6 +73,15 @@ func envelopeForState(start Start, state State) gate.Pack {
 		return pack
 	}
 	return gate.NewPack(append(pack.Tools(), domain.ToolContextRead)...)
+}
+
+// offersNotify is whether this run may be offered $fuseone.notify (NT-022):
+// declared in the frozen pack, sealed with a room to notify, and not a
+// governed ticket run, whose one way out is answering its ticket.
+func offersNotify(start Start, state State) bool {
+	return start.Pack.Allows(domain.ToolNotify) &&
+		len(state.NoticeDestinations) > 0 &&
+		!state.Ticket.Ref.Valid()
 }
 
 func withoutTool(pack gate.Pack, remove domain.ToolID) gate.Pack {
