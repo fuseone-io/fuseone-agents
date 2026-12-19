@@ -87,9 +87,11 @@ already use. It is a versioned digest of:
 - the managed entry, meaning its internal id and its expected `clientId`;
 - the operation.
 
-`Reserve` recomputes the digest before execution. A card approved for one
-client cannot execute against a different one, and the same holds for a
-changed realm, URL or entry.
+`Reserve` recomputes the digest before execution, and the write recomputes it
+once more before its first network call: the worker reloads its instances
+between the two, and a call must run under the contract that was approved. A
+card approved for one client cannot execute against a different one, and the
+same holds for a changed realm, URL or entry.
 
 The card shows the `clientId`, which is in the call's arguments. The internal
 id is pinned by the binding, which is an opaque digest. Today's pending
@@ -107,11 +109,13 @@ signed.
 
 We accept that, and we accept it explicitly:
 
-- the managed list is an operator act, recorded as an admin event. From
-  delivery 1 the event carries the endpoint (`baseUrl`, `realm`, `clientId`)
-  and the internal ids the list holds after the write. Delivery 2, which adds
-  the write tools, extends it with the ids added and removed and with how many
-  active mandates on each write tool reach the added ones;
+- the managed list is an operator act, recorded as an admin event. The event
+  carries the endpoint (`baseUrl`, `realm`, `clientId`), the internal ids the
+  list holds after the write, the ids added and removed against the stored
+  row, and how many active mandates each write tool has in a scope the
+  instance reaches. A mandate is bound to the tool, so each of them reaches
+  the added ids. The counts are taken in the write's own transaction, after
+  the row lock;
 - the mandate keeps its cap and its expiry;
 - the console shows, next to the list, how many active mandates cover each
   write. Adding an entry warns that those mandates now reach it.
@@ -170,12 +174,51 @@ neutralises the one omission it can neutralise:
    keys. If anything other than `enabled` moved, the answer is
    `connector_needs_attention` and the run says what moved.
 
-What this does not cover is a race. An administrator could enable
-Authorization Services on a managed client between our read and our write.
-The write would then delete that new resource server. Keycloak offers no
-compare-and-set on this endpoint, so we accept and document the window, which
-is milliseconds wide. The post-write check reports it when it happens. It
-cannot prevent it.
+What this does not cover is a race. Keycloak offers no compare-and-set on this
+endpoint, and nothing in the connector bounds the time between the preflight
+read and the write. A change an administrator makes to the client in between
+is undone by the write, in three ways:
+
+- **Authorization Services enabled** in between: the write omits the field, so
+  Keycloak deletes the new resource server with its policies and permissions.
+- **Secret rotation started** in between, on Keycloak 26: the write removes the
+  rotation attributes, and with them the previous secret an application may
+  still be using.
+- **Service account switched on or off** in between: the write echoes the
+  value it read, so the switch is reverted.
+
+The post-write check cannot see any of them. In each case the write leaves the
+field as the preflight read it, so nothing the check compares has moved. We
+accept the window and document it. The operator manual tells operators not to
+change Authorization Services, secret rotation or the service account of a
+client while it is on the managed list.
+
+**Taking a client off the list is not an immediate fence.** Each worker reloads
+connector instances every 30 seconds (`connectorRefresh` in
+`cmd/agentd/connectors.go`); a reload that fails logs a warning and keeps the
+previous configuration; and a call that has already started finishes with the
+instance it started with. Nothing bounds how long that call takes: a write
+makes up to four requests (token, read, update, read again), the 30-second
+limit applies to each request and not to the write, and a paused process has
+no limit. So the manual's procedure rests on evidence, not on a delay:
+
+1. stop new writes: revoke the standing mandates on both write tools and
+   approve no Keycloak card until the end;
+2. take the client off the list;
+3. confirm that nothing can still write with the old list: every worker logged
+   `governed connector instances loaded` after the save with no
+   `governed connector refresh failed` since, and every write that started
+   before has a `tool_returned` after its `tool_called` in the ledger.
+   Restarting every worker after the save establishes both: a worker loads
+   the current list before it runs anything, and does not start without it;
+4. change the client in Keycloak, then list it again.
+
+Waiting a fixed time instead of step 3 is a mitigation, not a safe procedure,
+and the manual says so. A call approved before step 2 and run after a worker
+reloaded is refused: its binding names a client that is no longer managed.
+Nothing reports when the old configuration is out of use; that would need its
+own mechanism. None of this covers a request Keycloak has already received and
+is still processing.
 
 The contract tests (see "Versions") prove this whole table against a real
 server.
@@ -283,8 +326,8 @@ logged or returned.
 The permissions depend on the Keycloak version:
 
 - **RBAC — the supported profile, on every version, with the risk accepted.**
-  - The service account holds the `realm-management` role `view-clients`, and
-    from delivery 2, which adds the writes, `manage-clients`.
+  - The service account holds the `realm-management` roles `view-clients` and,
+    for the writes, `manage-clients`.
   - Those roles reach every client in the realm. `manage-clients` can also
     rotate secrets and edit redirect URIs.
   - The connector's guards are the only thing that narrows it. The instance
@@ -404,6 +447,9 @@ not own Keycloak. They prove:
 - **Some clients are not supported.** Clients with Authorization Services
   enabled, or under secret rotation, cannot be managed. Keycloak's update
   endpoint would damage them.
+- **A change made during a write is undone.** Authorization Services, secret
+  rotation or the service account changed between the connector's read and
+  its write are reverted, and nothing detects it.
 - **RBAC on Keycloak 17 is broad.** See the permission profiles.
 
 ## Integration points
@@ -422,8 +468,8 @@ The Cloudflare connector is the template:
   No migration: instances live in settings.
 - **Admin and API:**
   - the safe detail in `internal/admin/connector_keycloak.go`: base URL,
-    realm, client and the managed internal ids, never the secret; the ids
-    added and removed and the mandate count come with delivery 2;
+    realm, client, the managed internal ids, the ids added and removed and
+    the active mandates per write tool, never the secret;
   - the instance contract in `internal/httpapi` and `api/openapi.yaml`;
   - then `make generate` for `server.gen.go` and `web/src/lib/api/schema.gen.ts`;
   - the connector writer refuses an edit that changes `BaseURL`, `Realm` or

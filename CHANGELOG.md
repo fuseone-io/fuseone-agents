@@ -42,6 +42,23 @@ field" is a commit message.
   another client. Changing the address, the realm, the connector's client or the connector type
   needs the secret again. On Keycloak 26.8.3 the connector's client also needs the `kc-admin-api`
   client scope. Tested against Keycloak 17.0.1 and 26.8.3.
+- The Keycloak connector can disable and re-enable a listed client (NT-021). Each write
+  needs a person's decision, a click on the card or a standing mandate; an allow policy alone
+  answers `connector_needs_decision`. A standing mandate on `disable_client` gives a fast
+  response; we recommend none on `enable_client`. The connector's client now needs the
+  `manage-clients` role for the writes. A write sends only `enabled` and the service-account
+  flag as read, reads the client again afterwards, and answers `connector_needs_attention`
+  when anything else moved. Clients with Authorization Services or under secret rotation are
+  refused before any write. A client already in the requested state is left alone. An
+  approval names the exact client: a change to the address, realm, connector client or the
+  listed internal id refuses the approved call. Each change to the managed list records the
+  clients added and removed and the active mandates on each write. Tokens already issued
+  stay valid until they expire. A change to a listed client's Authorization Services, secret
+  rotation or service account made between the connector's read and its write is undone and
+  not detected. The manual asks operators not to make those changes while a client is listed,
+  and gives the procedure to make them: taking a client off the list is not an immediate fence,
+  because workers reload the list every 30 seconds and a running write keeps the list it
+  started with.
 
 ## [0.162.0] — 2026-12-18
 
