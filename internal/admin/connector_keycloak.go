@@ -83,47 +83,81 @@ func missingFrom(from, other []string) []string {
 	return out
 }
 
-/*
-countMandates counts, per write tool, the active mandates this instance would
-honour: the instance's own tool id, unexpired, unrevoked, in a scope the
-instance reaches. The reach is the runtime's own rule, not a copy of it.
-
-clock_timestamp, not now(): now() is when the transaction began, before the
-row lock was waited for.
-*/
+// countMandates records the count in the audit detail, read in the write's own
+// transaction, after the row lock.
 func (a *keycloakAudit) countMandates(ctx context.Context, tx settings.DB) error {
 	if a == nil {
 		return nil
 	}
+	counts, err := keycloakMandateCounts(ctx, tx, a.instance)
+	if err != nil {
+		return err
+	}
+	a.detail["mandates"] = counts
+	return nil
+}
+
+// KeycloakMandates is how many active standing mandates release each write of
+// one Keycloak instance. Each of them reaches every client the managed list
+// holds, those added later included (NT-021).
+type KeycloakMandates struct {
+	DisableClient int
+	EnableClient  int
+}
+
+// KeycloakMandates reads the count the audit records, for the editor to show
+// beside the managed list. It is a reading, not a fence: a mandate granted or
+// revoked after it is not in it.
+func (c *ConnectorInstances) KeycloakMandates(
+	ctx context.Context, instance connectortools.Instance,
+) (KeycloakMandates, error) {
+	counts, err := keycloakMandateCounts(ctx, c.pool, instance)
+	if err != nil {
+		return KeycloakMandates{}, err
+	}
+	return KeycloakMandates{DisableClient: counts["disable_client"], EnableClient: counts["enable_client"]}, nil
+}
+
+/*
+keycloakMandateCounts counts, per write tool, the active mandates this
+instance would honour: the instance's own tool id, unexpired, unrevoked, in a
+scope the instance reaches. The reach is the runtime's own rule, not a copy of
+it.
+
+clock_timestamp, not now(): inside a write, now() is when the transaction
+began, before the row lock was waited for.
+*/
+func keycloakMandateCounts(
+	ctx context.Context, q settings.DB, instance connectortools.Instance,
+) (map[string]int, error) {
 	tools := make([]string, 0, len(keycloakWriteTools))
 	counts := make(map[string]int, len(keycloakWriteTools))
 	for _, op := range keycloakWriteTools {
-		id, err := a.instance.ToolID(op)
+		id, err := instance.ToolID(op)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		tools, counts[op] = append(tools, string(id)), 0
 	}
-	rows, err := tx.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		select tool, company_id, area_id from standing_approvals
 		where tool = any($1) and status = 'active' and expires_at > clock_timestamp()`, tools)
 	if err != nil {
-		return fmt.Errorf("admin: count keycloak mandates: %w", err)
+		return nil, fmt.Errorf("admin: count keycloak mandates: %w", err)
 	}
 	defer rows.Close()
-	reach := a.instance.Reach()
+	reach := instance.Reach()
 	for rows.Next() {
 		var tool, company, area string
 		if err := rows.Scan(&tool, &company, &area); err != nil {
-			return fmt.Errorf("admin: scan keycloak mandate: %w", err)
+			return nil, fmt.Errorf("admin: scan keycloak mandate: %w", err)
 		}
 		if reach.Reaches(domain.Scope{Company: domain.CompanyID(company), Area: domain.AreaID(area)}) {
 			counts[tool[strings.LastIndex(tool, ".")+1:]]++
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("admin: read keycloak mandates: %w", err)
+		return nil, fmt.Errorf("admin: read keycloak mandates: %w", err)
 	}
-	a.detail["mandates"] = counts
-	return nil
+	return counts, nil
 }
