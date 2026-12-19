@@ -81,6 +81,7 @@ export function listedShape(stored: ConnectorInstanceDetail): ConnectorInstance 
     vault: stored.vault,
     cloudflare: stored.cloudflare,
     elasticsearch: stored.elasticsearch,
+    keycloak: stored.keycloak,
   };
 }
 

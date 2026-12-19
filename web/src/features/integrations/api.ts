@@ -25,6 +25,8 @@ export type ConnectorInstanceDetail =
   components["schemas"]["ConnectorInstanceDetail"];
 export type ConnectorInstanceInput =
   components["schemas"]["ConnectorInstanceInput"];
+export type ConnectorKeycloakMandates =
+  components["schemas"]["ConnectorKeycloakMandates"];
 export type ConnectorScopeKind = components["schemas"]["ConnectorScopeKind"];
 /** What names one instance: a read by name needs nothing else. */
 export type ConnectorInstanceKey = Pick<
