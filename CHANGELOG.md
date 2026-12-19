@@ -30,6 +30,37 @@ field" is a commit message.
 
 ## [Unreleased]
 
+The Keycloak connector's reach is now a set of clientId prefixes, minus exact excluded names,
+instead of a list of clients each copied with its internal id (NT-021, amendment 1). No migration.
+An instance saved by 0.163.0 reaches no client until its prefixes are entered.
+
+### Upgrade notes
+
+- **Enter the prefixes of every Keycloak instance.** The managed list of 0.163.0 is no longer
+  read: an instance saved by it loads, and reaches no client, until you enter its clientId
+  prefixes in Integrations → Connectors. It fails closed.
+- **Standing approvals reach future clients.** A standing approval on `disable_client` or
+  `enable_client` covers every client in reach, including clients created or renamed under a
+  prefix later by anyone who can do that in the realm. Choose prefixes only the intended clients
+  use, and exclude any name under them that must never be touched.
+- **A rename is not a fence.** Renaming a client out of reach does not stop a write already
+  running. To take a client out of reach, exclude its name or remove its prefix first, wait as the
+  manual describes, and only then rename it.
+- **Approval cards pending from 0.163.0 are refused** as `connector_contract_changed`: the
+  approval now names the clientId, not the internal id. The agent asks again.
+- **Rollback.** 0.163.0 ignores the prefixes and reaches no client. Saving the instance from the
+  0.163.0 console drops its prefixes and exclusions; enter them again after upgrading.
+
+### Changed
+
+- The Keycloak form takes clientId prefixes and excluded clientIds, one a line, in place of the
+  managed list; the instance card shows the prefixes.
+- `list_clients` lists the clients in reach, at most 100 an answer, says when it is truncated, and
+  narrows with `clientIdPrefix`.
+- A refused Keycloak call says which rule refused it: `out_of_reach`, `excluded`, `built_in` or
+  `unsupported`.
+- The admin trail records the prefixes and exclusions added and removed on each save.
+
 ## [0.163.0] — 2026-12-19
 
 Agents can read, disable and re-enable the managed clients of one Keycloak realm, each write
