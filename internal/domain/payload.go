@@ -210,6 +210,10 @@ type GateDecidedPayload struct {
 	// policy decision records "policy" and nobody can count what one rule did
 	// or tell two of them apart.
 	PolicyCode string `json:"policy_code,omitempty"`
+	// Guarded names the declaration a guarded write qualified under (NT-022).
+	// Absent for every other call, and on a step decided before it was
+	// recorded.
+	Guarded ToolID `json:"guarded,omitempty"`
 	// Monitored are rules that matched while watching. They changed nothing,
 	// and the trail says so — otherwise a screen shows a rule denying things
 	// beside a run that carried on, and somebody spends an afternoon on it.
