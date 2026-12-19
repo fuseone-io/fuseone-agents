@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Clients do Keycloak | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/manual/pt-br/keycloak-clients/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="Clients do Keycloak"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/manual/pt-br/keycloak-clients/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Deixe um agente ler, pelo nome, os clients de um realm do Keycloak que você listar, sem expor o realm nem nenhum secret."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Deixe um agente ler, pelo nome, os clients de um realm do Keycloak que você listar, sem expor o realm nem nenhum secret."/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Clients do Keycloak | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/manual/pt-br/keycloak-clients/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="Clients do Keycloak"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/manual/pt-br/keycloak-clients/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Deixe um agente ler, desativar e reativar, pelo nome, os clients de um realm do Keycloak que você listar, com uma pessoa por trás de cada escrita."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Deixe um agente ler, desativar e reativar, pelo nome, os clients de um realm do Keycloak que você listar, com uma pessoa por trás de cada escrita."/><script>
 	window.StarlightThemeProvider = (() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -70,9 +70,11 @@
 		})();
 	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-b5gddk54"><div class="social-icons astro-b5gddk54"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
 	StarlightThemeProvider.updatePickers();
-</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#o-que-o-agente-pode-fazer" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">O que o agente pode fazer</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparando-o-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparando o Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configurando-uma-instância" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configurando uma instância</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#o-que-o-agente-pode-fazer" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">O que o agente pode fazer</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparando-o-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparando o Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configurando-uma-instância" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configurando uma instância</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">Clients do Keycloak</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><div class="sl-heading-wrapper level-h1"><h1 id="clients-do-keycloak">Clients do Keycloak</h1><a class="sl-anchor-link" href="#clients-do-keycloak"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Clients do Keycloak”</span></a></div>
-<p>Este conector dá a um agente uma visão restrita de um realm do Keycloak: só os
-clients que você listar, lidos pelo nome.</p>
+</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#o-que-o-agente-pode-fazer" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">O que o agente pode fazer</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#quem-libera-uma-escrita" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Quem libera uma escrita</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#como-uma-escrita-se-comporta" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Como uma escrita se comporta</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparando-o-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparando o Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configurando-uma-instância" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configurando uma instância</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#o-que-o-agente-pode-fazer" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">O que o agente pode fazer</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#quem-libera-uma-escrita" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Quem libera uma escrita</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#como-uma-escrita-se-comporta" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Como uma escrita se comporta</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparando-o-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparando o Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configurando-uma-instância" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configurando uma instância</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">Clients do Keycloak</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><div class="sl-heading-wrapper level-h1"><h1 id="clients-do-keycloak">Clients do Keycloak</h1><a class="sl-anchor-link" href="#clients-do-keycloak"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Clients do Keycloak”</span></a></div>
+<p>Este conector dá a um agente um acesso restrito a um realm do Keycloak: só os
+clients que você listar, lidos pelo nome e desativados ou reativados quando uma
+pessoa decide. O caso de uso é a resposta rápida: tirar uma aplicação do
+Keycloak durante um incidente sem esperar um administrador abrir o console.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="o-que-o-agente-pode-fazer">O que o agente pode fazer</h2><a class="sl-anchor-link" href="#o-que-o-agente-pode-fazer"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “O que o agente pode fazer”</span></a></div>
 <ul>
 <li><strong><code dir="auto">list_clients</code></strong> lê todos os clients gerenciados e informa o estado de
@@ -87,7 +89,12 @@ secret.</li>
 </li>
 <li><strong><code dir="auto">get_client</code></strong> lê um client gerenciado pelo clientId que o agente
 informar.</li>
+<li><strong><code dir="auto">disable_client</code></strong> desativa um client gerenciado, e o Keycloak deixa de
+emitir tokens novos para ele.</li>
+<li><strong><code dir="auto">enable_client</code></strong> reativa um client gerenciado.</li>
 </ul>
+<p>As duas escritas recebem o clientId e um <code dir="auto">reason</code> curto, que a pessoa que
+decide vê no card.</p>
 <p>O agente nunca informa realm, endereço nem id interno. Pedir um client que não
 está na sua lista é recusado antes de qualquer contato com o Keycloak. Os
 clients embutidos do Keycloak e o client do próprio conector são recusados
@@ -95,6 +102,97 @@ mesmo que você os liste. Os embutidos são <code dir="auto">account</code>, <co
 <code dir="auto">admin-cli</code>, <code dir="auto">broker</code>, <code dir="auto">realm-management</code> e <code dir="auto">security-admin-console</code>.</p>
 <p>Nomes e descrições dos clients voltam marcados como não confiáveis, como
 qualquer texto devolvido por um sistema externo.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="quem-libera-uma-escrita">Quem libera uma escrita</h2><a class="sl-anchor-link" href="#quem-libera-uma-escrita"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Quem libera uma escrita”</span></a></div>
+<p>Toda escrita precisa da decisão de uma pessoa: a aprovação no card ou um
+mandato permanente que essa pessoa assinou. Uma política de permissão não
+basta; sem decisão, a chamada responde <code dir="auto">connector_needs_decision</code>. Alguém
+pedindo num canal é um pedido, não uma decisão.</p>
+<p>A <strong>desativação rápida</strong> é um mandato permanente em <code dir="auto">disable_client</code>: enquanto
+ele vale, a chamada roda na hora e o ledger registra quem o assinou.
+Recomendamos <strong>não</strong> dar mandato em <code dir="auto">enable_client</code>. Desativar fecha o acesso,
+que é a direção segura num incidente; reativar abre de novo, e é exatamente o
+que um atacante pediria.</p>
+<p>O mandato é concedido por ferramenta, não por client: ele cobre todos os
+clients da lista, inclusive os que você adicionar depois. Cada mudança na
+lista fica registrada com os clients adicionados e removidos e com quantos
+mandatos ativos existem em cada escrita.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="como-uma-escrita-se-comporta">Como uma escrita se comporta</h2><a class="sl-anchor-link" href="#como-uma-escrita-se-comporta"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Como uma escrita se comporta”</span></a></div>
+<ul>
+<li><strong>Já está no estado pedido:</strong> sucesso com <code dir="auto">changed: false</code>, e nada é
+enviado. Repetir a chamada nunca falha porque a primeira funcionou.</li>
+<li><strong>Client sumiu ou foi renomeado</strong> desde que você o listou:
+<code dir="auto">connector_snapshot_changed</code>. O conector nunca procura um client pelo nome.</li>
+<li><strong>Client não suportado</strong> (Authorization Services ou rotação de secret em
+andamento): <code dir="auto">connector_guard_refused</code>, antes de qualquer escrita. A
+atualização do Keycloak apagaria a configuração de autorização ou
+descartaria o secret anterior.</li>
+<li><strong>Outra coisa mudou</strong> depois da escrita (a service account, o Authorization
+Services ou os atributos do client): <code dir="auto">connector_needs_attention</code>, com o nome
+do que mudou. Confira o client no Keycloak.</li>
+<li><strong>Sem resposta clara</strong> do Keycloak (timeout, erro de rede ou 5xx): o conector
+lê o client de novo e informa o que encontrou. Um 4xx é a recusa final do
+Keycloak e não é repetido.</li>
+</ul>
+<p>As escritas enviam só <code dir="auto">enabled</code> e a flag da service account como acabou de ser
+lida. O Keycloak não tem compare-and-set nesse endpoint, e nada limita o tempo
+entre a leitura do conector e a escrita. Uma mudança feita no client nesse
+intervalo é desfeita pela escrita:</p>
+<ul>
+<li>o Authorization Services ativado é apagado de novo, com suas políticas e
+permissões;</li>
+<li>uma rotação de secret iniciada no Keycloak 26 perde os dados da rotação e,
+com eles, o secret anterior que aplicações ainda podem estar usando;</li>
+<li>a service account ligada ou desligada volta ao valor que foi lido.</li>
+</ul>
+<p>A verificação depois da escrita não enxerga nenhum desses casos, porque a
+escrita deixa cada campo como foi lido. Esse é um risco aceito. <strong>Enquanto um
+client estiver na lista de gerenciados, não altere o Authorization Services, a
+rotação de secret nem a service account dele.</strong></p>
+<p>Tirar o client da lista não o protege na hora. Cada worker recarrega a
+configuração dos conectores a cada 30 segundos; um worker cuja recarga falha
+fica com a lista antiga até uma recarga dar certo; e uma escrita que já começou
+termina com a lista com que começou. Para fazer uma dessas mudanças com
+segurança:</p>
+<ol>
+<li>
+<p>Pare as escritas novas: revogue os mandatos permanentes em
+<code dir="auto">disable_client</code> e <code dir="auto">enable_client</code> deste conector e não aprove nenhum card
+do Keycloak até terminar.</p>
+</li>
+<li>
+<p>Tire o client da lista de gerenciados e salve.</p>
+</li>
+<li>
+<p>Garanta que nada ainda possa escrever com a lista antiga. Isso exige duas
+coisas:</p>
+<ul>
+<li><strong>todos os workers estão com a lista nova:</strong> cada worker registra
+<code dir="auto">governed connector instances loaded</code> após uma recarga, e não pode ter
+registrado <code dir="auto">governed connector refresh failed</code> desde que você salvou;</li>
+<li><strong>toda escrita que começou antes terminou:</strong> na trilha de cada execução
+que chamou <code dir="auto">disable_client</code> ou <code dir="auto">enable_client</code> neste conector, o passo
+<strong>Ferramenta chamada</strong> é seguido de <strong>Ferramenta respondeu</strong>. Uma
+<strong>Ferramenta chamada</strong> sem resposta é uma escrita ainda em andamento, ou
+uma cujo worker parou no meio.</li>
+</ul>
+<p>Reiniciar todos os workers depois de salvar garante as duas coisas: um
+worker lê a lista atual antes de executar qualquer coisa, e não sobe se não
+conseguir; e um worker parado não envia mais nada. Espere os workers
+antigos saírem.</p>
+</li>
+<li>
+<p>Faça a mudança no Keycloak, depois coloque o client de volta na lista e
+conceda os mandatos de novo, se ainda quiser.</p>
+</li>
+</ol>
+<p>Esperar um tempo fixo no lugar do passo 3 é só uma mitigação, não um
+procedimento seguro. Nada limita quanto tempo uma escrita leva: o limite de 30
+segundos vale para cada requisição, não para a escrita inteira, e um processo
+pausado não tem limite nenhum. A plataforma não avisa quando a lista antiga
+saiu de uso; as linhas de log e a trilha são a evidência. Nenhuma das duas
+cobre uma requisição que o Keycloak já recebeu e ainda está processando.</p>
+<p>Desativar um client impede tokens e refreshes novos. Um access token já emitido
+continua válido até expirar, onde quer que um serviço o valide offline.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="preparando-o-keycloak">Preparando o Keycloak</h2><a class="sl-anchor-link" href="#preparando-o-keycloak"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Preparando o Keycloak”</span></a></div>
 <p>O conector entra como client, nunca como usuário. No realm que você quer
 gerenciar, crie um client confidencial para ele:</p>
@@ -102,9 +200,13 @@ gerenciar, crie um client confidencial para ele:</p>
 <li>Ative <strong>Client authentication</strong> e <strong>Service accounts</strong>. Os demais fluxos
 podem ficar desligados.</li>
 <li>Copie o secret do client na aba <strong>Credentials</strong>.</li>
-<li>Atribua à service account o papel <code dir="auto">view-clients</code> do client
-<code dir="auto">realm-management</code>. Esse papel alcança todos os clients do realm; são as
-recusas do próprio conector que o mantêm dentro da sua lista.</li>
+<li>Atribua à service account os papéis <code dir="auto">view-clients</code> e, para as escritas,
+<code dir="auto">manage-clients</code> do client <code dir="auto">realm-management</code>. Esses papéis alcançam todos
+os clients do realm, e <code dir="auto">manage-clients</code> também pode rotacionar secrets e
+editar redirect URIs; são as recusas do próprio conector que o mantêm
+dentro da sua lista e da flag <code dir="auto">enabled</code>. Sem <code dir="auto">manage-clients</code> as leituras
+funcionam e toda escrita é recusada pelo Keycloak
+(<code dir="auto">connector_upstream_refused_auth</code>).</li>
 <li>No Keycloak 26.8.3, dê também ao client a audiência da API de
 administração: na aba <strong>Client scopes</strong> dele, escolha <strong>Add client scope</strong>,
 selecione <code dir="auto">kc-admin-api</code> e adicione como <strong>Default</strong>. Sem isso o Keycloak
@@ -114,8 +216,8 @@ dispensa esse passo.</li>
 </ol>
 <p>O Keycloak 26.2 consegue restringir um administrador a clients específicos com
 as permissões finas de administração (v2). Esse perfil ainda não é suportado
-pelo conector, porque não foi comprovado contra um servidor real. Use o papel
-acima em qualquer versão.</p>
+pelo conector, porque não foi comprovado contra um servidor real. Use os
+papéis acima em qualquer versão.</p>
 <p>O realm <code dir="auto">master</code> é recusado. Gerencie os clients no realm onde eles estão.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="configurando-uma-instância">Configurando uma instância</h2><a class="sl-anchor-link" href="#configurando-uma-instância"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configurando uma instância”</span></a></div>
 <p>O formulário no console ainda não está disponível. Configure a instância pela

@@ -172,9 +172,11 @@ already use. It is a versioned digest of:</p>
 <li>the managed entry, meaning its internal id and its expected <code dir="auto">clientId</code>;</li>
 <li>the operation.</li>
 </ul>
-<p><code dir="auto">Reserve</code> recomputes the digest before execution. A card approved for one
-client cannot execute against a different one, and the same holds for a
-changed realm, URL or entry.</p>
+<p><code dir="auto">Reserve</code> recomputes the digest before execution, and the write recomputes it
+once more before its first network call: the worker reloads its instances
+between the two, and a call must run under the contract that was approved. A
+card approved for one client cannot execute against a different one, and the
+same holds for a changed realm, URL or entry.</p>
 <p>The card shows the <code dir="auto">clientId</code>, which is in the call’s arguments. The internal
 id is pinned by the binding, which is an opaque digest. Today’s pending
 approval carries no projection of the contract, so showing the internal id on
@@ -188,11 +190,13 @@ list holds at the moment of the call, including entries added after it was
 signed.</p>
 <p>We accept that, and we accept it explicitly:</p>
 <ul>
-<li>the managed list is an operator act, recorded as an admin event. From
-delivery 1 the event carries the endpoint (<code dir="auto">baseUrl</code>, <code dir="auto">realm</code>, <code dir="auto">clientId</code>)
-and the internal ids the list holds after the write. Delivery 2, which adds
-the write tools, extends it with the ids added and removed and with how many
-active mandates on each write tool reach the added ones;</li>
+<li>the managed list is an operator act, recorded as an admin event. The event
+carries the endpoint (<code dir="auto">baseUrl</code>, <code dir="auto">realm</code>, <code dir="auto">clientId</code>), the internal ids the
+list holds after the write, the ids added and removed against the stored
+row, and how many active mandates each write tool has in a scope the
+instance reaches. A mandate is bound to the tool, so each of them reaches
+the added ids. The counts are taken in the write’s own transaction, after
+the row lock;</li>
 <li>the mandate keeps its cap and its expiry;</li>
 <li>the console shows, next to the list, how many active mandates cover each
 write. Adding an entry warns that those mandates now reach it.</li>
@@ -276,12 +280,50 @@ keys. If anything other than <code dir="auto">enabled</code> moved, the answer i
 <code dir="auto">connector_needs_attention</code> and the run says what moved.</p>
 </li>
 </ol>
-<p>What this does not cover is a race. An administrator could enable
-Authorization Services on a managed client between our read and our write.
-The write would then delete that new resource server. Keycloak offers no
-compare-and-set on this endpoint, so we accept and document the window, which
-is milliseconds wide. The post-write check reports it when it happens. It
-cannot prevent it.</p>
+<p>What this does not cover is a race. Keycloak offers no compare-and-set on this
+endpoint, and nothing in the connector bounds the time between the preflight
+read and the write. A change an administrator makes to the client in between
+is undone by the write, in three ways:</p>
+<ul>
+<li><strong>Authorization Services enabled</strong> in between: the write omits the field, so
+Keycloak deletes the new resource server with its policies and permissions.</li>
+<li><strong>Secret rotation started</strong> in between, on Keycloak 26: the write removes the
+rotation attributes, and with them the previous secret an application may
+still be using.</li>
+<li><strong>Service account switched on or off</strong> in between: the write echoes the
+value it read, so the switch is reverted.</li>
+</ul>
+<p>The post-write check cannot see any of them. In each case the write leaves the
+field as the preflight read it, so nothing the check compares has moved. We
+accept the window and document it. The operator manual tells operators not to
+change Authorization Services, secret rotation or the service account of a
+client while it is on the managed list.</p>
+<p><strong>Taking a client off the list is not an immediate fence.</strong> Each worker reloads
+connector instances every 30 seconds (<code dir="auto">connectorRefresh</code> in
+<code dir="auto">cmd/agentd/connectors.go</code>); a reload that fails logs a warning and keeps the
+previous configuration; and a call that has already started finishes with the
+instance it started with. Nothing bounds how long that call takes: a write
+makes up to four requests (token, read, update, read again), the 30-second
+limit applies to each request and not to the write, and a paused process has
+no limit. So the manual’s procedure rests on evidence, not on a delay:</p>
+<ol>
+<li>stop new writes: revoke the standing mandates on both write tools and
+approve no Keycloak card until the end;</li>
+<li>take the client off the list;</li>
+<li>confirm that nothing can still write with the old list: every worker logged
+<code dir="auto">governed connector instances loaded</code> after the save with no
+<code dir="auto">governed connector refresh failed</code> since, and every write that started
+before has a <code dir="auto">tool_returned</code> after its <code dir="auto">tool_called</code> in the ledger.
+Restarting every worker after the save establishes both: a worker loads
+the current list before it runs anything, and does not start without it;</li>
+<li>change the client in Keycloak, then list it again.</li>
+</ol>
+<p>Waiting a fixed time instead of step 3 is a mitigation, not a safe procedure,
+and the manual says so. A call approved before step 2 and run after a worker
+reloaded is refused: its binding names a client that is no longer managed.
+Nothing reports when the old configuration is out of use; that would need its
+own mechanism. None of this covers a request Keycloak has already received and
+is still processing.</p>
 <p>The contract tests (see “Versions”) prove this whole table against a real
 server.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="configuration">Configuration</h2><a class="sl-anchor-link" href="#configuration"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configuration”</span></a></div>
@@ -358,8 +400,8 @@ logged or returned.</p>
 <ul>
 <li><strong>RBAC — the supported profile, on every version, with the risk accepted.</strong>
 <ul>
-<li>The service account holds the <code dir="auto">realm-management</code> role <code dir="auto">view-clients</code>, and
-from delivery 2, which adds the writes, <code dir="auto">manage-clients</code>.</li>
+<li>The service account holds the <code dir="auto">realm-management</code> roles <code dir="auto">view-clients</code> and,
+for the writes, <code dir="auto">manage-clients</code>.</li>
 <li>Those roles reach every client in the realm. <code dir="auto">manage-clients</code> can also
 rotate secrets and edit redirect URIs.</li>
 <li>The connector’s guards are the only thing that narrows it. The instance
@@ -487,6 +529,9 @@ wherever a service validates it offline against JWKS.</li>
 <li><strong>Some clients are not supported.</strong> Clients with Authorization Services
 enabled, or under secret rotation, cannot be managed. Keycloak’s update
 endpoint would damage them.</li>
+<li><strong>A change made during a write is undone.</strong> Authorization Services, secret
+rotation or the service account changed between the connector’s read and
+its write are reverted, and nothing detects it.</li>
 <li><strong>RBAC on Keycloak 17 is broad.</strong> See the permission profiles.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="integration-points">Integration points</h2><a class="sl-anchor-link" href="#integration-points"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Integration points”</span></a></div>
@@ -508,8 +553,8 @@ No migration: instances live in settings.</li>
 <li><strong>Admin and API:</strong>
 <ul>
 <li>the safe detail in <code dir="auto">internal/admin/connector_keycloak.go</code>: base URL,
-realm, client and the managed internal ids, never the secret; the ids
-added and removed and the mandate count come with delivery 2;</li>
+realm, client, the managed internal ids, the ids added and removed and
+the active mandates per write tool, never the secret;</li>
 <li>the instance contract in <code dir="auto">internal/httpapi</code> and <code dir="auto">api/openapi.yaml</code>;</li>
 <li>then <code dir="auto">make generate</code> for <code dir="auto">server.gen.go</code> and <code dir="auto">web/src/lib/api/schema.gen.ts</code>;</li>
 <li>the connector writer refuses an edit that changes <code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> or
