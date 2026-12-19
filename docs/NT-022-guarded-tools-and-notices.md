@@ -1,213 +1,208 @@
-# NT-022 — Guarded platform tools, and telling a channel
+# NT-022 — Guarded platform tools and Slack notices
 
-Status: proposed · 2026-12-19 · narrows the taint rule of PRD SE-06 for tools the
-platform guards itself; extends the channel conversations of the Slack manual
+Proposed · 2026-12-19 · extends [NT-005](NT-005-interaction-channels.md)
+and narrows the default approval rules for writes in
+[PRD-001](PRD-001-fuseone-agents.md) §10, including SE-06 and Copilot.
 
-## What this is
+## The request
 
-An agent that disabled an identity client wants to tell the security team, in the
-team's channel, that it did. Today that small need has no small answer.
+> Check the alert. When you have the result, tell #ops.
 
-**The taint rule is run-level.** Once a run has read anything the organisation did
-not write, such as an alert, a Slack message or a ticket, every write it makes
-parks for a person. `checkTaint` says so in its own comment: the taint is "the
-run's accumulated context, which is coarse". Argument-level provenance is the
-proper fix and belongs to PRD F6. Until F6 lands, a sentence posted to the team
-parks exactly like a client being disabled.
+The person asking should be able to say that in an ordinary Slack thread.
+Once the area has enabled #ops to receive notices and the agent has the
+tool, the agent can post a summary there without a separate approval or a
+standing mandate. Any approval needed to act on the alert still applies.
+A policy can still require a decision on the notice itself or forbid it.
 
-**Nothing relaxes it.** An authored policy that allows a tool can lower the
-effect ladder ("writes require approval by default"), but it cannot touch the
-taint rule: only the policy check merges authored rules, and the taint check runs
-on its own. The only release is a standing approval for one exact tool. It has a daily cap of at most 100, lasts at most 90 days, and needs
-`approval:grant` to create.
+| What someone wants | How it works |
+|---|---|
+| Answer in the thread where I asked | The existing conversation flow replies there. |
+| Publish the answer every time a scheduled check finishes | The existing **Finished** announcement carries the answer. **Only announce finishes that carry the answer** suppresses empty ones. |
+| For this incident, send a short summary to #ops | The agent calls `$fuseone.notify` for that destination. This is the new case. |
 
-**The workaround is worse than the problem.** A generic Slack MCP server can post,
-but:
+A run opened by a conversation already answers in its thread. Its finished
+announcement omits that answer, even in another room. Enabling **Finished**
+also subscribes the room to other matching runs. Neither behaviour fits a
+one-off request.
 
-- it can post any text to any channel its token reaches;
-- `<!channel>` written by the model becomes a broadcast, because the platform's
-  own escaping does not run on a third-party server;
-- every post still parks, so the operator either clicks each time or grants a
-  standing approval to a tool that has no limits of its own. That is the case the
-  standing approvals manual tells operators not to grant.
+## Why a tool
 
-**The platform already knows the answer, one exception at a time.** The work item
-claim and link, and the memory suggestion in the review queue, pass the taint
-rule, the built-in ladder and the Copilot stage. They do it through hand-written
-exceptions in `internal/gate`. Each exception exists because the tool's own design
-makes its worst input survivable. Nothing names that property, so each new
-low-risk tool needs a new exception.
+The agent chooses a recipient during the run, so [PRD DE-20](PRD-001-fuseone-agents.md)
+requires a tool call through the Gate. A general Slack posting tool gives
+the agent the reach of the integration. A standing approval for that tool
+covers the tool as a whole. The area needs a narrower decision.
 
-This note does two things:
+Today the engine gives the Gate the accumulated labels of the run. After
+reading an untrusted alert, an ordinary write needs a person even when the
+message is just a summary. An authored `allow` can lower the default write
+rule. Taint and Copilot decide independently. Argument-level provenance
+remains part of F6.
 
-1. **Guarded platform tools.** A tool owned by the platform can be declared
-   *guarded* in code. A guarded tool passes the taint rule, the built-in ladder
-   and the Copilot stage. Everything else in the gate still applies. The existing
-   exceptions become the first members, with no change in behaviour.
-2. **`$fuseone.notify`.** A guarded tool that posts a short notice to a
-   conversation an administrator marked as a notice destination. It is the first
-   new member of the set.
+The platform can bound this particular write in code. The area decides
+where notices are welcome, the author decides which agents can send them,
+and the Gate evaluates each call.
 
-## Actors and surfaces
+## Setup and use
 
-| Who | Does what | Where |
-|---|---|---|
-| Platform developers | Declare a tool guarded, with the guards that justify it and their tests | `internal/domain`, `internal/gate`, a contract test per guard |
-| Area or company configurer | Marks a conversation as a notice destination | Console, Integrations → Channels → the conversation |
-| Agent author | Adds `$fuseone.notify` to the agent's tools and says when to use it | Studio, the agent's tools and instructions |
-| The agent | Calls `$fuseone.notify` with a destination and a text | A run |
-| The worker | Delivers the notice once | Background delivery, as for announcements |
+1. Under **Integrations → Channels**, the person who can edit the Slack
+   conversation selects **Receives notices from agents**. It is off by
+   default. Show which agents in scope could use it, including whether
+   the conversation already limits announcements to a named agent.
+2. In Studio the author gives the agent `$fuseone.notify`. Studio shows the
+   destinations currently available and explains an empty list. An author
+   can also describe when to notify in the agent's instructions.
+3. A person can now ask for #ops by name. The agent can also send a notice
+   as part of a scheduled run. The same guards apply to both.
 
-Nobody approves a notice, and no standing approval is needed. The decision that
-replaces the click is the configurer's choice of destination.
+**A room can receive just notices.** A person adding a destination can
+choose **Only agent notices** in one step. This switches off inbound starts
+and selects just notices under **What to announce**. A distinct selection
+such as `wants: ["notice"]` preserves the legacy meaning of an empty list.
+A notice goes to one selected conversation. Subscribing never enables
+announcements of other runs, direct approvals, mentions that start runs,
+or watched messages. Existing subscriptions keep their meaning.
 
-## Decisions: what a guarded tool is
+## Guarded writes
 
-**Only the platform declares it.** "Guarded" is a property of a platform-owned
-tool (`$fuseone.*`), set in code. It is never:
+Only platform code can declare a guarded tool. Each entry names an exact ID from
+`domain.PlatformTools()`, the condition for a particular call to qualify,
+and the limits enforced by the implementation. Each limit has a contract
+test. Startup rejects declarations for unknown tools and effects other than `write`,
+including destructive and financial effects. The handler is platform-owned.
+An MCP annotation, name prefix or operator classification grants nothing.
 
-- read from an MCP server's description or annotations, which are untrusted;
-- set by an operator's effect classification;
-- set on a native connector's tool, such as `block_ip` or `disable_client`.
-  Whether a connector tool may join is a later decision, tool by tool. Until then
-  their path stays the standing approval.
+| Tool | When the call qualifies |
+|---|---|
+| `$fuseone.work_item.claim` | The existing internal claim, classified as a write |
+| `$fuseone.work_item.link` | The engine proves the link from the run's record. An unproven link remains an ordinary write and an impossible link is refused. |
+| `$fuseone.memory.suggest` | The suggestion can only enter the review queue. Other suggestions keep their usual checks. |
+| `$fuseone.notify` | The platform resolves an eligible destination and validates the notice. A failed guard refuses the notice. |
 
-**Each guarded tool names its guards.** A guard is a structural limit enforced by
-the tool itself, not by the model's good behaviour: a destination fixed by
-configuration, a closed argument shape, a cap, an escaping step. The declaration
-lists them, and each has a test that feeds it the worst input the model could
-produce.
+For a qualifying call the Gate waives the approval ordinarily requested
+by untrusted input, the built-in write rule and Copilot. The labels stay
+on the run. A later ordinary write still faces all three checks.
 
-**What it skips, and what it does not.** A guarded tool passes three checks
-that exist to put a person in front of a write:
+Capability, scope, contract, data barrier, authored policies, budget and
+idempotency still apply. An enforcing `deny` blocks and `escalate` takes
+the normal approval path. Approval cannot release a failed notice guard.
+Draft and invalid stages retain their restrictions. Simulation, rehearsal
+and replay never enqueue live messages.
 
-- the taint rule;
-- the built-in effect ladder ("writes require approval by default");
-- the Copilot stage.
+Record the decision and why the call qualified. Version the built-in rules
+when the new exception takes effect. Studio and the manual must make clear
+that enabling notices permits real posts even in Copilot.
 
-It is still held by every other check:
-
-| Check | Still applies | Why |
-|---|---|---|
-| Capability | Yes | The agent's author must give the agent the tool |
-| Scope | Yes | A guarded tool runs where its scope reaches |
-| Contract | Yes | It is classified, and its arguments are valid JSON |
-| Data barrier | Yes | Company and area labels still bound where data may go |
-| Authored policy | Yes | A policy that denies or escalates the tool still wins |
-| Idempotency | Yes | A replay never repeats the effect |
-| Budget | Yes | The run's ceilings hold |
-
-**An irreversible effect can never be guarded.** The declaration is refused at
-startup unless the tool is classified as a write. A destructive or financial tool
-keeps every check.
-
-**The existing exceptions move into the set.** `$fuseone.work_item.claim`,
-`$fuseone.work_item.link` (only with its proof, as today) and
-`$fuseone.memory.suggest` (only into the review queue, as today) become
-declarations. The gate's tests for them stay as they are and must pass unchanged.
-That is the proof that the refactor changes no behaviour.
-
-## Decisions: `$fuseone.notify`
-
-### Arguments
+## The notice contract
 
 ```json
-{ "destination": "security-team", "text": "Disabled client teste-… in realm integration, as asked in the thread." }
+{ "destination": "ops", "text": "The check finished. Two requests need review." }
 ```
 
-- `destination` is the label of a notice destination. The tool's schema lists
-  the labels this run may use as an enum, built when the run starts. A label not
-  in the list is refused before anything is recorded.
-- `text` is plain text, 1 to 3,000 characters after trimming, with no control
-  characters except a newline.
+### Destination
 
-### Where a notice can go
+Offer a closed list of readable names for eligible conversations when the
+run starts. Hide the tool if the list is empty. Use the configured label or
+a generated name and distinguish collisions by workspace and scope. The
+model can only select an entry. It cannot supply a Slack ID, workspace,
+thread or recipient list. Validate this on the server on every call.
+An unknown or ambiguous destination sends nothing. Never substitute another
+room for a requested one.
 
-A conversation configured under Integrations → Channels gets a new option:
-**"Receives notices from agents"**. A destination is a conversation with that
-option on.
+A conversation qualifies when it explicitly accepts notices, its scope
+contains the run's scope, its enabled Slack connection serves it, and any
+agent restriction matches. A company or installation room can receive
+text from multiple areas. Show that reach before saving and retain the
+existing authority required to configure it. The Gate checks the run's
+labels against the run's scope. The tool checks the actual destination.
 
-- **Scope.** A run can notify a destination whose scope contains the run's
-  scope. This is the same rule that decides which conversations hear about a run
-  today. An installation-wide conversation listens and never starts anything, and
-  it can receive notices too.
-- **Who marks it.** Whoever may edit the conversation, under the same permission
-  as today. Marking an installation-wide conversation stays with the installation
-  configurer.
-- **No destination, no tool.** When no destination reaches the run's scope, the
-  tool is not offered to the model. A tool the model cannot use costs turns and
-  teaches it nothing.
+Bind each choice to the original connection and conversation. Use that
+binding for authorization, approval evidence, quota and delivery. Recheck
+eligibility when queuing and before every send. Revocation stops pending
+delivery. Reusing a label never redirects an earlier notice.
 
-### The guards
+Preserve [governed ticket routing](NT-012-governed-slack-tickets.md).
+For the first release, omit and refuse `notify` in governed ticket runs.
+Ticket responses and review-room messages keep their existing path.
 
-1. **The destination is chosen by configuration, never by the model.** The
-   model picks a label from a closed list. It never writes a channel id.
-2. **The text cannot broadcast.** It is escaped by the same code as the
-   platform's own messages (`internal/channel/slack/say.go`): `<!channel>`,
-   `<!here>` and `<@U…>` are shown as characters. Calling a person uses the
-   existing `{{mention:ID}}` marker, and only for people on the conversation's
-   allowed-mentions list.
-3. **The reader knows who is talking.** Every notice carries a header the agent
-   cannot write: the agent's name and a link to the run. The text follows as a
-   quote. Link previews are off.
-4. **Caps.** At most 5 notices per run, and at most 200 per destination per UTC
-   day. A notice over either cap is refused with `notice_cap_reached` and is not
-   recorded as delivered.
-5. **No secrets.** A notice whose arguments carry the `secret` label is refused
-   by the tool. `personal` follows the installation's authored policies, as it
-   does for any tool.
+### Content
 
-### Recording and delivery
+- Accept plain text of 1 to 3,000 Unicode characters after trimming.
+  Newlines are the only permitted control characters. Reject extra fields.
+- Refuse free text when the run carries `secret`. Until F6 this can include
+  a harmless sentence after a sensitive read. A missing label proves
+  nothing about the text. Also refuse credentials the existing
+  `domain.LooksLikeSecret` recognises as `SecretCertain`. Authored policies
+  govern `personal` as for other writes.
+- The platform supplies the agent name and run link in a separate header.
+  The body is visibly attributed to the agent. Readers can follow the link
+  subject to normal console access. The header establishes authorship.
+  The run record establishes what happened.
+- Escape Slack markup, including raw mentions and broadcasts. Apply the
+  existing `{{mention:ID}}` rules to the original prose before adding the
+  platform quote. Only listed people and groups may be called, once each.
+  Keep this list available in rooms that receive only notices. Recheck it
+  at send time. A newly added permission cannot activate an old marker.
+- [Turn off link and media previews](https://docs.slack.dev/reference/methods/chat.postMessage/).
+  Apply the same protections to the
+  notification fallback. Fit the escaped body into
+  [Slack sections](https://docs.slack.dev/reference/block-kit/blocks/section-block/)
+  of at most 3,000 characters each. Account for
+  [escaping](https://docs.slack.dev/messaging/formatting-message-text/)
+  and quoting without breaking mention tokens or sending extra posts.
 
-- The tool records the notice and answers at once: `{"destination": "...",
-  "queued": true}`. The model does not wait for Slack.
-- The text lives in run content, by reference and digest, as tool arguments do
-  today. The immutable step holds the reference and the digest, never the text.
-- The worker delivers each notice once, the way it delivers announcements:
-  recorded first, posted after, and never posted twice for the same notice and
-  conversation. Delivery 1 decides whether the existing delivery records carry
-  notices or a sibling table is needed.
-- A delivery that fails (the bot was removed from the channel, a revoked token)
-  is recorded on the run and counted in the channel metrics. It is retried on
-  the announcements' schedule: doubling from one minute up to two hours, inside a
-  24-hour window, after which it stops.
+### Queue and delivery
 
-### What it does not do
+Accept at most **5 notices per run** and **200 per destination per UTC day**
+across agents. Reserve both quotas atomically with one durable queue entry
+per accepted call. A repeat of that call creates no additional entry
+and spends no further quota. Refuse an excess with `notice_cap_reached`.
+Retries spend no further quota. These limits count accepted notices.
 
-- It does not read a channel, reply in a thread it was not asked in, or edit a
-  message.
-- It is not an announcement. Announcements keep reporting a run's state. A notice
-  is something the agent chose to say.
-- It does not replace the trail. Whether the client was disabled is in the
-  ledger. The notice is a courtesy to the people in the channel.
+Return `{"destination":"ops","queued":true}` once the entry is durable.
+The agent can then say the notice was queued. Only a confirmed post means
+it was sent. A refusal or a delivery failure is visible separately from the
+outcome of the work.
 
-## Threats accepted
+Store text in run content. The immutable trail holds a reference and digest.
+Record the destination binding and delivery status without copying the body
+into logs or metrics. Stop if the content was erased or fails verification.
 
-- **Injected text reaches the channel.** An alert can carry text the model
-  repeats. The guards bound the harm: a fixed destination, no broadcast, a header
-  naming the agent, no previews, and a cap. A link in the text is still
-  clickable, as it is in the run's own answer today.
-- **Volume.** A looping agent can fill a channel up to the cap. The per-run cap
-  stops the obvious case, and the per-destination cap stops the rest.
+The worker claims one pending notice, posts it and records the Slack
+reference. A confirmed delivery is never retried. For delivery failures
+use the announcement retry schedule, starting at one minute and doubling
+to two hours within a 24-hour window. If Slack accepts the message and the
+worker loses the acknowledgement, a retry may duplicate the post. The
+queue guarantees one entry for the call. External delivery can fail or repeat.
 
-## Deliveries
+### Residual risk
 
-1. **The guarded set, with no new tool.** Declarations in `internal/domain`. The
-   gate reads them instead of the hand-written exceptions. Existing tests pass
-   unchanged, and a new test proves that a guarded declaration on a destructive
-   tool is refused at startup.
-2. **`$fuseone.notify`.** The tool, the conversation option, delivery, the
-   console field, metrics, and manuals in en-US and pt-BR.
+Untrusted input can influence the summary, including a clickable link or
+a false claim. A recipient may read it immediately. An approved destination
+and attribution limit the audience and identify the source. They cannot
+guarantee accuracy, recall a disclosure or detect every secret. A busy
+agent can exhaust a shared quota. Show refusals and delivery failures on
+the run and count them in channel metrics.
 
-Each delivery is one PR, reviewed before push. A release is approved on its own.
+## Deliveries and acceptance
 
-## Not in this note
+1. **Guarded calls, with no new tool.** Move the three existing exceptions
+   into declarations. Keep existing tests unchanged. Prove that a missing
+   proof, active memory write, unrelated platform ID, connector or invalid
+   classification cannot borrow an exception.
+2. **Slack notices.** Ship the tool, queue, worker, metrics, API, console
+   and manuals in en-US and pt-BR. Test a Copilot run opened from a Slack
+   thread that reads an alert and queues a notice to #ops without a
+   mandate. The answer stays in the original thread. Only #ops gets the
+   notice. A subsequent ordinary write still needs approval. Also test
+   explicit deny and escalation, ambiguous names, revocation during retry,
+   ticket isolation, secrets, rendered length, mentions, concurrent quota
+   use and a lost acknowledgement.
 
-- Argument-level taint (PRD F6). It is still the proper fix for the coarse rule.
-- Guarded connector tools. `block_ip` and `disable_client` keep their standing
-  approvals until each one is judged on its own.
-- MCP tools, which cannot be guarded by a declaration the server writes.
-- Teams. The guard list applies to it, but the escaping is per vendor.
-- Suggesting effect classifications from MCP annotations, and hiding unusable
-  tools from the model in general. Both were raised in the same review of the
-  platform's friction and get their own notes.
+Each delivery is one PR, reviewed before push. Release approval is separate.
+
+## Out of scope
+
+Argument-level taint (F6), Teams, MCP tools and guarded connector tools
+remain separate. `block_ip` and `disable_client` keep their existing approval
+paths. Suggestions based on MCP annotations and general filtering of
+unusable tools get their own notes.
