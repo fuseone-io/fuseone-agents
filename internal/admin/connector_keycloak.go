@@ -119,6 +119,23 @@ func (c *ConnectorInstances) KeycloakMandates(
 }
 
 /*
+KeycloakMandatesFor counts for an instance not stored yet: the mandates that
+would release its writes once it is saved under name at the scope. A mandate is
+bound to a tool id and a removal does not revoke it, so a name used before
+brings its mandates with it; the form must say so before the save. A new
+instance is shared with no area, so its reach is its own scope.
+*/
+func (c *ConnectorInstances) KeycloakMandatesFor(
+	ctx context.Context, scopeKind settings.ScopeKind, scope domain.Scope, name string,
+) (KeycloakMandates, error) {
+	_, runtime, err := connectorScopes(scopeKind, scope)
+	if err != nil {
+		return KeycloakMandates{}, err
+	}
+	return c.KeycloakMandates(ctx, connectortools.Instance{Name: name, Connector: "keycloak", Scope: runtime})
+}
+
+/*
 keycloakMandateCounts counts, per write tool, the active mandates this
 instance would honour: the instance's own tool id, unexpired, unrevoked, in a
 scope the instance reaches. The reach is the runtime's own rule, not a copy of

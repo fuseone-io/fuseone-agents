@@ -3,6 +3,7 @@ package admin_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 
@@ -127,6 +128,34 @@ func TestKeycloakMandates_readsTheCountTheAuditRecords(t *testing.T) {
 	got, err := instances.KeycloakMandates(ctx, configured.Instance)
 	if err != nil {
 		t.Fatalf("KeycloakMandates: %v", err)
+	}
+	if want := (admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}); got != want {
+		t.Fatalf("mandates = %+v, want %+v", got, want)
+	}
+}
+
+// Mandates outlive a removed instance and bind by tool id, so a new instance
+// under the same name and scope inherits them. The count is read for that
+// name and scope before anything is saved, while the decision is still open.
+func TestKeycloakMandatesFor_recreatedName_countsTheInheritedMandatesBeforeASave(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	seedKeycloakMandates(t, pool)
+	secret := "kc-secret"
+	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	ctx := context.Background()
+	if err := instances.RemoveConnectorInstance(ctx, admin.ConnectorRemoval{
+		By: "usr_ana", ScopeKind: settings.ScopeArea, Scope: sharedOrigin, Name: "sso",
+	}); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if _, _, err := instances.ConnectorInstanceNamed(ctx, settings.ScopeArea, sharedOrigin, "sso"); !errors.Is(err, admin.ErrConnectorInstanceUnknown) {
+		t.Fatalf("the instance is still stored: %v", err)
+	}
+	got, err := instances.KeycloakMandatesFor(ctx, settings.ScopeArea, sharedOrigin, "sso")
+	if err != nil {
+		t.Fatalf("KeycloakMandatesFor: %v", err)
 	}
 	if want := (admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}); got != want {
 		t.Fatalf("mandates = %+v, want %+v", got, want)
