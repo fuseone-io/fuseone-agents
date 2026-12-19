@@ -12,4 +12,5 @@ export const PLATFORM_TOOLS: ReadonlySet<string> = new Set([
   "$fuseone.memory.suggest",
   "$fuseone.work_item.claim",
   "$fuseone.work_item.link",
+  "$fuseone.notify",
 ]);
