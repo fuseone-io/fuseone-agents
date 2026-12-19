@@ -50,4 +50,31 @@ describe("ConnectorInstanceCard", () => {
     expect(screen.getByText("Listas extras")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
   });
+
+  it("summarises a Keycloak instance by its realm and how many clients it manages", () => {
+    setLocale("pt-BR");
+    render(
+      <ConnectorInstanceCard
+        instance={{
+          ...evidence,
+          name: "sso",
+          connector: "keycloak",
+          evidence: undefined,
+          keycloak: {
+            baseUrl: "https://sso.example/auth",
+            realm: "customers",
+            clientId: "fuseone-agent",
+            managedClients: [
+              { id: "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", clientId: "portal" },
+              { id: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", clientId: "billing" },
+            ],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("customers")).toBeInTheDocument();
+    expect(screen.getByText("Clients gerenciados")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+  });
 });
