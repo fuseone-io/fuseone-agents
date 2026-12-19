@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Keycloak clients | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/manual/en-us/keycloak-clients/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="Keycloak clients"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/manual/en-us/keycloak-clients/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Let an agent read, disable and re-enable the clients of one Keycloak realm that you list, by name, with a person behind every write."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Let an agent read, disable and re-enable the clients of one Keycloak realm that you list, by name, with a person behind every write."/><script>
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Keycloak clients | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/manual/en-us/keycloak-clients/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="Keycloak clients"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/manual/en-us/keycloak-clients/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Let an agent read, disable and re-enable, by name, the clients of one Keycloak realm whose clientId starts with a prefix you choose, with a person behind every write."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Let an agent read, disable and re-enable, by name, the clients of one Keycloak realm whose clientId starts with a prefix you choose, with a person behind every write."/><script>
 	window.StarlightThemeProvider = (() => {
 		const storedTheme =
 			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
@@ -70,36 +70,67 @@
 		})();
 	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-b5gddk54"><div class="social-icons astro-b5gddk54"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
 	StarlightThemeProvider.updatePickers();
-</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-the-agent-can-do" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What the agent can do</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#who-releases-a-write" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Who releases a write</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-a-write-behaves" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How a write behaves</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparing-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparing Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuring-an-instance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuring an instance</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-the-agent-can-do" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What the agent can do</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#who-releases-a-write" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Who releases a write</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-a-write-behaves" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How a write behaves</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparing-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparing Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuring-an-instance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuring an instance</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">Keycloak clients</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><div class="sl-heading-wrapper level-h1"><h1 id="keycloak-clients">Keycloak clients</h1><a class="sl-anchor-link" href="#keycloak-clients"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Keycloak clients”</span></a></div>
+</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#which-clients-are-in-reach" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Which clients are in reach</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-the-agent-can-do" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What the agent can do</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#who-releases-a-write" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Who releases a write</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-a-write-behaves" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How a write behaves</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparing-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparing Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuring-an-instance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuring an instance</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#upgrading-from-01630" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Upgrading from 0.163.0</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#which-clients-are-in-reach" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Which clients are in reach</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-the-agent-can-do" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What the agent can do</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#who-releases-a-write" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Who releases a write</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#how-a-write-behaves" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">How a write behaves</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#preparing-keycloak" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Preparing Keycloak</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#configuring-an-instance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Configuring an instance</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#upgrading-from-01630" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Upgrading from 0.163.0</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">Keycloak clients</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><div class="sl-heading-wrapper level-h1"><h1 id="keycloak-clients">Keycloak clients</h1><a class="sl-anchor-link" href="#keycloak-clients"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Keycloak clients”</span></a></div>
 <p>This connector gives an agent a narrow hold on one Keycloak realm: only the
-clients you list, read by name, and disabled or re-enabled when a person
-decides. The use case is a fast response: take an application off Keycloak
-during an incident without waiting for an administrator to open the console.</p>
+clients in its reach, named by clientId, and disabled or re-enabled when a
+person decides. The use case is a fast response: take an application off
+Keycloak during an incident without waiting for an administrator to open the
+console.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="which-clients-are-in-reach">Which clients are in reach</h2><a class="sl-anchor-link" href="#which-clients-are-in-reach"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Which clients are in reach”</span></a></div>
+<p>You choose the reach by name:</p>
+<ul>
+<li><strong>clientId prefixes:</strong> every client whose clientId starts with one of them
+is in reach, for example <code dir="auto">teste-</code> or <code dir="auto">partner-</code>. The comparison is
+character for character: Keycloak’s clientId is case-sensitive, so <code dir="auto">Teste-a</code>
+is not under <code dir="auto">teste-</code>.</li>
+<li><strong>Excluded clientIds:</strong> exact names kept out of reach even when they start
+with a prefix.</li>
+<li><strong>Always refused</strong>, whatever you configure: Keycloak’s built-in clients
+(<code dir="auto">account</code>, <code dir="auto">account-console</code>, <code dir="auto">admin-cli</code>, <code dir="auto">broker</code>, <code dir="auto">realm-management</code> and
+<code dir="auto">security-admin-console</code>) and the connector’s own client.</li>
+</ul>
+<p>The reach is judged on the name a client carries when a call starts. Creating
+a client under a prefix puts it in reach at once; renaming one moves it in or
+out. An exclusion holds for a name, not for a client: an excluded client
+renamed to another name under a prefix is in reach under its new name.</p>
+<p>You never copy Keycloak’s internal ids. The connector looks the client up by
+its exact clientId when it acts.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="what-the-agent-can-do">What the agent can do</h2><a class="sl-anchor-link" href="#what-the-agent-can-do"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What the agent can do”</span></a></div>
 <ul>
-<li><strong><code dir="auto">list_clients</code></strong> reads every managed client and reports its state:
+<li>
+<p><strong><code dir="auto">list_clients</code></strong> lists the clients in reach, sorted by clientId, with
+each one’s internal id, whether it is enabled, and its state:</p>
 <ul>
-<li><code dir="auto">present</code>: the client exists and is supported;</li>
-<li><code dir="auto">missing</code>: its internal id no longer exists;</li>
-<li><code dir="auto">renamed</code>: the internal id now carries another clientId;</li>
+<li><code dir="auto">present</code>: the client can be disabled and re-enabled;</li>
 <li><code dir="auto">unsupported</code>: the client uses Authorization Services or is under secret
 rotation.</li>
 </ul>
+<p>An answer holds at most 100 clients, and says <code dir="auto">truncated</code> when there are
+more; the agent then narrows it with <code dir="auto">clientIdPrefix</code>, which must itself
+start with one of your prefixes.</p>
 </li>
-<li><strong><code dir="auto">get_client</code></strong> reads one managed client by the clientId the agent names.</li>
-<li><strong><code dir="auto">disable_client</code></strong> disables one managed client, so Keycloak issues it no
-new tokens.</li>
-<li><strong><code dir="auto">enable_client</code></strong> re-enables one managed client.</li>
+<li>
+<p><strong><code dir="auto">get_client</code></strong> reads one client in reach by the clientId the agent names.</p>
+</li>
+<li>
+<p><strong><code dir="auto">disable_client</code></strong> disables one client in reach, so Keycloak issues it no
+new tokens.</p>
+</li>
+<li>
+<p><strong><code dir="auto">enable_client</code></strong> re-enables one client in reach.</p>
+</li>
 </ul>
 <p>Both writes take the clientId and a short <code dir="auto">reason</code>, which the person deciding
 sees on the card.</p>
-<p>The agent never names a realm, an address or an internal id. Asking for a
-client that is not on your list is refused before Keycloak is contacted.
-Keycloak’s built-in clients and the connector’s own client are refused even if
-you list them. The built-in clients are <code dir="auto">account</code>, <code dir="auto">account-console</code>,
-<code dir="auto">admin-cli</code>, <code dir="auto">broker</code>, <code dir="auto">realm-management</code> and <code dir="auto">security-admin-console</code>.</p>
-<p>Client names and descriptions come back marked untrusted, like any text an
-external system returns.</p>
+<p>The agent never names a realm, an address or an internal id. A name out of
+reach is refused before Keycloak is contacted, with
+<code dir="auto">connector_guard_refused</code> and the rule that refused it: <code dir="auto">out_of_reach</code>,
+<code dir="auto">excluded</code> or <code dir="auto">built_in</code>. A name with a control character, surrounding spaces
+or past 255 bytes is refused as <code dir="auto">connector_bad_arguments</code>, also
+before any contact.</p>
+<p>Everything a read returns comes from Keycloak, the clientIds included, and is
+marked untrusted: anyone who can create or rename a client in the realm
+chooses those names.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="who-releases-a-write">Who releases a write</h2><a class="sl-anchor-link" href="#who-releases-a-write"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Who releases a write”</span></a></div>
 <p>Every write needs a person’s decision: an approval on the card, or a standing
 mandate that person signed. An allow policy is not enough; without a decision
@@ -110,45 +141,61 @@ the call runs at once and the ledger names the person who signed it. We
 recommend <strong>no</strong> mandate on <code dir="auto">enable_client</code>. Disabling closes access, which is
 the safe direction during an incident; re-enabling opens it again, and that is
 what an attacker would ask for.</p>
-<p>A mandate is granted per tool, not per client: it covers every client on the
-list, including clients you add later. Each change to the list is recorded
-with the clients added and removed and the number of active mandates on each
+<p>A mandate is granted per tool, not per client: it covers every client in
+reach, <strong>including clients that enter a prefix later, by creation or rename,
+by anyone who can create or edit a client in the realm</strong>. Choose prefixes that
+only the clients you mean to cover use, and exclude any name under them that
+must never be touched. Each change to the prefixes and exclusions is recorded
+with what was added and removed and the number of active mandates on each
 write.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-a-write-behaves">How a write behaves</h2><a class="sl-anchor-link" href="#how-a-write-behaves"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “How a write behaves”</span></a></div>
 <ul>
 <li><strong>Already in that state:</strong> success with <code dir="auto">changed: false</code>, and nothing is
 sent. A retry never fails because the first attempt worked.</li>
-<li><strong>Client gone or renamed</strong> since you listed it: <code dir="auto">connector_snapshot_changed</code>.
-The connector never looks a client up by name.</li>
+<li><strong>No client under the name:</strong> <code dir="auto">connector_upstream_not_found</code>.</li>
+<li><strong>Renamed or deleted</strong> between the connector’s lookup and its first read:
+<code dir="auto">connector_snapshot_changed</code>, and nothing is written. The connector never
+looks the name up a second time.</li>
 <li><strong>Unsupported client</strong> (Authorization Services, or secret rotation in
-progress): <code dir="auto">connector_guard_refused</code>, before anything is written. Keycloak’s
-update would delete the authorization settings or drop the previous secret.</li>
-<li><strong>Something else moved</strong> after the write (the service account, Authorization
-Services or the client’s attributes): <code dir="auto">connector_needs_attention</code>, naming
-what moved. Look at the client in Keycloak.</li>
+progress): <code dir="auto">connector_guard_refused</code> with <code dir="auto">unsupported</code>, before anything is
+written. Keycloak’s update would delete the authorization settings or drop
+the previous secret.</li>
+<li><strong>Something else moved</strong> after the write (the clientId, the service
+account, Authorization Services or the client’s attributes):
+<code dir="auto">connector_needs_attention</code>, naming what moved. Look at the client in
+Keycloak.</li>
 <li><strong>No clear answer</strong> from Keycloak (a timeout, a network error or a 5xx): the
-connector reads the client again and reports what it finds. A 4xx is
-Keycloak’s final refusal and is not retried.</li>
+connector reads the client again and reports what it finds, with the same
+comparison. A 4xx is Keycloak’s final refusal and is not retried.</li>
 </ul>
 <p>The writes send only <code dir="auto">enabled</code> and the service-account flag as just read.
 Keycloak has no compare-and-set on this endpoint, and nothing bounds the time
 between the connector’s read and its write. A change made to the client in
-between is undone by the write:</p>
+between is undone by the write, or does not stop it:</p>
 <ul>
 <li>Authorization Services turned on are deleted again, with their policies and
 permissions;</li>
 <li>a secret rotation started on Keycloak 26 loses its rotation data, and with
 it the previous secret applications may still be using;</li>
-<li>the service account switched on or off is set back to what was read.</li>
+<li>the service account switched on or off is set back to what was read;</li>
+<li><strong>a rename out of reach does not stop the write:</strong> the connector acts on the
+client it looked up, which by then carries a name out of reach. The check
+after the write reports it as <code dir="auto">connector_needs_attention</code> when the new name
+is still there; that report comes after the action, it does not prevent it.
+A rename reverted before the check is not seen at all.</li>
 </ul>
-<p>The check after the write cannot see any of these, because the write leaves
-each field as it was read. This is an accepted risk. <strong>While a client is on
-the managed list, do not change its Authorization Services, its secret
-rotation or its service account.</strong></p>
-<p>Taking a client off the list does not protect it at once. Each worker reloads
-the connector configuration every 30 seconds; a worker whose reload fails
-keeps the old list until a reload succeeds; and a write already running
-finishes with the list it started with. To make one of those changes safely:</p>
+<p>The check after the write cannot see the first three, because the write
+leaves each field as it was read. These are accepted risks. <strong>While a client
+is in reach, do not change its Authorization Services, its secret rotation or
+its service account, and do not rename it except through the procedure
+below.</strong></p>
+<p>Taking a client out of reach does not protect it at once, and <strong>a rename alone
+is no protection at all</strong>: it is not a configuration save, so nothing below
+tells you when it took effect, and a write already past its lookup still acts
+on the renamed client. Each worker reloads the connector configuration every
+30 seconds; a worker whose reload fails keeps the old configuration until a
+reload succeeds; and a write already running finishes with the configuration
+it started with. To make one of those changes safely:</p>
 <ol>
 <li>
 <p>Stop new writes: revoke the standing mandates on <code dir="auto">disable_client</code> and
@@ -156,13 +203,14 @@ finishes with the list it started with. To make one of those changes safely:</p>
 are done.</p>
 </li>
 <li>
-<p>Take the client off the managed list and save.</p>
+<p>Take the client out of reach in the configuration: exclude its current
+name, or remove its prefix, and save.</p>
 </li>
 <li>
-<p>Make sure nothing can still write with the old list. That takes two
-things:</p>
+<p>Make sure nothing can still write with the old configuration. That takes
+two things:</p>
 <ul>
-<li><strong>every worker has the new list:</strong> each worker logs
+<li><strong>every worker has the new configuration:</strong> each worker logs
 <code dir="auto">governed connector instances loaded</code> after a reload, and must not have
 logged <code dir="auto">governed connector refresh failed</code> since you saved;</li>
 <li><strong>every write that started before has ended:</strong> in the trail of each run
@@ -172,21 +220,22 @@ with no answer is a write still running, or one whose worker stopped in
 the middle.</li>
 </ul>
 <p>Restarting every worker after you saved gives you both: a worker reads the
-current list before it runs anything and does not start if it cannot, and
-a worker that has stopped sends nothing more. Wait until the old workers
-are gone.</p>
+current configuration before it runs anything and does not start if it
+cannot, and a worker that has stopped sends nothing more. Wait until the
+old workers are gone.</p>
 </li>
 <li>
-<p>Make the change in Keycloak, then put the client back on the list and grant
-the mandates again if you still want them.</p>
+<p>Make the change in Keycloak, a rename included, then bring the client back
+into reach and grant the mandates again if you still want them.</p>
 </li>
 </ol>
 <p>Waiting a fixed time instead of step 3 is only a mitigation, not a safe
-procedure. Nothing bounds how long a write takes: the 30-second limit applies
-to each request, not to the write as a whole, and a paused process has no
-limit at all. The platform does not tell you when the old list is out of use;
-the log lines and the trail are the evidence. Neither covers a request
-Keycloak has already received and is still processing.</p>
+procedure. Nothing bounds how long a write takes: it makes up to five
+requests, the 30-second limit applies to each request, not to the write as a
+whole, and a paused process has no limit at all. The platform does not tell
+you when the old configuration is out of use; the log lines and the trail are
+the evidence. Neither covers a request Keycloak has already received and is
+still processing.</p>
 <p>Disabling a client stops new tokens and refreshes. An access token already
 issued stays valid until it expires, wherever a service validates it offline.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="preparing-keycloak">Preparing Keycloak</h2><a class="sl-anchor-link" href="#preparing-keycloak"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Preparing Keycloak”</span></a></div>
@@ -199,7 +248,7 @@ flow can stay off.</li>
 <li>Assign the service account the <code dir="auto">realm-management</code> roles <code dir="auto">view-clients</code> and,
 for the writes, <code dir="auto">manage-clients</code>. These roles reach every client in the
 realm, and <code dir="auto">manage-clients</code> can also rotate secrets and edit redirect URIs;
-the connector’s own refusals are what keep it to your list and to the
+the connector’s own refusals are what keep it to your reach and to the
 enabled flag. Without <code dir="auto">manage-clients</code> the reads work and every write is
 refused by Keycloak (<code dir="auto">connector_upstream_refused_auth</code>).</li>
 <li>On Keycloak 26.8.3, also give the client the admin API audience: in its
@@ -215,14 +264,15 @@ above on every version.</p>
 <p>The <code dir="auto">master</code> realm is refused. Manage the clients of the realm they live in.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="configuring-an-instance">Configuring an instance</h2><a class="sl-anchor-link" href="#configuring-an-instance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Configuring an instance”</span></a></div>
 <p>On the console: Integrations → Connectors → New Keycloak realm. The form takes
-the fields below, and each managed client as its clientId plus its internal id.
-It refuses on screen what the server refuses: the <code dir="auto">master</code> realm, a built-in
-client, the connector’s own client, a client listed twice, an internal id that
-is not a UUID.</p>
-<p>Beside the managed list, the form shows how many active standing approvals
-release each write, counted when the form opened. If any is active and you add
-a client, the form names the clients those approvals will also reach once you
-save. Revoke them first if they should not (see
+the fields below, and the reach as two lists of names, one a line. It refuses
+on screen what the server refuses: the <code dir="auto">master</code> realm, more than 10 prefixes
+or 100 exclusions, a name with a control character or past 255 bytes, a name
+listed twice.</p>
+<p>Beside the reach, the form shows how many active standing approvals release
+each write, counted when the form opened, and says that they reach clients
+that enter a prefix later. If any is active and you add a prefix or remove an
+exclusion, the form names what those approvals will also reach once you save.
+Revoke them first if they should not (see
 <a href="../standing-approvals/">Standing approvals</a>).</p>
 <p>Removing an instance does not revoke its standing approvals: they are bound
 to the tool, which is named after the instance. A new instance saved under the
@@ -231,7 +281,7 @@ counts them for the name and scope you type, before you save, and says so
 when it cannot count.</p>
 <p>The same configuration through the administration API (see
 <a href="../automating-configuration/">Automating configuration</a>):</p>
-<div class="expressive-code"><link rel="stylesheet" href="/fuseone-agents/docs/_astro/ec.w36nc.css"><script type="module" src="/fuseone-agents/docs/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="http"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">PUT</span><span style="--0:#D6DEEB;--1:#403F53"> /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&#x26;company=acme&#x26;area=security</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"connector"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">keycloak</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"scopeKind"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">area</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"company"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">acme</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"area"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">security</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"token"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">&#x3C;the connector client's secret></span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"keycloak"</span><span style="--0:#D6DEEB;--1:#403F53">: {</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"baseUrl"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">https://sso.example</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"realm"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">customers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"clientId"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">fuseone-agent</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"managedClients"</span><span style="--0:#D6DEEB;--1:#403F53">: [</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">      </span></span><span style="--0:#D6DEEB;--1:#403F53">{ </span><span style="--0:#7FDBCA;--1:#096E72">"id"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"clientId"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">portal</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">    </span></span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&#x26;company=acme&#x26;area=security{  &#x22;connector&#x22;: &#x22;keycloak&#x22;,  &#x22;scopeKind&#x22;: &#x22;area&#x22;, &#x22;company&#x22;: &#x22;acme&#x22;, &#x22;area&#x22;: &#x22;security&#x22;,  &#x22;token&#x22;: &#x22;<the connector client&#x27;s secret>&#x22;,  &#x22;keycloak&#x22;: {    &#x22;baseUrl&#x22;: &#x22;https://sso.example&#x22;,    &#x22;realm&#x22;: &#x22;customers&#x22;,    &#x22;clientId&#x22;: &#x22;fuseone-agent&#x22;,    &#x22;managedClients&#x22;: [      { &#x22;id&#x22;: &#x22;6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b&#x22;, &#x22;clientId&#x22;: &#x22;portal&#x22; }    ]  }}"><div></div></button></div></figure></div>
+<div class="expressive-code"><link rel="stylesheet" href="/fuseone-agents/docs/_astro/ec.w36nc.css"><script type="module" src="/fuseone-agents/docs/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="http"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">PUT</span><span style="--0:#D6DEEB;--1:#403F53"> /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&#x26;company=acme&#x26;area=security</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"connector"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">keycloak</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"scopeKind"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">area</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"company"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">acme</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">, </span><span style="--0:#7FDBCA;--1:#096E72">"area"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">security</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"token"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">&#x3C;the connector client's secret></span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#7FDBCA;--1:#096E72">"keycloak"</span><span style="--0:#D6DEEB;--1:#403F53">: {</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"baseUrl"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">https://sso.example</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"realm"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">customers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"clientId"</span><span style="--0:#D6DEEB;--1:#403F53">: </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">fuseone-agent</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"clientPrefixes"</span><span style="--0:#D6DEEB;--1:#403F53">: [</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">teste-</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">],</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#7FDBCA;--1:#096E72">"excludedClientIds"</span><span style="--0:#D6DEEB;--1:#403F53">: [</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#C789D6;--1:#7C5686">teste-core</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#D6DEEB;--1:#403F53">  </span></span><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&#x26;company=acme&#x26;area=security{  &#x22;connector&#x22;: &#x22;keycloak&#x22;,  &#x22;scopeKind&#x22;: &#x22;area&#x22;, &#x22;company&#x22;: &#x22;acme&#x22;, &#x22;area&#x22;: &#x22;security&#x22;,  &#x22;token&#x22;: &#x22;<the connector client&#x27;s secret>&#x22;,  &#x22;keycloak&#x22;: {    &#x22;baseUrl&#x22;: &#x22;https://sso.example&#x22;,    &#x22;realm&#x22;: &#x22;customers&#x22;,    &#x22;clientId&#x22;: &#x22;fuseone-agent&#x22;,    &#x22;clientPrefixes&#x22;: [&#x22;teste-&#x22;],    &#x22;excludedClientIds&#x22;: [&#x22;teste-core&#x22;]  }}"><div></div></button></div></figure></div>
 <p>The fields:</p>
 <ul>
 <li>
@@ -252,11 +302,21 @@ serves under <code dir="auto">/auth</code>.</li>
 <code dir="auto">hasToken</code>.</p>
 </li>
 <li>
-<p><strong>Managed clients:</strong> for each one, the clientId and Keycloak’s internal id.
-The internal id appears in the client’s URL in the Keycloak admin console.
-It is what the connector actually targets, so a rename in Keycloak never
-silently changes which client the agent reaches.</p>
+<p><strong>Client prefixes</strong> (<code dir="auto">clientPrefixes</code>): at most 10. With none, the
+instance reaches no client.</p>
+</li>
+<li>
+<p><strong>Excluded clientIds</strong> (<code dir="auto">excludedClientIds</code>): at most 100 exact names.</p>
 </li>
 </ul>
 <p>Changing the base URL, the realm or the connector’s client id requires the
-secret again. A stored secret never follows a changed endpoint.</p></div><footer class="sl-flex astro-xhxjzfa7"><div class="meta sl-flex astro-xhxjzfa7"></div><div class="pagination-links print:hidden astro-jgq3vlii" dir="ltr"><a href="/fuseone-agents/docs/manual/en-us/experiments/" rel="prev" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-jgq3vlii">Previous<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">Experiments</span></span></a><a href="/fuseone-agents/docs/manual/pt-br/" rel="next" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-jgq3vlii">Next<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">Portuguese overview</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
+secret again. A stored secret never follows a changed endpoint.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="upgrading-from-01630">Upgrading from 0.163.0</h2><a class="sl-anchor-link" href="#upgrading-from-01630"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Upgrading from 0.163.0”</span></a></div>
+<p>0.163.0 kept a list of managed clients, each with its internal id. That list
+is no longer read: an instance saved by 0.163.0 reaches no client until you
+enter its prefixes, so it fails closed rather than open. An approval card
+still pending from 0.163.0 is refused as <code dir="auto">connector_contract_changed</code>; the
+agent asks again.</p>
+<p>If you roll back to 0.163.0, its workers ignore the prefixes and reach no
+client either. Saving the instance from the 0.163.0 console drops the prefixes
+and exclusions; enter them again after upgrading.</p></div><footer class="sl-flex astro-xhxjzfa7"><div class="meta sl-flex astro-xhxjzfa7"></div><div class="pagination-links print:hidden astro-jgq3vlii" dir="ltr"><a href="/fuseone-agents/docs/manual/en-us/experiments/" rel="prev" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-jgq3vlii">Previous<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">Experiments</span></span></a><a href="/fuseone-agents/docs/manual/pt-br/" rel="next" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-jgq3vlii">Next<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">Portuguese overview</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
