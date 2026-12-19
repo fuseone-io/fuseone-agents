@@ -125,3 +125,27 @@ func TestEvaluate_guardedCall_recordsTheDeclarationThatQualifiedIt(t *testing.T)
 		}
 	}
 }
+
+// An administrator's own rule still governs the notice: a deny blocks it and
+// an escalate sends it to a person, in Copilot as in Autonomous (NT-022).
+func TestEvaluate_noticeUnderAnAuthoredPolicy_followsThePolicy(t *testing.T) {
+	t.Parallel()
+	cases := map[domain.PolicyEffect]domain.Verdict{
+		domain.PolicyDeny:     domain.VerdictBlock,
+		domain.PolicyEscalate: domain.VerdictRequireApproval,
+	}
+	for effect, want := range cases {
+		for _, stage := range []domain.Stage{domain.StageCopilot, domain.StageAutonomous} {
+			g := New().WithPolicies(Policies{Hash: "pol_notice", Set: []domain.Policy{{
+				Code: "POL-NOTICE", Resource: string(domain.ToolNotify),
+				Reach: domain.ReachInstallation, Effect: effect,
+				Mode: domain.PolicyEnforce, Enabled: true,
+			}}})
+			r := claimRequest(stage, domain.LabelUntrusted)
+			r.Tool, r.Pack = domain.ToolNotify, NewPack(domain.ToolNotify)
+			if d := evaluate(t, g, r); d.Verdict != want || d.Rule != RulePolicy {
+				t.Errorf("%s in %s = %s/%s, want %s by the policy", effect, stage, d.Verdict, d.Rule, want)
+			}
+		}
+	}
+}

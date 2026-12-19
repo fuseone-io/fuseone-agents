@@ -233,3 +233,20 @@ func TestSweep_aClosedWindow_isReportedAsExpired(t *testing.T) {
 		t.Fatalf("codes = %v, want %s", codes, notify.CodeExpired)
 	}
 }
+
+// A room revoked while a notice waits for its retry stops the retry: the
+// notice is judged again, never posted on the strength of the first attempt.
+func TestSweep_aRoomRevokedDuringTheRetry_endsTheNoticeUnsent(t *testing.T) {
+	t.Parallel()
+	f := newSweep(t, "words", notify.NewMemory())
+	f.poster.fail = channel.NewError(channel.CodeConversationUnavailable, "not_in_channel")
+	_, _ = f.sweeper.Sweep(t.Context(), 10)
+
+	f.poster.fail = nil
+	f.rooms.revoke()
+	f.clock.at = t0.Add(time.Minute)
+	_, err := f.sweeper.Sweep(t.Context(), 10)
+	if codes := channel.FailureCodes(err); len(codes) != 1 || codes[0] != notify.CodeRoomRevoked || f.poster.count() != 0 {
+		t.Fatalf("codes = %v, posted %d; want the retry stopped unsent", codes, f.poster.count())
+	}
+}
