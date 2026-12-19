@@ -130,6 +130,8 @@ type Server struct {
 	composition Composition
 	stages      trigger.Stages
 	promotions  Promotions
+	// noticeRooms are the rooms a run may notify (NT-022). Optional.
+	noticeRooms NoticeRooms
 	// cases is where an uploaded simulation set is filed. Optional, like the
 	// rest of the authoring area.
 	cases Cases
