@@ -23,6 +23,19 @@ type Layer struct {
 	content engine.ContentStore
 	queue   Queue
 	rooms   Rooms
+	metrics Metrics
+}
+
+// Metrics counts notices queued and refused, by code alone.
+type Metrics interface {
+	ChannelSweep(task, result string, items int)
+	ChannelFailure(task, code string)
+}
+
+// WithMetrics wires the channel metrics the notice tool reports to.
+func (l *Layer) WithMetrics(m Metrics) *Layer {
+	l.metrics = m
+	return l
 }
 
 func NewLayer(base engine.Tools, catalog engine.Catalog, content engine.ContentStore, queue Queue, rooms Rooms) *Layer {
@@ -126,10 +139,22 @@ func (l *Layer) Reserve(ctx context.Context, call engine.Call) error {
 
 func (l *Layer) Invoke(ctx context.Context, call engine.Call) (engine.ToolResult, error) {
 	if call.Tool == domain.ToolNotify {
-		return l.notify(ctx, call)
+		result, err := l.notify(ctx, call)
+		l.count(result, err)
+		return result, err
 	}
 	if l.base == nil {
 		return engine.ToolResult{}, fmt.Errorf("notify: no tool layer for %s", call.Tool)
 	}
 	return l.base.Invoke(ctx, call)
+}
+
+func (l *Layer) count(result engine.ToolResult, err error) {
+	switch {
+	case l.metrics == nil || err != nil:
+	case result.Failed:
+		l.metrics.ChannelFailure(channel.MetricTaskNoticesQueued, result.ErrorCode)
+	default:
+		l.metrics.ChannelSweep(channel.MetricTaskNoticesQueued, channel.MetricResultOK, 1)
+	}
 }

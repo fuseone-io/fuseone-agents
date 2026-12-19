@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/fuseone/agents/internal/channel"
@@ -183,5 +184,40 @@ func TestNotify_isAWriteTheInstallationOwns(t *testing.T) {
 	call := notifyCall(argsOf("#sec-ops", "x"))
 	if binding := f.layer.ApprovalBinding(call); binding != "slack-main/C0OPS" {
 		t.Errorf("approval binding = %q, want the sealed room", binding)
+	}
+}
+
+type metrics struct {
+	mu       sync.Mutex
+	queued   int
+	refusals []string
+}
+
+func (m *metrics) ChannelSweep(task, result string, items int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if task == channel.MetricTaskNoticesQueued && result == channel.MetricResultOK {
+		m.queued += items
+	}
+}
+
+func (m *metrics) ChannelFailure(task, code string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if task == channel.MetricTaskNoticesQueued {
+		m.refusals = append(m.refusals, code)
+	}
+}
+
+// Refusals and queued notices are counted by code, never by what was written.
+func TestNotify_countsQueuedNoticesAndRefusalsByCode(t *testing.T) {
+	t.Parallel()
+	f := newFixture()
+	m := &metrics{}
+	f.layer.WithMetrics(m)
+	_, _ = f.layer.Invoke(t.Context(), notifyCall(argsOf("#sec-ops", "fine")))
+	_, _ = f.layer.Invoke(t.Context(), notifyCall(argsOf("#general", "fine")))
+	if m.queued != 1 || len(m.refusals) != 1 || m.refusals[0] != notify.CodeUnknownDestination {
+		t.Fatalf("queued=%d refusals=%v, want one of each", m.queued, m.refusals)
 	}
 }

@@ -1,0 +1,134 @@
+package notify
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/fuseone/agents/internal/channel"
+	"github.com/fuseone/agents/internal/channelmetrics"
+	"github.com/fuseone/agents/internal/domain"
+)
+
+// Why a queued notice ended unsent.
+const (
+	CodeRoomRevoked       = channelmetrics.CodeNoticeRoomRevoked
+	CodeContentUnverified = channelmetrics.CodeNoticeContentUnverified
+	CodeExpired           = channelmetrics.CodeNoticeExpired
+)
+
+// Lease is how long a sweep holds a notice it claimed. Long enough for one
+// post; a sweep that dies holding one releases it this much later.
+const Lease = 2 * time.Minute
+
+// Content reads the words a call stored.
+type Content interface {
+	Get(ctx context.Context, ref string) ([]byte, error)
+}
+
+// Clock is the sweep's time, injected so the schedule is testable.
+type Clock interface{ Now() time.Time }
+
+// Sweeper posts queued notices.
+type Sweeper struct {
+	queue   Queue
+	rooms   Rooms
+	content Content
+	poster  channel.Poster
+	clock   Clock
+	baseURL string
+}
+
+func NewSweeper(queue Queue, rooms Rooms, content Content, poster channel.Poster, clock Clock, baseURL string) *Sweeper {
+	return &Sweeper{queue: queue, rooms: rooms, content: content, poster: poster, clock: clock, baseURL: strings.TrimRight(baseURL, "/")}
+}
+
+/*
+Sweep gives up on notices whose window closed, then posts up to limit due
+ones, one claim at a time. It answers how many it posted, and every notice it
+could not post as one joined error carrying that notice's code, so the sweep
+loop counts each in the channel metrics without reading a word of it.
+*/
+func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
+	now := s.clock.Now()
+	var errs []error
+	expired, err := s.queue.Expire(ctx, now)
+	if err != nil {
+		return 0, err
+	}
+	if expired > 0 {
+		errs = append(errs, channel.NewError(CodeExpired, fmt.Sprintf("%d notices expired unsent", expired)))
+	}
+	posted := 0
+	for range limit {
+		p, ok, err := s.queue.Claim(ctx, now, Lease)
+		if err != nil {
+			errs = append(errs, err)
+			break
+		}
+		if !ok {
+			break
+		}
+		if err := s.deliver(ctx, p, now); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		posted++
+	}
+	return posted, errors.Join(errs...)
+}
+
+/*
+deliver judges one notice again and posts it.
+
+The room is asked for as it is configured now: still opted in, and with the
+mention list it holds today, so a person added since the call never activates
+a marker the words carried. Words that are gone or are not the ones the call
+stored are never posted. Recording the post can fail after Slack took it; the
+claim then lapses and the notice is posted again, which the contract accepts
+rather than risk a notice nobody receives.
+*/
+func (s *Sweeper) deliver(ctx context.Context, p Pending, now time.Time) error {
+	room, open, err := s.rooms.NoticeRoom(ctx, p.Scope, p.Agent, p.Room)
+	if err != nil {
+		return s.retry(ctx, p, channel.WrapError(channel.CodeConfigurationReadFailed, err), now)
+	}
+	if !open {
+		return s.stop(ctx, p, CodeRoomRevoked, now)
+	}
+	words, err := s.content.Get(ctx, p.TextRef)
+	if errors.Is(err, domain.ErrContentErased) || (err == nil && Digest(words) != p.TextDigest) {
+		return s.stop(ctx, p, CodeContentUnverified, now)
+	}
+	if err != nil {
+		return s.retry(ctx, p, channel.WrapError(channel.CodeDeliveryFailed, err), now)
+	}
+	ref, err := s.poster.Post(ctx, room, channel.Message{
+		Event: channel.EventNotice, RunID: p.Run, Agent: p.Agent, Scope: p.Scope,
+		Link: s.baseURL + "/runs/" + string(p.Run), NoticeText: string(words),
+	})
+	if err != nil {
+		return s.retry(ctx, p, err, now)
+	}
+	if err := s.queue.Posted(ctx, p.Run, p.Key, ref, s.clock.Now()); err != nil {
+		return channel.WrapError(channel.CodeDeliveryFailed, fmt.Errorf("notify: record the post: %w", err))
+	}
+	return nil
+}
+
+func (s *Sweeper) retry(ctx context.Context, p Pending, cause error, now time.Time) error {
+	code := channel.FailureCodes(cause)[0]
+	if err := s.queue.Failed(ctx, p.Run, p.Key, code, now); err != nil {
+		return errors.Join(cause, err)
+	}
+	return cause
+}
+
+func (s *Sweeper) stop(ctx context.Context, p Pending, code string, now time.Time) error {
+	if err := s.queue.Stopped(ctx, p.Run, p.Key, code, now); err != nil {
+		return err
+	}
+	return channel.NewError(code, "notify: notice ended unsent")
+}

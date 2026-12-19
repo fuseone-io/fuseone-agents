@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/fuseone/agents/internal/channelmetrics"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/engine"
 )
@@ -20,13 +21,13 @@ import (
 // What a refused notice answers. Each names the guard that refused it; none
 // repeats what the model wrote.
 const (
-	CodeTicketRun          = "notice_ticket_run"
-	CodeInvalidArguments   = "notice_invalid_arguments"
-	CodeInvalidText        = "notice_invalid_text"
-	CodeUnknownDestination = "notice_unknown_destination"
-	CodeSecret             = "notice_secret_refused"
-	CodeRoomUnavailable    = "notice_room_unavailable"
-	CodeCapReached         = "notice_cap_reached"
+	CodeTicketRun          = channelmetrics.CodeNoticeTicketRun
+	CodeInvalidArguments   = channelmetrics.CodeNoticeInvalidArguments
+	CodeInvalidText        = channelmetrics.CodeNoticeInvalidText
+	CodeUnknownDestination = channelmetrics.CodeNoticeUnknownDestination
+	CodeSecret             = channelmetrics.CodeNoticeSecret
+	CodeRoomUnavailable    = channelmetrics.CodeNoticeRoomUnavailable
+	CodeCapReached         = channelmetrics.CodeNoticeCapReached
 )
 
 // MaxText is the longest notice, in characters, after trimming.
