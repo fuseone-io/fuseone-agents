@@ -20,6 +20,10 @@ const (
 	TaskTicketReviewRooms = "ticket_review_rooms"
 	TaskAsksOpened        = "asks_opened"
 	TaskRefusalsDelivered = "refusals_delivered"
+	// TaskNoticesQueued counts agent notices the tool accepted or refused,
+	// and TaskNoticesDelivered the ones the sweep posted or gave up (NT-022).
+	TaskNoticesQueued    = "notices_queued"
+	TaskNoticesDelivered = "notices_delivered"
 
 	CodeConfigurationReadFailed = "channel_configuration_read_failed"
 	CodeConnectionDisabled      = "channel_connection_disabled"
@@ -63,6 +67,19 @@ const (
 	// replays the last day into it — and this is the record that it was owed
 	// an announcement nobody could receive.
 	CodeNowhereToSayIt = "channel_nowhere_to_say_it"
+
+	// Why an agent notice was refused or not posted (NT-022). The first seven
+	// are the tool's guards; the last three end a queued notice unsent.
+	CodeNoticeTicketRun          = "notice_ticket_run"
+	CodeNoticeInvalidArguments   = "notice_invalid_arguments"
+	CodeNoticeInvalidText        = "notice_invalid_text"
+	CodeNoticeUnknownDestination = "notice_unknown_destination"
+	CodeNoticeSecret             = "notice_secret_refused"
+	CodeNoticeRoomUnavailable    = "notice_room_unavailable"
+	CodeNoticeCapReached         = "notice_cap_reached"
+	CodeNoticeRoomRevoked        = "notice_room_revoked"
+	CodeNoticeContentUnverified  = "notice_content_unverified"
+	CodeNoticeExpired            = "notice_expired"
 )
 
 var (
@@ -78,6 +95,8 @@ var (
 		TaskTicketReviewRooms: true,
 		TaskAsksOpened:        true,
 		TaskRefusalsDelivered: true,
+		TaskNoticesQueued:     true,
+		TaskNoticesDelivered:  true,
 	}
 	codes = map[string]bool{
 		CodeNone:                    true,
@@ -98,6 +117,17 @@ var (
 		CodeNobodyMayDecide:         true,
 		CodeNobodyReachable:         true,
 		CodeNowhereToSayIt:          true,
+
+		CodeNoticeTicketRun:          true,
+		CodeNoticeInvalidArguments:   true,
+		CodeNoticeInvalidText:        true,
+		CodeNoticeUnknownDestination: true,
+		CodeNoticeSecret:             true,
+		CodeNoticeRoomUnavailable:    true,
+		CodeNoticeCapReached:         true,
+		CodeNoticeRoomRevoked:        true,
+		CodeNoticeContentUnverified:  true,
+		CodeNoticeExpired:            true,
 	}
 )
 

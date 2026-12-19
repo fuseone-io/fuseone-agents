@@ -16,6 +16,8 @@ const (
 	MetricTaskTicketReviews     = channelmetrics.TaskTicketReviewRooms
 	MetricTaskAsksOpened        = channelmetrics.TaskAsksOpened
 	MetricTaskRefusalsDelivered = channelmetrics.TaskRefusalsDelivered
+	MetricTaskNoticesQueued     = channelmetrics.TaskNoticesQueued
+	MetricTaskNoticesDelivered  = channelmetrics.TaskNoticesDelivered
 )
 
 // MetricResult bounds a channel sweep result before it can become a metric label.
