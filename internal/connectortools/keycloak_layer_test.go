@@ -12,7 +12,9 @@ import (
 )
 
 // fakeKeycloak answers by internal id and counts every network call, so a
-// guard that must act before the network can be proven to.
+// guard that must act before the network can be proven to. An update applies
+// the way Keycloak 17 does: a false serviceAccountsEnabled removes the
+// service account, so a body that did not echo the read is caught here too.
 type fakeKeycloak struct {
 	clients   map[string]KeycloakClient
 	tokenErr  error
@@ -20,6 +22,39 @@ type fakeKeycloak struct {
 	tokens    int
 	reads     []string
 	secrets   []string
+	updates   []KeycloakUpdate
+	// updateErr is what the update answers; landed says whether it applied
+	// anyway, which is what makes an outcome ambiguous.
+	updateErr error
+	landed    bool
+	// drift runs on the stored client after an update applies: a field the
+	// mechanism must not touch, moved by the server.
+	drift func(*KeycloakClient)
+	// rereadErr answers every read made after an update.
+	rereadErr error
+}
+
+func (f *fakeKeycloak) UpdateClient(
+	_ context.Context, _ KeycloakConfig, access SecretValue, id string, update KeycloakUpdate,
+) error {
+	f.updates = append(f.updates, update)
+	if access.value != "ACCESS" {
+		return errors.New("no access token")
+	}
+	if f.updateErr != nil && !f.landed {
+		return f.updateErr
+	}
+	client, ok := f.clients[id]
+	if !ok {
+		return keycloakRemoteError{status: 404}
+	}
+	client.Enabled = update.Enabled
+	client.ServiceAccountsEnabled = update.ServiceAccountsEnabled
+	if f.drift != nil {
+		f.drift(&client)
+	}
+	f.clients[id] = client
+	return f.updateErr
 }
 
 func (f *fakeKeycloak) Token(_ context.Context, _ KeycloakConfig, secret SecretValue) (SecretValue, error) {
@@ -39,6 +74,9 @@ func (f *fakeKeycloak) Client(_ context.Context, _ KeycloakConfig, access Secret
 	if f.clientErr != nil {
 		return KeycloakClient{}, f.clientErr
 	}
+	if f.rereadErr != nil && len(f.updates) > 0 {
+		return KeycloakClient{}, f.rereadErr
+	}
 	client, ok := f.clients[id]
 	if !ok {
 		return KeycloakClient{}, errKeycloakClientMissing
@@ -46,7 +84,7 @@ func (f *fakeKeycloak) Client(_ context.Context, _ KeycloakConfig, access Secret
 	return client, nil
 }
 
-func (f *fakeKeycloak) calls() int { return f.tokens + len(f.reads) }
+func (f *fakeKeycloak) calls() int { return f.tokens + len(f.reads) + len(f.updates) }
 
 func kcLayer(t *testing.T, remote *fakeKeycloak) *Layer {
 	t.Helper()

@@ -5631,7 +5631,7 @@ export interface components {
             /** @description Window ceiling in days; zero means the default (7). */
             maxWindowDays?: number;
         };
-        /** @description One Keycloak realm whose listed clients the connector reads (NT-021). The sealed token is the connector client's secret. Changing baseUrl, realm or clientId needs the token again; a stored secret never follows a changed endpoint. */
+        /** @description One Keycloak realm whose listed clients the connector reads, disables and re-enables (NT-021). The sealed token is the connector client's secret. Changing baseUrl, realm or clientId needs the token again; a stored secret never follows a changed endpoint. */
         ConnectorKeycloakConfig: {
             /** @description Server root as the platform reaches it, context path included — https://sso.example for Keycloak 17+ on Quarkus, https://sso.example/auth for the legacy distribution. */
             baseUrl: string;

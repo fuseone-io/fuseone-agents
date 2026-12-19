@@ -91,6 +91,8 @@ func schemaFor(operationID string) (map[string]any, bool) {
 		return keycloakListSchema(), true
 	case "keycloak.get_client":
 		return keycloakClientSchema(), true
+	case "keycloak.disable_client", "keycloak.enable_client":
+		return keycloakWriteSchema(), true
 	default:
 		return nil, false
 	}

@@ -132,6 +132,7 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 		Enabled: instance.Enabled, UpdatedBy: string(by),
 	}
 	var change sharedChange
+	var keycloak *keycloakAudit
 	return writeRevised(ctx, c.pool, c.settings, folded{
 		by: by, scope: runtimeScope, action: "connector_instance.configured", target: instance.Name,
 		set: base, revised: c.connectorRevised(w.Expect),
@@ -176,11 +177,17 @@ func (c *ConnectorInstances) WriteConnectorInstance(ctx context.Context, w Conne
 			// what the instance became, not what the request happened to name.
 			detail := connectorInstanceDetail(after, token != nil, clear)
 			change.record(detail)
+			if keycloak, err = newKeycloakAudit(stored, after, detail); err != nil {
+				return settings.Setting{}, nil, err
+			}
 			return set, detail, nil
 		},
 		then: func(ctx context.Context, tx settings.DB) error {
 			at := instanceAt{name: instance.Name, company: runtimeScope.Company}
-			return refuseRemoval(ctx, tx, at, change, w.Strand)
+			if err := refuseRemoval(ctx, tx, at, change, w.Strand); err != nil {
+				return err
+			}
+			return keycloak.countMandates(ctx, tx)
 		},
 	})
 }
