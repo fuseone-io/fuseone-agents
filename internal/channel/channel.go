@@ -239,6 +239,10 @@ type Message struct {
 	// level and the answer as a reply in its thread; the agent formatted,
 	// and where it posts stays the channel layer's decision (#165).
 	Headline string
+	// NoticeText is an agent's notice, as the model wrote it (NT-022). Only
+	// EventNotice carries it, and the driver renders it as a quote under the
+	// platform's own header, never as markup.
+	NoticeText string
 }
 
 /*
