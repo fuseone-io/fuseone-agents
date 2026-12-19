@@ -11,8 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/engine"
+	"github.com/fuseone/agents/internal/settings"
 	"github.com/fuseone/agents/internal/spec"
 	"github.com/fuseone/agents/internal/trigger"
 )
@@ -59,7 +61,9 @@ func startCmd(args []string) error {
 		WithPauses(spec.NewState(pool)).
 		// Including the command line. A stop honoured everywhere except the
 		// terminal is one somebody works around without meaning to.
-		WithStops(admin.NewStops(pool))
+		WithStops(admin.NewStops(pool)).
+		// The rooms a run may notify, as every other way a run starts (NT-022).
+		WithNoticeRooms(channel.NewConfigured(settings.NewStore(pool, nil)))
 
 	key := *runID
 	if key == "" {

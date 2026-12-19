@@ -10,6 +10,7 @@ import (
 	"github.com/fuseone/agents/internal/authoring/drafts"
 	"github.com/fuseone/agents/internal/autonomy"
 	"github.com/fuseone/agents/internal/budget"
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/engine"
 	"github.com/fuseone/agents/internal/finops"
 	"github.com/fuseone/agents/internal/ledger"
@@ -60,6 +61,7 @@ func (p *workerParts) startLoops(
 	// What the people waiting on a run get told (NT-005 stage 1).
 	if p.settings != nil {
 		go reportToChannels(ctx, p, cfg.baseURL, metrics)
+		go deliverNotices(ctx, p, cfg.baseURL, metrics)
 		go watchPolicyRefusals(ctx, p.settings, p.configPool, cfg.baseURL, cfg.owner+"-gate-refusals")
 		go watchToolChanges(ctx, p.settings, p.configPool, cfg.baseURL, cfg.owner+"-tool-changes")
 	}
@@ -146,10 +148,15 @@ two lists of them is two lists that drift. A stop honoured by the schedule and
 not by an event is a stop that quietens half the platform.
 */
 func (p *workerParts) opener() *trigger.Opener {
-	return trigger.NewOpener(p.store, p.registry, engine.SystemClock{}).
+	opener := trigger.NewOpener(p.store, p.registry, engine.SystemClock{}).
 		WithPauses(spec.NewState(p.configPool)).
 		WithStops(admin.NewStops(p.configPool)).
 		WithStages(spec.NewState(p.configPool))
+	if p.settings != nil {
+		// The rooms a run may notify, sealed as it opens (NT-022).
+		opener = opener.WithNoticeRooms(channel.NewConfigured(p.settings))
+	}
+	return opener
 }
 
 // isCancelled reports the ordinary shutdown rather than a failure.
