@@ -199,7 +199,19 @@ the added ids. The counts are taken in the write’s own transaction, after
 the row lock;</li>
 <li>the mandate keeps its cap and its expiry;</li>
 <li>the console shows, next to the list, how many active mandates cover each
-write. Adding an entry warns that those mandates now reach it.</li>
+write. Adding an entry warns that those mandates now reach it. The count
+comes from the instance’s detail, which only a connector configurer reads,
+and it is the audit’s own query under the runtime’s reach: the console
+neither needs the permission to list standing approvals nor restates the
+reach rule. It is read when the form opens, so it is information, not a
+fence; the admin event records the count taken under the row lock;</li>
+<li>removing an instance revokes none of its mandates: they are bound to tool
+ids, which carry the instance’s name, and <code dir="auto">standing_approvals</code> has no key to
+the instance. A new instance saved under a removed one’s name and scope is
+released by them. Before that save, the form asks
+<code dir="auto">GET /admin/integrations/connectors/keycloak-mandates</code> for the name and scope
+being typed: the same aggregates, to a connector configurer at that scope,
+and it says so when the count cannot be read rather than showing none.</li>
 </ul>
 <p>Revoking mandates when the list changes would need a contract binding on
 standing grants. That is an engine change, and it is not part of this note.</p>
@@ -555,7 +567,9 @@ No migration: instances live in settings.</li>
 <li>the safe detail in <code dir="auto">internal/admin/connector_keycloak.go</code>: base URL,
 realm, client, the managed internal ids, the ids added and removed and
 the active mandates per write tool, never the secret;</li>
-<li>the instance contract in <code dir="auto">internal/httpapi</code> and <code dir="auto">api/openapi.yaml</code>;</li>
+<li>the instance contract in <code dir="auto">internal/httpapi</code> and <code dir="auto">api/openapi.yaml</code>,
+whose detail carries <code dir="auto">keycloakMandates</code> for the console, and the
+mandate preview for a name and scope not saved yet;</li>
 <li>then <code dir="auto">make generate</code> for <code dir="auto">server.gen.go</code> and <code dir="auto">web/src/lib/api/schema.gen.ts</code>;</li>
 <li>the connector writer refuses an edit that changes <code dir="auto">BaseURL</code>, <code dir="auto">Realm</code> or
 <code dir="auto">ClientID</code> without carrying the token again.</li>
