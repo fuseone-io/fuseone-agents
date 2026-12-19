@@ -25,6 +25,9 @@ type ConnectorInstances interface {
 	RemoveConnectorInstance(ctx context.Context, r admin.ConnectorRemoval) error
 	MoveConnectorInstance(ctx context.Context, m admin.ConnectorMove) (domain.Revision, error)
 	KeycloakMandates(ctx context.Context, instance connectortools.Instance) (admin.KeycloakMandates, error)
+	KeycloakMandatesFor(
+		ctx context.Context, scopeKind settings.ScopeKind, scope domain.Scope, name string,
+	) (admin.KeycloakMandates, error)
 }
 
 // ListConnectorCatalog exposes governed connector shapes. It does not configure

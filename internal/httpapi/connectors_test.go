@@ -33,6 +33,15 @@ type connectorInstanceSpy struct {
 	deleted    string
 	mandates   admin.KeycloakMandates
 	counted    []string
+	previewed  []string
+}
+
+// KeycloakMandatesFor answers the seeded count for a name not stored yet.
+func (s *connectorInstanceSpy) KeycloakMandatesFor(
+	_ context.Context, kind settings.ScopeKind, scope domain.Scope, name string,
+) (admin.KeycloakMandates, error) {
+	s.previewed = append(s.previewed, string(kind)+"/"+string(scope.Company)+"/"+string(scope.Area)+"/"+name)
+	return s.mandates, nil
 }
 
 // KeycloakMandates answers the seeded count and remembers whose it read.

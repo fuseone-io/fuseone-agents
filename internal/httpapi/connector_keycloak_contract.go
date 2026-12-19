@@ -2,9 +2,11 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
+	"github.com/fuseone/agents/internal/settings"
 )
 
 // keycloakConfigToAPI serves listing and detail alike: the whole shape is
@@ -47,6 +49,41 @@ func (s *Server) keycloakMandates(
 		return nil, err
 	}
 	return &openapi.ConnectorKeycloakMandates{
+		DisableClient: counts.DisableClient, EnableClient: counts.EnableClient,
+	}, nil
+}
+
+// PreviewKeycloakMandates answers, before a new instance is saved, the mandates
+// its name and scope would inherit (NT-021): aggregates only, to a configurer
+// at that scope, and nothing for a name no instance could have.
+func (s *Server) PreviewKeycloakMandates(
+	ctx context.Context, req openapi.PreviewKeycloakMandatesRequestObject,
+) (openapi.PreviewKeycloakMandatesResponseObject, error) {
+	if s.connectors == nil {
+		return nil, errNoAdministration
+	}
+	p := req.Params
+	scope, err := connectorScope(p.ScopeKind, p.Company, p.Area)
+	if err == nil && !connectortools.ValidInstanceName(p.Name) {
+		err = fmt.Errorf("invalid connector instance name %q", p.Name)
+	}
+	if err != nil {
+		return openapi.PreviewKeycloakMandates400ApplicationProblemPlusJSONResponse{
+			BadRequestApplicationProblemPlusJSONResponse: openapi.BadRequestApplicationProblemPlusJSONResponse(
+				invalid(err.Error())),
+		}, nil
+	}
+	kind := settings.ScopeKind(p.ScopeKind)
+	if _, forbidden := s.configurerAt(ctx, kind, scope); forbidden != nil {
+		return openapi.PreviewKeycloakMandates403ApplicationProblemPlusJSONResponse{
+			ForbiddenApplicationProblemPlusJSONResponse: *forbidden,
+		}, nil
+	}
+	counts, err := s.connectors.KeycloakMandatesFor(ctx, kind, scope, p.Name)
+	if err != nil {
+		return nil, fmt.Errorf("preview keycloak mandates: %w", err)
+	}
+	return openapi.PreviewKeycloakMandates200JSONResponse{
 		DisableClient: counts.DisableClient, EnableClient: counts.EnableClient,
 	}, nil
 }

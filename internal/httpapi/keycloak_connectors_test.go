@@ -131,3 +131,47 @@ func TestGetConnectorInstance_keycloakDetailCarriesTheMandateCount(t *testing.T)
 		t.Fatalf("counted %v; a Cloudflare detail must ask for no mandates", spy.counted)
 	}
 }
+
+func kcPreview(name string) openapi.PreviewKeycloakMandatesRequestObject {
+	return openapi.PreviewKeycloakMandatesRequestObject{Params: openapi.PreviewKeycloakMandatesParams{
+		Name: name, ScopeKind: openapi.ConnectorScopeKindArea, Company: ptr("acme"), Area: ptr("platform"),
+	}}
+}
+
+// A new instance's form reads, before the save, the mandates a reused name
+// would inherit: the count for that name and scope, to a configurer there.
+func TestPreviewKeycloakMandates_countsForTheNameAndScopeAConfigurerTyped(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{mandates: admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	resp, err := server.PreviewKeycloakMandates(as(domain.RoleCurator), kcPreview("sso"))
+	if err != nil {
+		t.Fatalf("PreviewKeycloakMandates: %v", err)
+	}
+	got, ok := resp.(openapi.PreviewKeycloakMandates200JSONResponse)
+	if !ok || got.DisableClient != 2 || got.EnableClient != 1 {
+		t.Fatalf("response = %#v, want disable 2 and enable 1", resp)
+	}
+	if !slices.Equal(spy.previewed, []string{"area/acme/platform/sso"}) {
+		t.Fatalf("previewed %v", spy.previewed)
+	}
+}
+
+// Nobody outside the scope's configurers learns a count, and a name no
+// instance could have is refused before the store is asked.
+func TestPreviewKeycloakMandates_refusedBeforeTheStore(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	auditor, err := server.PreviewKeycloakMandates(as(domain.RoleAuditor), kcPreview("sso"))
+	if _, ok := auditor.(openapi.PreviewKeycloakMandates403ApplicationProblemPlusJSONResponse); err != nil || !ok {
+		t.Fatalf("auditor = %T, %v; want 403", auditor, err)
+	}
+	bad, err := server.PreviewKeycloakMandates(as(domain.RoleCurator), kcPreview("SSO.x"))
+	if _, ok := bad.(openapi.PreviewKeycloakMandates400ApplicationProblemPlusJSONResponse); err != nil || !ok {
+		t.Fatalf("bad name = %T, %v; want 400", bad, err)
+	}
+	if len(spy.previewed) != 0 {
+		t.Fatalf("the store was asked: %v", spy.previewed)
+	}
+}
