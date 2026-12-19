@@ -13507,8 +13507,8 @@ export interface operations {
                      */
                     allowedMentions?: components["schemas"]["AllowedMention"][];
                     ticket?: components["schemas"]["TicketRule"];
-                    /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. */
-                    wants?: ("parked" | "failed" | "finished" | "drifted")[];
+                    /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. notice is a room that receives what agents choose to tell it with $fuseone.notify (NT-022); it is never a default, and a room that wants only notice hears about no run. */
+                    wants?: ("parked" | "failed" | "finished" | "drifted" | "notice")[];
                     /** @default true */
                     enabled?: boolean;
                 };

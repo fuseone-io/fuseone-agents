@@ -62,10 +62,11 @@ func CheckAllowedMentions(given []AllowedMention) ([]AllowedMention, error) {
 	return out, nil
 }
 
-// SaysAnswers is whether an agent's answer reaches a conversation: in the
-// thread that asked, or announced when a run finishes.
+// SaysAnswers is whether an agent's words reach a conversation: in the thread
+// that asked, announced when a run finishes, or as a notice the agent sent it.
 func SaysAnswers(mode string, wants []Event) bool {
-	return StartsFromMentions(mode) || StartsFromWatch(mode) || Wants(wants, EventFinished)
+	return StartsFromMentions(mode) || StartsFromWatch(mode) ||
+		Wants(wants, EventFinished) || Wants(wants, EventNotice)
 }
 
 /*
