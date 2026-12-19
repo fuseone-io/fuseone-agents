@@ -2,9 +2,11 @@ package httpapi
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
@@ -81,5 +83,51 @@ func TestConnectorInstanceResponses_keycloakNeverReturnsTheSecret(t *testing.T) 
 				t.Fatalf("the %s lost %s: %s", name, want, raw)
 			}
 		}
+	}
+}
+
+func kcDetailRequest(name string) openapi.GetConnectorInstanceRequestObject {
+	return openapi.GetConnectorInstanceRequestObject{
+		Name: name,
+		Params: openapi.GetConnectorInstanceParams{
+			ScopeKind: openapi.ConnectorScopeKindArea, Company: ptr("acme"), Area: ptr("platform"),
+		},
+	}
+}
+
+// The editor shows, beside the managed list, how many active mandates
+// release each write; the detail carries the count the store answers for
+// that instance, and a detail of another connector asks for none (NT-021).
+func TestGetConnectorInstance_keycloakDetailCarriesTheMandateCount(t *testing.T) {
+	t.Parallel()
+	scope := domain.Scope{Company: "acme", Area: "platform"}
+	spy := &connectorInstanceSpy{
+		mandates: admin.KeycloakMandates{DisableClient: 3, EnableClient: 1},
+		items: []connectortools.ConfiguredInstance{
+			{Instance: connectortools.Instance{Name: "sso", Connector: "keycloak", Enabled: true, Scope: scope,
+				Keycloak: connectortools.KeycloakConfig{
+					BaseURL: "https://sso.example", Realm: "customers", ClientID: "fuseone-agent",
+				}}, ScopeKind: settings.ScopeArea},
+			{Instance: connectortools.Instance{Name: "edge", Connector: "cloudflare", Enabled: true, Scope: scope,
+				Cloudflare: connectortools.CloudflareConfig{AccountID: "acct1234", ListID: "block5678"}},
+				ScopeKind: settings.ScopeArea},
+		},
+	}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	resp, err := server.GetConnectorInstance(as(domain.RoleCurator), kcDetailRequest("sso"))
+	if err != nil {
+		t.Fatalf("GetConnectorInstance: %v", err)
+	}
+	got := resp.(openapi.GetConnectorInstance200JSONResponse).Body.KeycloakMandates
+	if got == nil || got.DisableClient != 3 || got.EnableClient != 1 {
+		t.Fatalf("keycloakMandates = %+v, want disable 3 and enable 1", got)
+	}
+	other, err := server.GetConnectorInstance(as(domain.RoleCurator), kcDetailRequest("edge"))
+	if err != nil {
+		t.Fatalf("GetConnectorInstance edge: %v", err)
+	}
+	if other.(openapi.GetConnectorInstance200JSONResponse).Body.KeycloakMandates != nil ||
+		!slices.Equal(spy.counted, []string{"sso"}) {
+		t.Fatalf("counted %v; a Cloudflare detail must ask for no mandates", spy.counted)
 	}
 }

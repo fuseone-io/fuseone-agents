@@ -24,6 +24,7 @@ type ConnectorInstances interface {
 	WriteConnectorInstance(ctx context.Context, w admin.ConnectorWrite) (domain.Revision, error)
 	RemoveConnectorInstance(ctx context.Context, r admin.ConnectorRemoval) error
 	MoveConnectorInstance(ctx context.Context, m admin.ConnectorMove) (domain.Revision, error)
+	KeycloakMandates(ctx context.Context, instance connectortools.Instance) (admin.KeycloakMandates, error)
 }
 
 // ListConnectorCatalog exposes governed connector shapes. It does not configure
@@ -123,8 +124,12 @@ func (s *Server) GetConnectorInstance(ctx context.Context, req openapi.GetConnec
 	if err != nil {
 		return nil, fmt.Errorf("get connector instance: %w", err)
 	}
+	body := connectorInstanceDetailResponse(instance)
+	if body.KeycloakMandates, err = s.keycloakMandates(ctx, instance.Instance); err != nil {
+		return nil, fmt.Errorf("get connector instance: %w", err)
+	}
 	return openapi.GetConnectorInstance200JSONResponse{
-		Body:    connectorInstanceDetailResponse(instance),
+		Body:    body,
 		Headers: openapi.GetConnectorInstance200ResponseHeaders{ETag: string(revision)},
 	}, nil
 }

@@ -9164,6 +9164,7 @@ components:
           description: >
             The areas of the instance's company that also use its tools
             (NT-020). Only on an instance stored at an area that is not a Vault.
+        keycloakMandates: { $ref: '#/components/schemas/ConnectorKeycloakMandates' }
 
     ConnectorGraviteeReference:
       type: object
@@ -9498,6 +9499,19 @@ components:
             internal id. Built-in clients and the connector's own client are
             refused. Absent or empty means none.
           items: { $ref: '#/components/schemas/ConnectorKeycloakManagedClient' }
+
+    ConnectorKeycloakMandates:
+      type: object
+      required: [disableClient, enableClient]
+      description: >
+        How many active standing mandates release each write of a Keycloak
+        instance, in every scope the instance reaches, counted when the
+        instance was read. A mandate is bound to the tool, not to a client:
+        each of them reaches every client the managed list holds, those
+        added later included (NT-021). Only on a Keycloak instance.
+      properties:
+        disableClient: { type: integer, minimum: 0 }
+        enableClient: { type: integer, minimum: 0 }
 
     ConnectorKeycloakManagedClient:
       type: object

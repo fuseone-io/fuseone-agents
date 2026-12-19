@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"context"
+
 	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 )
@@ -29,4 +31,22 @@ func keycloakConfigFromInput(in *openapi.ConnectorKeycloakConfig) connectortools
 		}
 	}
 	return out
+}
+
+// keycloakMandates is the count the editor shows beside the managed list: the
+// store's own count, under the reach the runtime applies. Only a Keycloak
+// instance has one.
+func (s *Server) keycloakMandates(
+	ctx context.Context, instance connectortools.Instance,
+) (*openapi.ConnectorKeycloakMandates, error) {
+	if instance.Connector != "keycloak" {
+		return nil, nil
+	}
+	counts, err := s.connectors.KeycloakMandates(ctx, instance)
+	if err != nil {
+		return nil, err
+	}
+	return &openapi.ConnectorKeycloakMandates{
+		DisableClient: counts.DisableClient, EnableClient: counts.EnableClient,
+	}, nil
 }
