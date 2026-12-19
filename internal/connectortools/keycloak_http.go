@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -48,6 +50,9 @@ type KeycloakClient struct {
 	AuthorizationServicesEnabled bool
 	// Rotating is set when any rotation attribute holds a value.
 	Rotating bool
+	// AttributeKeys are the attribute names, sorted, without their values: a
+	// value can be a secret, and a write is checked on the keys alone.
+	AttributeKeys []string
 }
 
 type HTTPKeycloakClient struct {
@@ -145,6 +150,7 @@ func decodeKeycloakClient(body []byte) (KeycloakClient, error) {
 		Enabled: decoded.Enabled, ServiceAccountsEnabled: decoded.ServiceAccountsEnabled,
 		AuthorizationServicesEnabled: decoded.AuthorizationServicesEnabled,
 		Rotating:                     keycloakRotating(decoded.Attributes),
+		AttributeKeys:                slices.Sorted(maps.Keys(decoded.Attributes)),
 	}, nil
 }
 
