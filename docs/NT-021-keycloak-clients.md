@@ -118,7 +118,19 @@ We accept that, and we accept it explicitly:
   the row lock;
 - the mandate keeps its cap and its expiry;
 - the console shows, next to the list, how many active mandates cover each
-  write. Adding an entry warns that those mandates now reach it.
+  write. Adding an entry warns that those mandates now reach it. The count
+  comes from the instance's detail, which only a connector configurer reads,
+  and it is the audit's own query under the runtime's reach: the console
+  neither needs the permission to list standing approvals nor restates the
+  reach rule. It is read when the form opens, so it is information, not a
+  fence; the admin event records the count taken under the row lock;
+- removing an instance revokes none of its mandates: they are bound to tool
+  ids, which carry the instance's name, and `standing_approvals` has no key to
+  the instance. A new instance saved under a removed one's name and scope is
+  released by them. Before that save, the form asks
+  `GET /admin/integrations/connectors/keycloak-mandates` for the name and scope
+  being typed: the same aggregates, to a connector configurer at that scope,
+  and it says so when the count cannot be read rather than showing none.
 
 Revoking mandates when the list changes would need a contract binding on
 standing grants. That is an engine change, and it is not part of this note.
@@ -470,7 +482,9 @@ The Cloudflare connector is the template:
   - the safe detail in `internal/admin/connector_keycloak.go`: base URL,
     realm, client, the managed internal ids, the ids added and removed and
     the active mandates per write tool, never the secret;
-  - the instance contract in `internal/httpapi` and `api/openapi.yaml`;
+  - the instance contract in `internal/httpapi` and `api/openapi.yaml`,
+    whose detail carries `keycloakMandates` for the console, and the
+    mandate preview for a name and scope not saved yet;
   - then `make generate` for `server.gen.go` and `web/src/lib/api/schema.gen.ts`;
   - the connector writer refuses an edit that changes `BaseURL`, `Realm` or
     `ClientID` without carrying the token again.

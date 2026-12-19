@@ -160,8 +160,26 @@ O realm `master` é recusado. Gerencie os clients no realm onde eles estão.
 
 ## Configurando uma instância
 
-O formulário no console ainda não está disponível. Configure a instância pela
-API de administração (veja [Automatizando a configuração](automating-configuration.md)):
+No console: Integrações → Conectores → Novo realm Keycloak. O formulário recebe
+os campos abaixo e cada client gerenciado como clientId mais id interno. Ele
+recusa na tela o que o servidor recusa: o realm `master`, um client nativo, o
+client do próprio conector, um client listado duas vezes, um id interno que
+não é UUID.
+
+Ao lado da lista de clients gerenciados, o formulário mostra quantas aprovações
+permanentes ativas liberam cada escrita, contadas quando ele foi aberto. Se
+houver alguma ativa e você adicionar um client, o formulário nomeia os clients
+que essas aprovações passam a alcançar quando você salvar. Revogue-as antes, se
+não deveriam (veja [Aprovações permanentes](standing-approvals.md)).
+
+Remover uma instância não revoga as aprovações permanentes dela: elas estão
+presas à ferramenta, que leva o nome da instância. Uma instância nova salva com
+o mesmo nome e escopo volta a ser liberada por elas. Para uma instância nova, o
+formulário as conta para o nome e o escopo que você digita, antes de salvar, e
+avisa quando não consegue contar.
+
+A mesma configuração pela API de administração (veja
+[Automatizando a configuração](automating-configuration.md)):
 
 ```http
 PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&company=acme&area=security

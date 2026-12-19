@@ -154,8 +154,26 @@ The `master` realm is refused. Manage the clients of the realm they live in.
 
 ## Configuring an instance
 
-The console form is not available yet. Configure the instance through the
-administration API (see [Automating configuration](automating-configuration.md)):
+On the console: Integrations → Connectors → New Keycloak realm. The form takes
+the fields below, and each managed client as its clientId plus its internal id.
+It refuses on screen what the server refuses: the `master` realm, a built-in
+client, the connector's own client, a client listed twice, an internal id that
+is not a UUID.
+
+Beside the managed list, the form shows how many active standing approvals
+release each write, counted when the form opened. If any is active and you add
+a client, the form names the clients those approvals will also reach once you
+save. Revoke them first if they should not (see
+[Standing approvals](standing-approvals.md)).
+
+Removing an instance does not revoke its standing approvals: they are bound
+to the tool, which is named after the instance. A new instance saved under the
+same name and scope is released by them again. For a new instance the form
+counts them for the name and scope you type, before you save, and says so
+when it cannot count.
+
+The same configuration through the administration API (see
+[Automating configuration](automating-configuration.md)):
 
 ```http
 PUT /api/v1/admin/integrations/connectors/instances/sso?scopeKind=area&company=acme&area=security
