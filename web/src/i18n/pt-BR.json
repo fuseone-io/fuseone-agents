@@ -1754,6 +1754,8 @@
     "keycloakManagedTooMany": "No máximo 100 clients.",
     "keycloakMandates": "Aprovações permanentes ativas, contadas ao abrir: {{disable}} em desativar e {{enable}} em reativar. Cada uma alcança todos os clients desta lista, inclusive os adicionados depois.",
     "keycloakMandatesUnread": "Uma aprovação permanente nas escritas desta instância alcança todos os clients da lista, inclusive os adicionados depois.",
+    "keycloakMandatesPreview": "Aprovações permanentes ativas para este nome e escopo, que valem para a instância assim que ela for salva: {{disable}} em desativar e {{enable}} em reativar. Cada uma alcança todos os clients desta lista.",
+    "keycloakMandatesFailed": "Não foi possível contar as aprovações permanentes deste nome e escopo. Confira em Aprovações permanentes antes de salvar.",
     "keycloakMandatesAdded": "Ao salvar, essas aprovações passam a alcançar também: {{clients}}.",
     "esSheetHint": "Consultas nomeadas sobre um padrão de índice fixo, com projeção fixa. O modelo fornece valores; a estrutura é desta configuração.",
     "esBaseUrl": "Endpoint do cluster",

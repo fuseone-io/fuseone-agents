@@ -1754,6 +1754,8 @@
     "keycloakManagedTooMany": "At most 100 clients.",
     "keycloakMandates": "Active standing approvals, counted on opening: {{disable}} on disable and {{enable}} on re-enable. Each one reaches every client on this list, including those added later.",
     "keycloakMandatesUnread": "A standing approval on this instance's writes reaches every client on the list, including those added later.",
+    "keycloakMandatesPreview": "Active standing approvals for this name and scope, which apply to the instance as soon as it is saved: {{disable}} on disable and {{enable}} on re-enable. Each one reaches every client on this list.",
+    "keycloakMandatesFailed": "Could not count the standing approvals for this name and scope. Check Standing approvals before saving.",
     "keycloakMandatesAdded": "On save, those approvals also reach: {{clients}}.",
     "esSheetHint": "Named queries over one fixed index pattern, with a fixed projection. The model supplies values; the structure lives in this configuration.",
     "esBaseUrl": "Cluster endpoint",

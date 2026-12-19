@@ -13,6 +13,7 @@ import {
 import { maxKeycloakManagedClients } from "@/features/integrations/connectors/keycloak-managed-model";
 import { KeycloakManagedRow } from "@/features/integrations/connectors/keycloak-managed-row";
 import { KeycloakMandateNotice } from "@/features/integrations/connectors/keycloak-mandate-notice";
+import { useKeycloakMandates } from "@/features/integrations/connectors/use-keycloak-mandates";
 
 /**
  * The only clients the instance may read, disable or re-enable, beside who can
@@ -29,6 +30,7 @@ export function KeycloakManagedEditor({
   const { control, formState } = useFormContext<KeycloakInstanceValues>();
   const rows = useFieldArray({ control, name: "managed" });
   const managed = useWatch({ control, name: "managed" }) ?? [];
+  const reading = useKeycloakMandates(stored, mandates);
   // The array's own refusal, past a hundred, has no row to sit beside.
   const tooMany = formState.errors.managed?.message ?? formState.errors.managed?.root?.message;
   return (
@@ -49,7 +51,7 @@ export function KeycloakManagedEditor({
           {t("connectors.keycloakAddClient")}
         </Button>
       </div>
-      <KeycloakMandateNotice mandates={mandates} added={keycloakAddedClients(managed, stored)} />
+      <KeycloakMandateNotice reading={reading} added={keycloakAddedClients(managed, stored)} />
       {tooMany && (
         <p role="alert" className="text-sm text-destructive">
           {t(tooMany)}
