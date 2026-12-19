@@ -186,6 +186,8 @@ func (l *Layer) ApprovalBinding(call engine.Call) string {
 		return digest
 	case "evidence":
 		return evidenceApprovalBinding(instance, op, call)
+	case "keycloak":
+		return keycloakApprovalBinding(instance, op, call)
 	default:
 		return ""
 	}
@@ -333,6 +335,11 @@ func (l *Layer) Reserve(ctx context.Context, call engine.Call) error {
 	}
 	if instance.Connector == "evidence" && l.ApprovalBinding(call) != call.ContractDigest {
 		return ErrEvidenceContractChanged
+	}
+	if instance.Connector == "keycloak" {
+		if err := keycloakReserve(instance, op, call); err != nil {
+			return err
+		}
 	}
 	if instance.Connector == "gravitee" && op.ID == "gravitee.accept_subscription" {
 		current := l.ApprovalBinding(call)

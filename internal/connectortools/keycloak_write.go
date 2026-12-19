@@ -45,7 +45,7 @@ func (l *Layer) keycloakWrite(
 	ctx context.Context, instance Instance, op connectors.Operation, call engine.Call,
 ) (engine.ToolResult, error) {
 	cfg := instance.Keycloak
-	entry, code := keycloakWriteEntry(cfg, call)
+	entry, code := keycloakWriteEntry(instance, op, call)
 	if code != "" {
 		return failed(code), nil
 	}
@@ -73,10 +73,19 @@ func (l *Layer) keycloakWrite(
 	return l.keycloakVerify(ctx, cfg, access, call, w, before)
 }
 
-// keycloakWriteEntry is every local guard of a write, in order, before any
-// network call: the arguments, the managed list, the refused clients, and a
-// person's decision.
-func keycloakWriteEntry(cfg KeycloakConfig, call engine.Call) (KeycloakManagedClient, string) {
+/*
+keycloakWriteEntry is every local guard of a write, in order, before any
+network call: the arguments, the managed list, the refused clients, a
+person's decision, and the contract that person approved.
+
+The contract is checked here as well as in Reserve because the worker reloads
+its instances between the two: a call approved for one endpoint or client
+must not run under the configuration that replaced it.
+*/
+func keycloakWriteEntry(
+	instance Instance, op connectors.Operation, call engine.Call,
+) (KeycloakManagedClient, string) {
+	cfg := instance.Keycloak
 	args, ok := decodeKeycloakWriteArgs(call.Args)
 	if !ok {
 		return KeycloakManagedClient{}, CodeConnectorBadArguments
@@ -87,6 +96,9 @@ func keycloakWriteEntry(cfg KeycloakConfig, call engine.Call) (KeycloakManagedCl
 	}
 	if call.DecidedBy == "" {
 		return KeycloakManagedClient{}, CodeConnectorNeedsDecision
+	}
+	if keycloakApprovalBinding(instance, op, call) != call.ContractDigest {
+		return KeycloakManagedClient{}, CodeConnectorContractChanged
 	}
 	return entry, ""
 }

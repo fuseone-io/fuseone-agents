@@ -19,6 +19,13 @@ func kcWrite(op, args string) engine.Call {
 	return call
 }
 
+// kcInvoke runs a write the way the engine does: with the binding recorded
+// when the call was proposed.
+func kcInvoke(ctx context.Context, layer *Layer, call engine.Call) (engine.ToolResult, error) {
+	call.ContractDigest = layer.ApprovalBinding(call)
+	return layer.Invoke(ctx, call)
+}
+
 func kcLayerWith(t *testing.T, remote *fakeKeycloak, instance Instance) *Layer {
 	t.Helper()
 	layer := New(nil, nil, engine.NewMemoryContent(), nil).WithKeycloak(NewKeycloakClients(remote))
@@ -37,7 +44,7 @@ func TestKeycloakDisableClient_enabledClient_sendsOnlyEnabledAndTheServiceAccoun
 		portal.ServiceAccountsEnabled = serviceAccount
 		remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: portal}}
 		layer := kcLayer(t, remote)
-		result, err := layer.Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+		result, err := kcInvoke(t.Context(), layer, kcWrite("disable_client", kcDisablePortal))
 		if err != nil {
 			t.Fatalf("Invoke: %v", err)
 		}
@@ -69,7 +76,7 @@ func TestKeycloakEnableClient_disabledClient_enablesIt(t *testing.T) {
 	portal.Enabled = false
 	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: portal}}
 	layer := kcLayer(t, remote)
-	result, err := layer.Invoke(t.Context(), kcWrite("enable_client", `{"clientId":"portal","reason":"incident closed"}`))
+	result, err := kcInvoke(t.Context(), layer, kcWrite("enable_client", `{"clientId":"portal","reason":"incident closed"}`))
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -143,7 +150,7 @@ func TestKeycloakWrite_snapshotChanged_refusedWithoutWriting(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			remote := &fakeKeycloak{clients: clients}
-			result, _ := kcLayer(t, remote).Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+			result, _ := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
 			if result.ErrorCode != CodeConnectorSnapshotChanged || len(remote.updates) != 0 {
 				t.Fatalf("result = %+v, updates = %d", result, len(remote.updates))
 			}
@@ -165,7 +172,7 @@ func TestKeycloakWrite_unsupportedClient_refusedWithoutWriting(t *testing.T) {
 			portal := kcPortal()
 			mark(&portal)
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: portal}}
-			result, _ := kcLayer(t, remote).Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+			result, _ := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
 			if result.ErrorCode != CodeConnectorGuardRefused || len(remote.updates) != 0 {
 				t.Fatalf("result = %+v, updates = %d", result, len(remote.updates))
 			}
@@ -190,7 +197,7 @@ func TestKeycloakWrite_alreadyInTheRequestedState_succeedsUnchangedWithoutWritin
 			t.Parallel()
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: c.client}}
 			layer := kcLayer(t, remote)
-			result, err := layer.Invoke(t.Context(), kcWrite(c.op, kcDisablePortal))
+			result, err := kcInvoke(t.Context(), layer, kcWrite(c.op, kcDisablePortal))
 			if err != nil {
 				t.Fatalf("Invoke: %v", err)
 			}
@@ -224,7 +231,7 @@ func TestKeycloakWrite_protectedFieldMoved_needsAttentionNamingIt(t *testing.T) 
 			portal.AttributeKeys = []string{"pkce.code.challenge.method"}
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: portal}, drift: c.drift}
 			layer := kcLayer(t, remote)
-			result, err := layer.Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+			result, err := kcInvoke(t.Context(), layer, kcWrite("disable_client", kcDisablePortal))
 			if err != nil {
 				t.Fatalf("Invoke: %v", err)
 			}
@@ -269,7 +276,7 @@ func TestKeycloakWrite_ambiguousOutcome_readsAgainAndReportsWhatItFinds(t *testi
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()},
 				updateErr: c.err, landed: c.landed}
 			layer := kcLayer(t, remote)
-			result, err := layer.Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+			result, err := kcInvoke(t.Context(), layer, kcWrite("disable_client", kcDisablePortal))
 			if err != nil {
 				t.Fatalf("Invoke: %v", err)
 			}
@@ -296,7 +303,7 @@ func TestKeycloakWrite_ambiguousAndTheRereadFails_outcomeUnknown(t *testing.T) {
 	t.Parallel()
 	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()},
 		updateErr: keycloakRemoteError{status: 504}, landed: true, rereadErr: keycloakRemoteError{status: 503}}
-	result, err := kcLayer(t, remote).Invoke(t.Context(), kcWrite("disable_client", kcDisablePortal))
+	result, err := kcInvoke(t.Context(), kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal))
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
@@ -312,7 +319,7 @@ func TestKeycloakWrite_runCancelledDuringTheWrite_isAnError(t *testing.T) {
 	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
 	remote.drift = func(*KeycloakClient) { cancel() }
 	remote.updateErr, remote.landed = context.Canceled, true
-	if _, err := kcLayer(t, remote).Invoke(ctx, kcWrite("disable_client", kcDisablePortal)); !errors.Is(err, context.Canceled) {
+	if _, err := kcInvoke(ctx, kcLayer(t, remote), kcWrite("disable_client", kcDisablePortal)); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v", err)
 	}
 	// Nothing more is sent for a run that is gone.
