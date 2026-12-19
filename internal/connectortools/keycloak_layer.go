@@ -19,6 +19,7 @@ import (
 type KeycloakRemote interface {
 	Token(ctx context.Context, cfg KeycloakConfig, secret SecretValue) (SecretValue, error)
 	Client(ctx context.Context, cfg KeycloakConfig, access SecretValue, id string) (KeycloakClient, error)
+	UpdateClient(ctx context.Context, cfg KeycloakConfig, access SecretValue, id string, update KeycloakUpdate) error
 }
 
 // KeycloakClients guards one realm's managed clients (NT-021). Every refusal
@@ -68,6 +69,8 @@ func (l *Layer) invokeKeycloakNative(
 			return failed(code), nil
 		}
 		return l.keycloakGet(ctx, instance, call, entry)
+	case "keycloak.disable_client", "keycloak.enable_client":
+		return l.keycloakWrite(ctx, instance, op, call)
 	default:
 		return failed(CodeConnectorUnavailable), nil
 	}
