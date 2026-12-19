@@ -28,7 +28,7 @@ func decodeKeycloakWriteArgs(raw []byte) (keycloakWriteArgs, bool) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	var args keycloakWriteArgs
-	if err := decoder.Decode(&args); err != nil || args.ClientID == "" ||
+	if err := decoder.Decode(&args); err != nil || !keycloakName(args.ClientID) ||
 		strings.TrimSpace(args.Reason) == "" || utf8.RuneCountInString(args.Reason) > maxKeycloakReason {
 		return keycloakWriteArgs{}, false
 	}
@@ -36,33 +36,48 @@ func decodeKeycloakWriteArgs(raw []byte) (keycloakWriteArgs, bool) {
 }
 
 /*
-keycloakWrite disables or re-enables one managed client (NT-021, "How one
+keycloakWrite disables or re-enables one client in reach (NT-021, "How one
 write runs"). The guards come first and touch no network; a write nobody
 decided is refused whatever the policy says, because an allow policy must not
-let the connector switch an application off unattended.
+let the connector switch an application off unattended. The lookup then
+fixes the internal id for the rest of the call.
 */
 func (l *Layer) keycloakWrite(
 	ctx context.Context, instance Instance, op connectors.Operation, call engine.Call,
 ) (engine.ToolResult, error) {
 	cfg := instance.Keycloak
-	entry, code := keycloakWriteEntry(instance, op, call)
-	if code != "" {
-		return failed(code), nil
+	clientID, stop := keycloakWriteTarget(instance, op, call)
+	if stop.rule != "" {
+		return l.keycloakRefused(ctx, call, op, stop.rule)
+	}
+	if stop.code != "" {
+		return failed(stop.code), nil
 	}
 	access, err := l.keycloak.remote.Token(ctx, cfg, SecretValue{value: instance.Token})
 	if err != nil {
 		return keycloakFailure(err)
 	}
-	before, code, err := l.keycloakPreflight(ctx, cfg, access, entry)
-	if err != nil || code != "" {
-		return keycloakRefusal(code, err)
+	resolved, err := l.keycloak.remote.Lookup(ctx, cfg, access, clientID)
+	if err != nil {
+		return keycloakFailure(err)
 	}
-	w := keycloakWritten{op: op.ID, entry: entry, target: op.ID == "keycloak.enable_client"}
+	target := keycloakTarget{ID: resolved.ID, ClientID: clientID}
+	before, stop, err := l.keycloakPreflight(ctx, cfg, access, target)
+	if err != nil {
+		return keycloakFailure(err)
+	}
+	if stop.rule != "" {
+		return l.keycloakRefused(ctx, call, op, stop.rule)
+	}
+	if stop.code != "" {
+		return failed(stop.code), nil
+	}
+	w := keycloakWritten{op: op.ID, entry: target, target: op.ID == "keycloak.enable_client"}
 	if before.Enabled == w.target {
 		return l.keycloakDone(ctx, call, w, before)
 	}
 	update := KeycloakUpdate{Enabled: w.target, ServiceAccountsEnabled: before.ServiceAccountsEnabled}
-	err = l.keycloak.remote.UpdateClient(ctx, cfg, access, entry.ID, update)
+	err = l.keycloak.remote.UpdateClient(ctx, cfg, access, target.ID, update)
 	if ctx.Err() != nil {
 		return engine.ToolResult{}, ctx.Err()
 	}
@@ -74,71 +89,67 @@ func (l *Layer) keycloakWrite(
 }
 
 /*
-keycloakWriteEntry is every local guard of a write, in order, before any
-network call: the arguments, the managed list, the refused clients, a
-person's decision, and the contract that person approved.
+keycloakWriteTarget is every local guard of a write, in order, before any
+network call: the arguments and the name rule, the reach, a person's
+decision, and the contract that person approved.
 
 The contract is checked here as well as in Reserve because the worker reloads
-its instances between the two: a call approved for one endpoint or client
-must not run under the configuration that replaced it.
+its instances between the two: a call approved for one endpoint or name must
+not run under the configuration that replaced it.
 */
-func keycloakWriteEntry(
-	instance Instance, op connectors.Operation, call engine.Call,
-) (KeycloakManagedClient, string) {
-	cfg := instance.Keycloak
+func keycloakWriteTarget(instance Instance, op connectors.Operation, call engine.Call) (string, keycloakStop) {
 	args, ok := decodeKeycloakWriteArgs(call.Args)
 	if !ok {
-		return KeycloakManagedClient{}, CodeConnectorBadArguments
+		return "", keycloakStop{code: CodeConnectorBadArguments}
 	}
-	entry, managed := cfg.managed(args.ClientID)
-	if !managed || keycloakRefused(cfg, entry.ClientID) {
-		return KeycloakManagedClient{}, CodeConnectorGuardRefused
+	if rule := keycloakReach(instance.Keycloak, args.ClientID); rule != "" {
+		return "", keycloakStop{code: CodeConnectorGuardRefused, rule: rule}
 	}
 	if call.DecidedBy == "" {
-		return KeycloakManagedClient{}, CodeConnectorNeedsDecision
+		return "", keycloakStop{code: CodeConnectorNeedsDecision}
 	}
 	if keycloakApprovalBinding(instance, op, call) != call.ContractDigest {
-		return KeycloakManagedClient{}, CodeConnectorContractChanged
+		return "", keycloakStop{code: CodeConnectorContractChanged}
 	}
-	return entry, ""
+	return args.ClientID, keycloakStop{}
+}
+
+// keycloakTarget is the client one write acts on: the name the call carries
+// and the internal id its lookup resolved, fixed for the rest of the call.
+type keycloakTarget struct {
+	ID       string
+	ClientID string
 }
 
 // keycloakWritten is what one write knows about itself as it runs.
 type keycloakWritten struct {
 	op        string
-	entry     KeycloakManagedClient
+	entry     keycloakTarget
 	target    bool
 	changed   bool
 	ambiguous bool
 }
 
-// keycloakPreflight reads the pinned client and answers the code that stops
-// the write: gone or renamed is a changed snapshot, never a lookup by name;
-// a client the update would damage is refused.
+// keycloakPreflight reads the resolved id and answers what stops the write:
+// gone or renamed since the lookup is a changed snapshot, never a second
+// lookup; a client the update would damage is refused as unsupported.
 func (l *Layer) keycloakPreflight(
-	ctx context.Context, cfg KeycloakConfig, access SecretValue, entry KeycloakManagedClient,
-) (KeycloakClient, string, error) {
-	client, err := l.keycloak.remote.Client(ctx, cfg, access, entry.ID)
+	ctx context.Context, cfg KeycloakConfig, access SecretValue, target keycloakTarget,
+) (KeycloakClient, keycloakStop, error) {
+	client, err := l.keycloak.remote.Client(ctx, cfg, access, target.ID)
 	if errors.Is(err, errKeycloakClientMissing) {
-		return KeycloakClient{}, CodeConnectorSnapshotChanged, nil
+		return KeycloakClient{}, keycloakStop{code: CodeConnectorSnapshotChanged}, nil
 	}
 	if err != nil {
-		return KeycloakClient{}, "", err
+		return KeycloakClient{}, keycloakStop{}, err
 	}
-	switch keycloakState(entry, client) {
+	switch keycloakState(target.ClientID, client) {
 	case keycloakRenamed:
-		return KeycloakClient{}, CodeConnectorSnapshotChanged, nil
+		return KeycloakClient{}, keycloakStop{code: CodeConnectorSnapshotChanged}, nil
 	case keycloakUnsupported:
-		return KeycloakClient{}, CodeConnectorGuardRefused, nil
+		return KeycloakClient{}, keycloakStop{code: CodeConnectorGuardRefused, rule: keycloakUnsupported}, nil
 	}
-	return client, "", nil
-}
-
-func keycloakRefusal(code string, err error) (engine.ToolResult, error) {
-	if err != nil {
-		return keycloakFailure(err)
-	}
-	return failed(code), nil
+	return client, keycloakStop{}, nil
 }
 
 // keycloakAmbiguous says whether the write may have reached Keycloak with no
@@ -182,7 +193,7 @@ func (l *Layer) keycloakVerify(
 // keycloakMoved names the fields an update must leave alone that differ.
 func keycloakMoved(before, after KeycloakClient) []string {
 	var moved []string
-	if !strings.EqualFold(before.ID, after.ID) || before.ClientID != after.ClientID {
+	if before.ID != after.ID || before.ClientID != after.ClientID {
 		moved = append(moved, "clientId")
 	}
 	if before.ServiceAccountsEnabled != after.ServiceAccountsEnabled {
@@ -233,7 +244,7 @@ func keycloakWriteSchema() map[string]any {
 		"properties": map[string]any{
 			"clientId": map[string]any{
 				"type":        "string",
-				"description": "The clientId of one managed client, exactly as listed. Any other client is refused.",
+				"description": "The exact clientId of a client in reach, as list_clients shows it.",
 			},
 			"reason": map[string]any{
 				"type":        "string",

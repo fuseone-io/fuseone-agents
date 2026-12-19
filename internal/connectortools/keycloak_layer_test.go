@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -11,85 +12,15 @@ import (
 	"github.com/fuseone/agents/internal/engine"
 )
 
-// fakeKeycloak answers by internal id and counts every network call, so a
-// guard that must act before the network can be proven to. An update applies
-// the way Keycloak 17 does: a false serviceAccountsEnabled removes the
-// service account, so a body that did not echo the read is caught here too.
-type fakeKeycloak struct {
-	clients   map[string]KeycloakClient
-	tokenErr  error
-	clientErr error
-	tokens    int
-	reads     []string
-	secrets   []string
-	updates   []KeycloakUpdate
-	// updateErr is what the update answers; landed says whether it applied
-	// anyway, which is what makes an outcome ambiguous.
-	updateErr error
-	landed    bool
-	// drift runs on the stored client after an update applies: a field the
-	// mechanism must not touch, moved by the server.
-	drift func(*KeycloakClient)
-	// rereadErr answers every read made after an update.
-	rereadErr error
-}
-
-func (f *fakeKeycloak) UpdateClient(
-	_ context.Context, _ KeycloakConfig, access SecretValue, id string, update KeycloakUpdate,
-) error {
-	f.updates = append(f.updates, update)
-	if access.value != "ACCESS" {
-		return errors.New("no access token")
-	}
-	if f.updateErr != nil && !f.landed {
-		return f.updateErr
-	}
-	client, ok := f.clients[id]
-	if !ok {
-		return keycloakRemoteError{status: 404}
-	}
-	client.Enabled = update.Enabled
-	client.ServiceAccountsEnabled = update.ServiceAccountsEnabled
-	if f.drift != nil {
-		f.drift(&client)
-	}
-	f.clients[id] = client
-	return f.updateErr
-}
-
-func (f *fakeKeycloak) Token(_ context.Context, _ KeycloakConfig, secret SecretValue) (SecretValue, error) {
-	f.tokens++
-	f.secrets = append(f.secrets, secret.value)
-	if f.tokenErr != nil {
-		return SecretValue{}, f.tokenErr
-	}
-	return SecretValue{value: "ACCESS"}, nil
-}
-
-func (f *fakeKeycloak) Client(_ context.Context, _ KeycloakConfig, access SecretValue, id string) (KeycloakClient, error) {
-	f.reads = append(f.reads, id)
-	if access.value != "ACCESS" {
-		return KeycloakClient{}, errors.New("no access token")
-	}
-	if f.clientErr != nil {
-		return KeycloakClient{}, f.clientErr
-	}
-	if f.rereadErr != nil && len(f.updates) > 0 {
-		return KeycloakClient{}, f.rereadErr
-	}
-	client, ok := f.clients[id]
-	if !ok {
-		return KeycloakClient{}, errKeycloakClientMissing
-	}
-	return client, nil
-}
-
-func (f *fakeKeycloak) calls() int { return f.tokens + len(f.reads) + len(f.updates) }
-
 func kcLayer(t *testing.T, remote *fakeKeycloak) *Layer {
 	t.Helper()
+	return kcLayerWith(t, remote, validKeycloakInstance())
+}
+
+func kcLayerWith(t *testing.T, remote *fakeKeycloak, instance Instance) *Layer {
+	t.Helper()
 	layer := New(nil, nil, engine.NewMemoryContent(), nil).WithKeycloak(NewKeycloakClients(remote))
-	if err := layer.SetInstances([]Instance{validKeycloakInstance()}); err != nil {
+	if err := layer.SetInstances([]Instance{instance}); err != nil {
 		t.Fatalf("SetInstances: %v", err)
 	}
 	return layer
@@ -103,11 +34,8 @@ func kcCall(op, args string) engine.Call {
 	return engine.Call{Tool: domain.ToolID("keycloak.sso." + op), RunID: "run-1", Seq: 3, Args: []byte(args)}
 }
 
-func kcResult(t *testing.T, layer *Layer, result engine.ToolResult) map[string]any {
+func kcDecode(t *testing.T, layer *Layer, result engine.ToolResult) map[string]any {
 	t.Helper()
-	if result.Failed {
-		t.Fatalf("result failed: %s", result.ErrorCode)
-	}
 	raw, err := layer.content.Get(t.Context(), result.ResultRef)
 	if err != nil {
 		t.Fatalf("content: %v", err)
@@ -119,7 +47,32 @@ func kcResult(t *testing.T, layer *Layer, result engine.ToolResult) map[string]a
 	return out
 }
 
-func TestKeycloakGetClient_managedClient_readsByInternalIDWithTheSealedSecret(t *testing.T) {
+func kcResult(t *testing.T, layer *Layer, result engine.ToolResult) map[string]any {
+	t.Helper()
+	if result.Failed {
+		t.Fatalf("result failed: %s", result.ErrorCode)
+	}
+	return kcDecode(t, layer, result)
+}
+
+// kcRefusedBy asserts a guard refusal that names its rule and touched
+// nothing on the network.
+func kcRefusedBy(t *testing.T, layer *Layer, remote *fakeKeycloak, result engine.ToolResult, rule string) {
+	t.Helper()
+	if !result.Failed || result.ErrorCode != CodeConnectorGuardRefused {
+		t.Fatalf("result = %+v, want a guard refusal", result)
+	}
+	if got := kcDecode(t, layer, result)["refused"]; got != rule {
+		t.Fatalf("refused = %v, want %s", got, rule)
+	}
+	if remote.calls() != 0 {
+		t.Fatalf("%d network calls before the refusal", remote.calls())
+	}
+}
+
+// The worker resolves the name it was given, with the sealed secret, and
+// reads nothing else.
+func TestKeycloakGetClient_inReach_resolvesByExactClientIDWithTheSealedSecret(t *testing.T) {
 	t.Parallel()
 	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
 	layer := kcLayer(t, remote)
@@ -128,8 +81,8 @@ func TestKeycloakGetClient_managedClient_readsByInternalIDWithTheSealedSecret(t 
 		t.Fatalf("Invoke: %v", err)
 	}
 	out := kcResult(t, layer, result)
-	if len(remote.reads) != 1 || remote.reads[0] != kcPortalID {
-		t.Fatalf("reads = %v, want the pinned internal id", remote.reads)
+	if len(remote.lookups) != 1 || remote.lookups[0] != "portal" || len(remote.searches) != 0 {
+		t.Fatalf("lookups = %v, searches = %v", remote.lookups, remote.searches)
 	}
 	if len(remote.secrets) != 1 || remote.secrets[0] != "CANARY-secret" {
 		t.Fatalf("token asked with %v", remote.secrets)
@@ -139,109 +92,100 @@ func TestKeycloakGetClient_managedClient_readsByInternalIDWithTheSealedSecret(t 
 		client["name"] != "Portal" {
 		t.Fatalf("client = %v", client)
 	}
-	// Name and description are remote text: the taint check must keep
-	// seeing them.
 	if !result.Labels.Has(domain.LabelUntrusted) {
-		t.Fatal("remote text came back without the untrusted label")
+		t.Fatal("a client read from Keycloak came back without the untrusted label")
 	}
 }
 
-// Every refusal below happens before any network call: the connector is not
-// a way to browse the realm, and a built-in client is never even read.
-func TestKeycloakGetClient_unmanagedOrBadArguments_refusedBeforeTheNetwork(t *testing.T) {
+func TestKeycloakGetClient_notInTheRealm_isNotFound(t *testing.T) {
 	t.Parallel()
-	cases := map[string]struct{ args, code string }{
-		"not managed":          {`{"clientId":"admin-portal"}`, CodeConnectorGuardRefused},
-		"a built-in":           {`{"clientId":"admin-cli"}`, CodeConnectorGuardRefused},
-		"the connector itself": {`{"clientId":"fuseone-agent"}`, CodeConnectorGuardRefused},
-		"near match":           {`{"clientId":"Portal"}`, CodeConnectorGuardRefused},
-		"internal id instead":  {`{"clientId":"` + kcPortalID + `"}`, CodeConnectorGuardRefused},
-		"no client id":         {`{}`, CodeConnectorBadArguments},
-		"unknown field":        {`{"clientId":"portal","realm":"master"}`, CodeConnectorBadArguments},
-		"trailing data":        {`{"clientId":"portal"}{}`, CodeConnectorBadArguments},
+	remote := &fakeKeycloak{clients: map[string]KeycloakClient{}}
+	result, _ := kcLayer(t, remote).Invoke(t.Context(), kcCall("get_client", `{"clientId":"portal"}`))
+	if result.ErrorCode != CodeConnectorUpstreamNotFound {
+		t.Fatalf("result = %+v", result)
 	}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
+}
+
+// Each rule refuses before the network and says which rule it was. Every
+// case is a value a weaker rule would let through.
+func TestKeycloakGetClient_outOfReach_refusedNamingTheRule(t *testing.T) {
+	t.Parallel()
+	instance := validKeycloakInstance()
+	instance.Keycloak.ClientPrefixes = append(instance.Keycloak.ClientPrefixes, "a", "fuse")
+	cases := map[string]string{
+		"zeta-portal":   keycloakOutOfReach,
+		"Portal":        keycloakOutOfReach,
+		"billing":       keycloakOutOfReach,
+		kcPortalID:      keycloakOutOfReach,
+		"billing-core":  keycloakExcluded,
+		"account":       keycloakBuiltIn,
+		"admin-cli":     keycloakBuiltIn,
+		"fuseone-agent": keycloakBuiltIn,
+	}
+	for clientID, rule := range cases {
+		t.Run(clientID, func(t *testing.T) {
 			t.Parallel()
 			remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
-			result, err := kcLayer(t, remote).Invoke(t.Context(), kcCall("get_client", c.args))
+			layer := kcLayerWith(t, remote, instance)
+			result, err := layer.Invoke(t.Context(), kcCall("get_client", fmt.Sprintf(`{"clientId":%q}`, clientID)))
 			if err != nil {
 				t.Fatalf("Invoke: %v", err)
 			}
-			if !result.Failed || result.ErrorCode != c.code {
-				t.Fatalf("result = %+v, want %s", result, c.code)
-			}
-			if remote.calls() != 0 {
-				t.Fatalf("%d network calls before the refusal", remote.calls())
-			}
+			kcRefusedBy(t, layer, remote, result, rule)
 		})
 	}
 }
 
-// A built-in that reached a stored list some other way — a list older than
-// the rule — is still refused at call time.
-func TestKeycloakGetClient_builtInInAStoredList_refusedAtCallTime(t *testing.T) {
+// Under a reach the argument itself reaches Keycloak's URL, so every name
+// the agent sends is held to the clientId rule before the token is asked.
+func TestKeycloakInvoke_badNames_refusedBeforeTheToken(t *testing.T) {
 	t.Parallel()
-	remote := &fakeKeycloak{}
-	instance := validKeycloakInstance()
-	instance.Keycloak.ManagedClients[0].ClientID = "realm-management"
-	layer := New(nil, nil, engine.NewMemoryContent(), nil).WithKeycloak(NewKeycloakClients(remote))
-	if err := layer.SetInstances([]Instance{instance}); err != nil {
-		t.Fatalf("SetInstances: %v", err)
+	long := `"portal` + strings.Repeat("x", maxKeycloakNameChars) + `"`
+	names := map[string]string{
+		"control character": `"portal\u0000x"`,
+		"newline":           `"portal\nx"`,
+		"space around":      `" portal"`,
+		"trailing space":    `"portal "`,
+		"past the limit":    long,
+		"empty":             `""`,
 	}
-	result, _ := layer.Invoke(t.Context(), kcCall("get_client", `{"clientId":"realm-management"}`))
-	if result.ErrorCode != CodeConnectorGuardRefused || remote.calls() != 0 {
-		t.Fatalf("result = %+v, calls = %d", result, remote.calls())
+	ops := map[string]string{
+		"get_client":     `{"clientId":%s}`,
+		"disable_client": `{"clientId":%s,"reason":"r"}`,
+		"enable_client":  `{"clientId":%s,"reason":"r"}`,
+		"list_clients":   `{"clientIdPrefix":%s}`,
+	}
+	for op, shape := range ops {
+		for name, value := range names {
+			t.Run(op+"/"+name, func(t *testing.T) {
+				t.Parallel()
+				remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
+				call := kcCall(op, fmt.Sprintf(shape, value))
+				call.DecidedBy = "usr_ana"
+				result, err := kcLayer(t, remote).Invoke(t.Context(), call)
+				if err != nil {
+					t.Fatalf("Invoke: %v", err)
+				}
+				if result.ErrorCode != CodeConnectorBadArguments || remote.calls() != 0 {
+					t.Fatalf("result = %+v, calls = %d", result, remote.calls())
+				}
+			})
+		}
 	}
 }
 
-func TestKeycloakListClients_eachManagedEntry_reportsItsState(t *testing.T) {
+func TestKeycloakGetClient_malformedArguments_refusedBeforeTheNetwork(t *testing.T) {
 	t.Parallel()
-	renamed := KeycloakClient{ID: kcBillingID, ClientID: "billing-v2", Enabled: true}
-	cases := map[string]struct {
-		billing *KeycloakClient
-		state   string
-	}{
-		"present":                 {&KeycloakClient{ID: kcBillingID, ClientID: "billing-api", Enabled: false}, "present"},
-		"missing":                 {nil, "missing"},
-		"renamed":                 {&renamed, "renamed"},
-		"authorization services":  {&KeycloakClient{ID: kcBillingID, ClientID: "billing-api", AuthorizationServicesEnabled: true}, "unsupported"},
-		"secret rotation running": {&KeycloakClient{ID: kcBillingID, ClientID: "billing-api", Rotating: true}, "unsupported"},
-	}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			clients := map[string]KeycloakClient{kcPortalID: kcPortal()}
-			if c.billing != nil {
-				clients[kcBillingID] = *c.billing
-			}
-			remote := &fakeKeycloak{clients: clients}
-			layer := kcLayer(t, remote)
-			result, err := layer.Invoke(t.Context(), kcCall("list_clients", `{}`))
-			if err != nil {
-				t.Fatalf("Invoke: %v", err)
-			}
-			listed, _ := kcResult(t, layer, result)["clients"].([]any)
-			if len(listed) != 2 || remote.tokens != 1 {
-				t.Fatalf("listed = %v, tokens = %d", listed, remote.tokens)
-			}
-			first, second := listed[0].(map[string]any), listed[1].(map[string]any)
-			if first["clientId"] != "portal" || first["state"] != "present" {
-				t.Fatalf("first = %v", first)
-			}
-			if second["clientId"] != "billing-api" || second["id"] != kcBillingID || second["state"] != c.state {
-				t.Fatalf("second = %v, want state %s", second, c.state)
-			}
-		})
-	}
-}
-
-func TestKeycloakListClients_arguments_refused(t *testing.T) {
-	t.Parallel()
-	remote := &fakeKeycloak{}
-	result, _ := kcLayer(t, remote).Invoke(t.Context(), kcCall("list_clients", `{"realm":"master"}`))
-	if result.ErrorCode != CodeConnectorBadArguments || remote.calls() != 0 {
-		t.Fatalf("result = %+v, calls = %d", result, remote.calls())
+	for name, args := range map[string]string{
+		"no client id":  `{}`,
+		"unknown field": `{"clientId":"portal","realm":"master"}`,
+		"trailing data": `{"clientId":"portal"}{}`,
+	} {
+		remote := &fakeKeycloak{}
+		result, _ := kcLayer(t, remote).Invoke(t.Context(), kcCall("get_client", args))
+		if result.ErrorCode != CodeConnectorBadArguments || remote.calls() != 0 {
+			t.Fatalf("%s: result = %+v, calls = %d", name, result, remote.calls())
+		}
 	}
 }
 
@@ -251,12 +195,13 @@ func TestKeycloakInvoke_remoteFailures_mapToAClassNeverTheBody(t *testing.T) {
 		token, client error
 		code          string
 	}{
-		"token refused":   {keycloakRemoteError{status: 401}, nil, CodeConnectorUpstreamAuth},
-		"bad request":     {keycloakRemoteError{status: 400}, nil, CodeConnectorUpstreamAuth},
-		"read forbidden":  {nil, keycloakRemoteError{status: 403}, CodeConnectorUpstreamAuth},
-		"realm not found": {keycloakRemoteError{status: 404}, nil, CodeConnectorUpstreamNotFound},
-		"server error":    {nil, keycloakRemoteError{status: 503}, CodeConnectorUpstreamFailed},
-		"network":         {nil, errors.New("connector: Keycloak request failed"), CodeConnectorUpstreamFailed},
+		"token refused":    {keycloakRemoteError{status: 401}, nil, CodeConnectorUpstreamAuth},
+		"bad request":      {keycloakRemoteError{status: 400}, nil, CodeConnectorUpstreamAuth},
+		"read forbidden":   {nil, keycloakRemoteError{status: 403}, CodeConnectorUpstreamAuth},
+		"realm not found":  {keycloakRemoteError{status: 404}, nil, CodeConnectorUpstreamNotFound},
+		"server error":     {nil, keycloakRemoteError{status: 503}, CodeConnectorUpstreamFailed},
+		"network":          {nil, errors.New("connector: Keycloak request failed"), CodeConnectorUpstreamFailed},
+		"ambiguous lookup": {nil, errKeycloakAmbiguousLookup, CodeConnectorUpstreamFailed},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -293,16 +238,16 @@ func TestKeycloakInvoke_noRuntime_unavailable(t *testing.T) {
 	}
 }
 
-// The model is told which clients exist, so it names one instead of
-// guessing; the realm and address stay out of what it reads.
-func TestKeycloakSchema_describesTheManagedClients(t *testing.T) {
+// The model is told which names are in reach, so it can say what is out of
+// it; the realm and address stay out of what it reads.
+func TestKeycloakSchema_describesThePrefixes(t *testing.T) {
 	t.Parallel()
 	layer := kcLayer(t, &fakeKeycloak{})
 	_, description, schema, ok := layer.Schema("keycloak.sso.get_client")
 	if !ok || schema == nil {
 		t.Fatal("get_client has no schema")
 	}
-	if !strings.Contains(description, "portal") || !strings.Contains(description, "billing-api") {
+	if !strings.Contains(description, `"portal"`) || !strings.Contains(description, `"billing-"`) {
 		t.Fatalf("description = %q", description)
 	}
 	if strings.Contains(description, "sso.example") || strings.Contains(description, "customers") {
@@ -310,19 +255,12 @@ func TestKeycloakSchema_describesTheManagedClients(t *testing.T) {
 	}
 }
 
-// A built-in in an older stored list is neither read nor listed.
-func TestKeycloakListClients_builtInInAStoredList_neverRead(t *testing.T) {
+func TestKeycloakSchema_noPrefixes_saysNothingIsInReach(t *testing.T) {
 	t.Parallel()
-	remote := &fakeKeycloak{clients: map[string]KeycloakClient{kcPortalID: kcPortal()}}
 	instance := validKeycloakInstance()
-	instance.Keycloak.ManagedClients[1].ClientID = "security-admin-console"
-	layer := New(nil, nil, engine.NewMemoryContent(), nil).WithKeycloak(NewKeycloakClients(remote))
-	if err := layer.SetInstances([]Instance{instance}); err != nil {
-		t.Fatalf("SetInstances: %v", err)
-	}
-	result, _ := layer.Invoke(t.Context(), kcCall("list_clients", `{}`))
-	listed, _ := kcResult(t, layer, result)["clients"].([]any)
-	if len(listed) != 1 || len(remote.reads) != 1 || remote.reads[0] != kcPortalID {
-		t.Fatalf("listed = %v, reads = %v", listed, remote.reads)
+	instance.Keycloak.ClientPrefixes = nil
+	_, description, _, _ := kcLayerWith(t, &fakeKeycloak{}, instance).Schema("keycloak.sso.disable_client")
+	if !strings.Contains(description, "no clients") {
+		t.Fatalf("description = %q", description)
 	}
 }

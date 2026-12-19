@@ -131,18 +131,29 @@ func (c *HTTPKeycloakClient) Client(
 	return decodeKeycloakClient(body)
 }
 
+// keycloakClientRep is the part of Keycloak's client representation the
+// connector reads. Every other field, the secret included, is never decoded.
+type keycloakClientRep struct {
+	ID                           string                     `json:"id"`
+	ClientID                     string                     `json:"clientId"`
+	Name                         string                     `json:"name"`
+	Description                  string                     `json:"description"`
+	Enabled                      bool                       `json:"enabled"`
+	ServiceAccountsEnabled       bool                       `json:"serviceAccountsEnabled"`
+	AuthorizationServicesEnabled bool                       `json:"authorizationServicesEnabled"`
+	Attributes                   map[string]json.RawMessage `json:"attributes"`
+}
+
 func decodeKeycloakClient(body []byte) (KeycloakClient, error) {
-	var decoded struct {
-		ID                           string                     `json:"id"`
-		ClientID                     string                     `json:"clientId"`
-		Name                         string                     `json:"name"`
-		Description                  string                     `json:"description"`
-		Enabled                      bool                       `json:"enabled"`
-		ServiceAccountsEnabled       bool                       `json:"serviceAccountsEnabled"`
-		AuthorizationServicesEnabled bool                       `json:"authorizationServicesEnabled"`
-		Attributes                   map[string]json.RawMessage `json:"attributes"`
+	var decoded keycloakClientRep
+	if err := json.Unmarshal(body, &decoded); err != nil {
+		return KeycloakClient{}, fmt.Errorf("connector: Keycloak returned an unusable client")
 	}
-	if err := json.Unmarshal(body, &decoded); err != nil || decoded.ID == "" {
+	return projectKeycloakClient(decoded)
+}
+
+func projectKeycloakClient(decoded keycloakClientRep) (KeycloakClient, error) {
+	if decoded.ID == "" {
 		return KeycloakClient{}, fmt.Errorf("connector: Keycloak returned an unusable client")
 	}
 	return KeycloakClient{

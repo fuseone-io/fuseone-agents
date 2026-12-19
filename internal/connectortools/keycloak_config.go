@@ -224,17 +224,6 @@ func keycloakBaseURL(cfg KeycloakConfig) string {
 	return strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 }
 
-// managed finds the entry the agent named. The clientId is how the model
-// names a client; the internal id is what every request then targets.
-func (c KeycloakConfig) managed(clientID string) (KeycloakManagedClient, bool) {
-	for _, entry := range c.ManagedClients {
-		if entry.ClientID == clientID {
-			return entry, true
-		}
-	}
-	return KeycloakManagedClient{}, false
-}
-
 func storedKeycloak(cfg *KeycloakConfig) KeycloakConfig {
 	if cfg == nil {
 		return KeycloakConfig{}
