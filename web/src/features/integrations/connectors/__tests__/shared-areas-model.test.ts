@@ -7,7 +7,7 @@ const keycloak: ConnectorInstanceDetail = {
   hasToken: true, updatedBy: "usr_ana", updatedAt: "2026-12-18T00:00:00Z",
   keycloak: {
     baseUrl: "https://sso.example/auth", realm: "customers", clientId: "fuseone-agent",
-    managedClients: [{ id: "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", clientId: "portal" }],
+    clientPrefixes: ["portal"], excludedClientIds: ["portal-core"],
   },
   sharedWith: ["fin"],
 };

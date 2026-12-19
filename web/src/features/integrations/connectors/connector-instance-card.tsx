@@ -119,12 +119,15 @@ function KeycloakFacts({
   instance: ConnectorInstance;
   t: TFunction;
 }) {
+  // A name is machine text; "no client" is the console's own words.
+  const prefixes = instance.keycloak?.clientPrefixes ?? [];
   return (
     <>
       <Fact label={t("connectors.keycloakRealm")} value={instance.keycloak?.realm ?? ""} mono />
       <Fact
-        label={t("connectors.keycloakManaged")}
-        value={String(instance.keycloak?.managedClients?.length ?? 0)}
+        label={t("connectors.keycloakPrefixes")}
+        value={prefixes.join(", ") || t("connectors.keycloakNoReach")}
+        mono={prefixes.length > 0}
       />
       <Fact label={t("connectors.token")} value={tokenState(instance, t)} />
       <Fact label={t("connectors.updatedAt")} value={updated(instance, t)} />

@@ -9,14 +9,12 @@ import {
   type ConnectorInstanceSaveInput,
 } from "@/features/integrations/connectors/connector-instance-model";
 import {
-  clientsNotIn,
-  keycloakManagedField,
-  keycloakManagedIssues,
-  type KeycloakManagedValue,
-} from "@/features/integrations/connectors/keycloak-managed-model";
+  keycloakNames,
+  keycloakReachIssues,
+} from "@/features/integrations/connectors/keycloak-reach-model";
 
 /**
- * One Keycloak realm whose listed clients agents may read, disable and
+ * One Keycloak realm whose clients in reach agents may read, disable and
  * re-enable (NT-021). The connector logs in as its own confidential client;
  * that client's secret is the sealed token, never prefilled.
  */
@@ -34,14 +32,16 @@ export const keycloakInstanceSchema = z
       .regex(/^https?:\/\/[^\s/?#@]+(\/[^\s?#]*)?$/, "connectors.keycloakBaseUrlInvalid"),
     realm: z.string(),
     clientId: z.string().trim().min(1, "connectors.keycloakClientIdRequired"),
-    managed: keycloakManagedField,
+    // One name a line: prefixes in reach, and exact clientIds kept out.
+    clientPrefixes: z.string(),
+    excludedClientIds: z.string(),
     token: z.string(),
     clearToken: z.boolean(),
   })
   .superRefine((values, ctx) => {
     const realm = realmIssue(values.realm.trim());
     if (realm) ctx.addIssue({ code: "custom", path: ["realm"], message: realm });
-    for (const issue of keycloakManagedIssues(values.managed, values.clientId)) {
+    for (const issue of keycloakReachIssues(values.clientPrefixes, values.excludedClientIds)) {
       ctx.addIssue({ code: "custom", ...issue });
     }
     if (values.scopeKind !== "installation" && values.company.trim() === "") {
@@ -78,7 +78,8 @@ export function keycloakInstanceDefaults(
     baseUrl: keycloak?.baseUrl ?? "",
     realm: keycloak?.realm ?? "",
     clientId: keycloak?.clientId ?? "",
-    managed: (keycloak?.managedClients ?? []).map(({ clientId, id }) => ({ clientId, id })),
+    clientPrefixes: (keycloak?.clientPrefixes ?? []).join("\n"),
+    excludedClientIds: (keycloak?.excludedClientIds ?? []).join("\n"),
     token: "",
     clearToken: false,
   };
@@ -114,14 +115,6 @@ function endpointMoved(values: KeycloakInstanceValues, stored: ConnectorInstance
   );
 }
 
-/** The clientIds a save adds to what is stored; all of them, when nothing is. */
-export function keycloakAddedClients(
-  managed: KeycloakManagedValue[],
-  stored: ConnectorInstance | null,
-): string[] {
-  return clientsNotIn(managed, stored?.keycloak?.managedClients ?? []);
-}
-
 export function keycloakInstancePayload(values: KeycloakInstanceValues): ConnectorInstanceSaveInput {
   const body: ConnectorInstanceInput = {
     connector: "keycloak",
@@ -131,10 +124,8 @@ export function keycloakInstancePayload(values: KeycloakInstanceValues): Connect
       baseUrl: values.baseUrl.trim(),
       realm: values.realm.trim(),
       clientId: values.clientId.trim(),
-      managedClients: values.managed.map((entry) => ({
-        id: entry.id.trim(),
-        clientId: entry.clientId.trim(),
-      })),
+      clientPrefixes: keycloakNames(values.clientPrefixes),
+      excludedClientIds: keycloakNames(values.excludedClientIds),
     },
   };
   applyConnectorScope(body, values);

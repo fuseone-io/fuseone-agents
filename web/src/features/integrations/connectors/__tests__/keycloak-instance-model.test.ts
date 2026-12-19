@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectorInstance } from "@/features/integrations/api";
 import {
-  keycloakAddedClients,
   keycloakInstanceDefaults,
   keycloakInstancePayload,
   keycloakInstanceSchema,
   keycloakTokenIssue,
   type KeycloakInstanceValues,
 } from "@/features/integrations/connectors/keycloak-instance-model";
-
-const portalID = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
-const billingID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+import { keycloakWidened } from "@/features/integrations/connectors/keycloak-reach-model";
 
 const stored: ConnectorInstance = {
   name: "sso",
@@ -25,7 +22,8 @@ const stored: ConnectorInstance = {
     baseUrl: "https://sso.example/auth",
     realm: "customers",
     clientId: "fuseone-agent",
-    managedClients: [{ id: portalID, clientId: "portal" }],
+    clientPrefixes: ["portal", "billing-"],
+    excludedClientIds: ["billing-core"],
   },
 };
 
@@ -54,7 +52,8 @@ describe("the keycloak instance model", () => {
           baseUrl: "https://sso.example/auth",
           realm: "customers",
           clientId: "fuseone-agent",
-          managedClients: [{ id: portalID, clientId: "portal" }],
+          clientPrefixes: ["portal", "billing-"],
+          excludedClientIds: ["billing-core"],
         },
       },
     });
@@ -82,34 +81,40 @@ describe("the keycloak instance model", () => {
     expect(issues({ realm })).toEqual(["connectors.keycloakRealmInvalid"]);
   });
 
-  it("refuses a managed entry whose internal id is not a UUID", () => {
-    expect(issues({ managed: [{ clientId: "portal", id: "portal" }] })).toEqual([
-      "connectors.keycloakManagedIdInvalid",
-    ]);
+  it("reads one name a line, trimmed, blank lines dropped", () => {
+    const body = keycloakInstancePayload(values({ clientPrefixes: " teste- \n\n portal\r\n", excludedClientIds: "\n" }));
+    expect(body.body.keycloak?.clientPrefixes).toEqual(["teste-", "portal"]);
+    expect(body.body.keycloak?.excludedClientIds).toEqual([]);
   });
 
-  it.each(["account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console", "fuseone-agent"])(
-    "refuses to manage %s",
-    (clientId) => {
-      expect(issues({ managed: [{ clientId, id: billingID }] })).toEqual([
-        "connectors.keycloakManagedRefused",
-      ]);
-    },
-  );
-
-  it("refuses a client listed twice, by clientId or by internal id in any case", () => {
-    const twiceByName = [{ clientId: "portal", id: portalID }, { clientId: "portal", id: billingID }];
-    const twiceByID = [{ clientId: "portal", id: portalID }, { clientId: "billing", id: portalID.toUpperCase() }];
-    expect(issues({ managed: twiceByName })).toEqual(["connectors.keycloakManagedDuplicate"]);
-    expect(issues({ managed: twiceByID })).toEqual(["connectors.keycloakManagedDuplicate"]);
+  it("shows a stored reach one name a line", () => {
+    expect(values().clientPrefixes).toBe("portal\nbilling-");
+    expect(values().excludedClientIds).toBe("billing-core");
   });
 
-  it("refuses more than a hundred managed clients", () => {
-    const managed = Array.from({ length: 101 }, (_, i) => ({
-      clientId: `app-${i}`,
-      id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
-    }));
-    expect(issues({ managed })).toEqual(["connectors.keycloakManagedTooMany"]);
+  it("accepts a reach that also starts built-in names: those are refused per call", () => {
+    expect(issues({ clientPrefixes: "a\nx_y%", excludedClientIds: "" })).toEqual([]);
+  });
+
+  it("tells apart two names that differ only in case, as Keycloak does", () => {
+    expect(issues({ clientPrefixes: "Portal\nportal" })).toEqual([]);
+  });
+
+  it.each([
+    ["listed twice", "portal\nportal", "connectors.keycloakNameDuplicate"],
+    ["with a control character", "por\ttal", "connectors.keycloakNameInvalid"],
+    ["with a C1 control character", "por\u0085tal", "connectors.keycloakNameInvalid"],
+    ["past 255 bytes", "é".repeat(128), "connectors.keycloakNameInvalid"],
+    ["past ten prefixes", Array.from({ length: 11 }, (_, i) => `app-${i}`).join("\n"), "connectors.keycloakPrefixesTooMany"],
+  ])("refuses prefixes %s", (_, clientPrefixes, message) => {
+    expect(issues({ clientPrefixes })).toEqual([message]);
+  });
+
+  it.each([
+    ["listed twice", "core\ncore", "connectors.keycloakNameDuplicate"],
+    ["past a hundred", Array.from({ length: 101 }, (_, i) => `core-${i}`).join("\n"), "connectors.keycloakExclusionsTooMany"],
+  ])("refuses exclusions %s", (_, excludedClientIds, message) => {
+    expect(issues({ excludedClientIds })).toEqual([message]);
   });
 });
 
@@ -131,27 +136,35 @@ describe("the keycloak secret", () => {
     expect(keycloakTokenIssue(values({ ...patch, token: "s3cret" }), stored)).toBeUndefined();
   });
 
-  it("stays stored when only the list changes, or the address loses a trailing slash", () => {
-    expect(keycloakTokenIssue(values({ managed: [] }), stored)).toBeUndefined();
+  it("stays stored when only the reach changes, or the address loses a trailing slash", () => {
+    expect(keycloakTokenIssue(values({ clientPrefixes: "", excludedClientIds: "" }), stored)).toBeUndefined();
     expect(keycloakTokenIssue(values({ baseUrl: "https://sso.example/auth/" }), stored)).toBeUndefined();
   });
 });
 
-describe("the clients a save adds", () => {
-  it("names the entries the stored list does not hold, by internal id", () => {
-    const managed = [
-      { clientId: "portal", id: portalID.toUpperCase() },
-      { clientId: "billing", id: billingID },
-    ];
-    expect(keycloakAddedClients(managed, stored)).toEqual(["billing"]);
-    expect(keycloakAddedClients(managed, null)).toEqual(["portal", "billing"]);
+describe("what a save brings into reach", () => {
+  it("names the prefixes added and the exclusions removed, byte for byte", () => {
+    const widened = keycloakWidened(
+      values({ clientPrefixes: "portal\nPortal\nteste-", excludedClientIds: "" }),
+      stored,
+    );
+    expect(widened).toEqual({ prefixes: ["Portal", "teste-"], unexcluded: ["billing-core"] });
   });
 
-  it("matches a stored id kept in capitals to the same id typed in lower case", () => {
-    const capitals: ConnectorInstance = {
-      ...stored,
-      keycloak: { ...stored.keycloak!, managedClients: [{ id: portalID.toUpperCase(), clientId: "portal" }] },
-    };
-    expect(keycloakAddedClients([{ clientId: "portal", id: portalID }], capitals)).toEqual([]);
+  it("names a prefix typed in another case than the stored one", () => {
+    const capital: ConnectorInstance = { ...stored, keycloak: { ...stored.keycloak!, clientPrefixes: ["Portal"] } };
+    expect(keycloakWidened(values({ clientPrefixes: "portal" }), capital).prefixes).toEqual(["portal"]);
+  });
+
+  it("names nothing when the reach only narrows", () => {
+    expect(keycloakWidened(values({ clientPrefixes: "portal", excludedClientIds: "billing-core\nx" }), stored)).toEqual({
+      prefixes: [],
+      unexcluded: [],
+    });
+  });
+
+  it("names every prefix of a new instance", () => {
+    const fresh = { ...keycloakInstanceDefaults(null, "acme", "cx"), clientPrefixes: "teste-" };
+    expect(keycloakWidened(fresh, null)).toEqual({ prefixes: ["teste-"], unexcluded: [] });
   });
 });
