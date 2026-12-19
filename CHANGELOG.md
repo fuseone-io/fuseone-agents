@@ -30,6 +30,8 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.164.0] — 2026-12-19
+
 The Keycloak connector's reach is now a set of clientId prefixes, minus exact excluded names,
 instead of a list of clients each copied with its internal id (NT-021, amendment 1). No migration.
 An instance saved by 0.163.0 reaches no client until its prefixes are entered.
