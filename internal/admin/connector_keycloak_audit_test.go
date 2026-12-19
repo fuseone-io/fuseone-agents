@@ -3,12 +3,15 @@ package admin_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/connectortools"
+	"github.com/fuseone/agents/internal/settings"
 )
 
 const kcBillingID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
@@ -66,10 +69,11 @@ func TestWriteConnectorInstance_keycloakListChange_recordsAddedAndRemovedIDs(t *
 	}
 }
 
-// The audit counts the active mandates that will release each write tool of
-// this instance. Every seeded row but three is one a careless count accepts.
-func TestWriteConnectorInstance_keycloakDetail_countsActiveMandatesOnEachWriteTool(t *testing.T) {
-	instances, pool := sharedFixture(t)
+// seedKeycloakMandates leaves three mandates that release this instance's
+// writes — two on disable, one on enable — beside six a careless count accepts:
+// revoked, expired, another instance, another area, another company, a read.
+func seedKeycloakMandates(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
 	// The database outlives a run: the rows this test owns are its tools'.
 	if _, err := pool.Exec(context.Background(),
 		`delete from standing_approvals where tool like 'keycloak.%'`); err != nil {
@@ -90,6 +94,13 @@ func TestWriteConnectorInstance_keycloakDetail_countsActiveMandatesOnEachWriteTo
 			('kc-x6', 'keycloak.sso.get_client', 'agt_a', 'acme', 'cx', 5, 'r', 'active', 'usr_ana', now(), now() + interval '1 day')`); err != nil {
 		t.Fatalf("seed mandates: %v", err)
 	}
+}
+
+// The audit counts the active mandates that will release each write tool of
+// this instance.
+func TestWriteConnectorInstance_keycloakDetail_countsActiveMandatesOnEachWriteTool(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	seedKeycloakMandates(t, pool)
 	secret := "kc-secret"
 	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
 		t.Fatalf("write: %v", err)
@@ -97,5 +108,56 @@ func TestWriteConnectorInstance_keycloakDetail_countsActiveMandatesOnEachWriteTo
 	got := lastKeycloakAudit(t, pool).Mandates
 	if got["disable_client"] != 2 || got["enable_client"] != 1 || len(got) != 2 {
 		t.Fatalf("mandates = %v, want disable_client 2 and enable_client 1", got)
+	}
+}
+
+// The editor shows, beside the managed list, the count the audit records: the
+// same rule, read when the instance is read (NT-021).
+func TestKeycloakMandates_readsTheCountTheAuditRecords(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	seedKeycloakMandates(t, pool)
+	secret := "kc-secret"
+	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	ctx := context.Background()
+	configured, _, err := instances.ConnectorInstanceNamed(ctx, settings.ScopeArea, sharedOrigin, "sso")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	got, err := instances.KeycloakMandates(ctx, configured.Instance)
+	if err != nil {
+		t.Fatalf("KeycloakMandates: %v", err)
+	}
+	if want := (admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}); got != want {
+		t.Fatalf("mandates = %+v, want %+v", got, want)
+	}
+}
+
+// Mandates outlive a removed instance and bind by tool id, so a new instance
+// under the same name and scope inherits them. The count is read for that
+// name and scope before anything is saved, while the decision is still open.
+func TestKeycloakMandatesFor_recreatedName_countsTheInheritedMandatesBeforeASave(t *testing.T) {
+	instances, pool := sharedFixture(t)
+	seedKeycloakMandates(t, pool)
+	secret := "kc-secret"
+	if err := writeKeycloak(t, instances, keycloakInstance(), &secret); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	ctx := context.Background()
+	if err := instances.RemoveConnectorInstance(ctx, admin.ConnectorRemoval{
+		By: "usr_ana", ScopeKind: settings.ScopeArea, Scope: sharedOrigin, Name: "sso",
+	}); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if _, _, err := instances.ConnectorInstanceNamed(ctx, settings.ScopeArea, sharedOrigin, "sso"); !errors.Is(err, admin.ErrConnectorInstanceUnknown) {
+		t.Fatalf("the instance is still stored: %v", err)
+	}
+	got, err := instances.KeycloakMandatesFor(ctx, settings.ScopeArea, sharedOrigin, "sso")
+	if err != nil {
+		t.Fatalf("KeycloakMandatesFor: %v", err)
+	}
+	if want := (admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}); got != want {
+		t.Fatalf("mandates = %+v, want %+v", got, want)
 	}
 }

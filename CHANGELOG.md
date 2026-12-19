@@ -33,7 +33,7 @@ field" is a commit message.
 ### Added
 
 - A Keycloak connector reads the clients of one realm that an operator lists (NT-021). It is
-  configured through the administration API for now; the console form comes later. It logs in
+  configured on the console (Integrations → Connectors) or through the administration API. It logs in
   with its own client's credentials, never as a user, with the `view-clients` role. An agent
   gets `list_clients` and `get_client` and names a client by its clientId; any client not on
   the list, Keycloak's built-in clients and the connector's own client are
@@ -59,6 +59,12 @@ field" is a commit message.
   and gives the procedure to make them: taking a client off the list is not an immediate fence,
   because workers reload the list every 30 seconds and a running write keeps the list it
   started with.
+- The Keycloak instance form shows, beside the managed list, how many active standing approvals
+  release each write. Adding a client while any is active names the clients those approvals
+  will also reach once saved. Only a connector configurer sees the count. Removing an instance
+  does not revoke its standing approvals, so a new instance saved under the same name and scope
+  inherits them; the form of a new instance counts them for the name and scope being typed,
+  before the save.
 
 ## [0.162.0] — 2026-12-18
 

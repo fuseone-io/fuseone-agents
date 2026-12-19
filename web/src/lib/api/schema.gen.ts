@@ -3073,6 +3073,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/integrations/connectors/keycloak-mandates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the mandates a Keycloak instance would have under a name
+         * @description For a Keycloak instance not saved yet: how many active standing mandates would release each of its writes once it is saved under this name and scope. A mandate is bound to a tool id and outlives a removed instance, so a name used before brings its mandates with it (NT-021). Only aggregates; answered to a connector configurer at that scope. An existing instance's count is in its detail.
+         */
+        get: operations["previewKeycloakMandates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/integrations/connectors/instances": {
         parameters: {
             query?: never;
@@ -5485,6 +5505,7 @@ export interface components {
             keycloak?: components["schemas"]["ConnectorKeycloakConfig"];
             /** @description The areas of the instance's company that also use its tools (NT-020). Only on an instance stored at an area that is not a Vault. */
             sharedWith?: string[];
+            keycloakMandates?: components["schemas"]["ConnectorKeycloakMandates"];
         };
         ConnectorGraviteeReference: {
             /**
@@ -5641,6 +5662,11 @@ export interface components {
             clientId: string;
             /** @description The clients the instance may touch, each pinned by Keycloak's internal id. Built-in clients and the connector's own client are refused. Absent or empty means none. */
             managedClients?: components["schemas"]["ConnectorKeycloakManagedClient"][];
+        };
+        /** @description How many active standing mandates release each write of a Keycloak instance, in every scope the instance reaches, counted when the instance was read. A mandate is bound to the tool, not to a client: each of them reaches every client the managed list holds, those added later included (NT-021). Only on a Keycloak instance. */
+        ConnectorKeycloakMandates: {
+            disableClient: number;
+            enableClient: number;
         };
         ConnectorKeycloakManagedClient: {
             /** @description Keycloak's internal id, shown in the client's URL in its admin console. */
@@ -12557,6 +12583,34 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["ShareableArea"][];
                     };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewKeycloakMandates: {
+        parameters: {
+            query: {
+                name: string;
+                scopeKind: components["schemas"]["ConnectorScopeKind"];
+                company?: string;
+                area?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts, read now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorKeycloakMandates"];
                 };
             };
             400: components["responses"]["BadRequest"];

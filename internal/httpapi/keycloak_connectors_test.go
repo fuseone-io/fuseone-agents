@@ -2,9 +2,11 @@ package httpapi
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
@@ -81,5 +83,95 @@ func TestConnectorInstanceResponses_keycloakNeverReturnsTheSecret(t *testing.T) 
 				t.Fatalf("the %s lost %s: %s", name, want, raw)
 			}
 		}
+	}
+}
+
+func kcDetailRequest(name string) openapi.GetConnectorInstanceRequestObject {
+	return openapi.GetConnectorInstanceRequestObject{
+		Name: name,
+		Params: openapi.GetConnectorInstanceParams{
+			ScopeKind: openapi.ConnectorScopeKindArea, Company: ptr("acme"), Area: ptr("platform"),
+		},
+	}
+}
+
+// The editor shows, beside the managed list, how many active mandates
+// release each write; the detail carries the count the store answers for
+// that instance, and a detail of another connector asks for none (NT-021).
+func TestGetConnectorInstance_keycloakDetailCarriesTheMandateCount(t *testing.T) {
+	t.Parallel()
+	scope := domain.Scope{Company: "acme", Area: "platform"}
+	spy := &connectorInstanceSpy{
+		mandates: admin.KeycloakMandates{DisableClient: 3, EnableClient: 1},
+		items: []connectortools.ConfiguredInstance{
+			{Instance: connectortools.Instance{Name: "sso", Connector: "keycloak", Enabled: true, Scope: scope,
+				Keycloak: connectortools.KeycloakConfig{
+					BaseURL: "https://sso.example", Realm: "customers", ClientID: "fuseone-agent",
+				}}, ScopeKind: settings.ScopeArea},
+			{Instance: connectortools.Instance{Name: "edge", Connector: "cloudflare", Enabled: true, Scope: scope,
+				Cloudflare: connectortools.CloudflareConfig{AccountID: "acct1234", ListID: "block5678"}},
+				ScopeKind: settings.ScopeArea},
+		},
+	}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	resp, err := server.GetConnectorInstance(as(domain.RoleCurator), kcDetailRequest("sso"))
+	if err != nil {
+		t.Fatalf("GetConnectorInstance: %v", err)
+	}
+	got := resp.(openapi.GetConnectorInstance200JSONResponse).Body.KeycloakMandates
+	if got == nil || got.DisableClient != 3 || got.EnableClient != 1 {
+		t.Fatalf("keycloakMandates = %+v, want disable 3 and enable 1", got)
+	}
+	other, err := server.GetConnectorInstance(as(domain.RoleCurator), kcDetailRequest("edge"))
+	if err != nil {
+		t.Fatalf("GetConnectorInstance edge: %v", err)
+	}
+	if other.(openapi.GetConnectorInstance200JSONResponse).Body.KeycloakMandates != nil ||
+		!slices.Equal(spy.counted, []string{"sso"}) {
+		t.Fatalf("counted %v; a Cloudflare detail must ask for no mandates", spy.counted)
+	}
+}
+
+func kcPreview(name string) openapi.PreviewKeycloakMandatesRequestObject {
+	return openapi.PreviewKeycloakMandatesRequestObject{Params: openapi.PreviewKeycloakMandatesParams{
+		Name: name, ScopeKind: openapi.ConnectorScopeKindArea, Company: ptr("acme"), Area: ptr("platform"),
+	}}
+}
+
+// A new instance's form reads, before the save, the mandates a reused name
+// would inherit: the count for that name and scope, to a configurer there.
+func TestPreviewKeycloakMandates_countsForTheNameAndScopeAConfigurerTyped(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{mandates: admin.KeycloakMandates{DisableClient: 2, EnableClient: 1}}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	resp, err := server.PreviewKeycloakMandates(as(domain.RoleCurator), kcPreview("sso"))
+	if err != nil {
+		t.Fatalf("PreviewKeycloakMandates: %v", err)
+	}
+	got, ok := resp.(openapi.PreviewKeycloakMandates200JSONResponse)
+	if !ok || got.DisableClient != 2 || got.EnableClient != 1 {
+		t.Fatalf("response = %#v, want disable 2 and enable 1", resp)
+	}
+	if !slices.Equal(spy.previewed, []string{"area/acme/platform/sso"}) {
+		t.Fatalf("previewed %v", spy.previewed)
+	}
+}
+
+// Nobody outside the scope's configurers learns a count, and a name no
+// instance could have is refused before the store is asked.
+func TestPreviewKeycloakMandates_refusedBeforeTheStore(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	auditor, err := server.PreviewKeycloakMandates(as(domain.RoleAuditor), kcPreview("sso"))
+	if _, ok := auditor.(openapi.PreviewKeycloakMandates403ApplicationProblemPlusJSONResponse); err != nil || !ok {
+		t.Fatalf("auditor = %T, %v; want 403", auditor, err)
+	}
+	bad, err := server.PreviewKeycloakMandates(as(domain.RoleCurator), kcPreview("SSO.x"))
+	if _, ok := bad.(openapi.PreviewKeycloakMandates400ApplicationProblemPlusJSONResponse); err != nil || !ok {
+		t.Fatalf("bad name = %T, %v; want 400", bad, err)
+	}
+	if len(spy.previewed) != 0 {
+		t.Fatalf("the store was asked: %v", spy.previewed)
 	}
 }

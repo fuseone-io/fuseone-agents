@@ -97,6 +97,8 @@ export function ConnectorInstanceCard({
           <CloudflareFacts instance={instance} t={t} />
         ) : instance.connector === "evidence" ? (
           <EvidenceFacts instance={instance} t={t} />
+        ) : instance.connector === "keycloak" ? (
+          <KeycloakFacts instance={instance} t={t} />
         ) : instance.connector === "elasticsearch" ? (
           <>
             <Fact
@@ -144,6 +146,26 @@ function EvidenceFacts({
       <Fact
         label={t("connectors.evidenceQueries")}
         value={String(instance.evidence?.queries ?? 0)}
+      />
+      <Fact label={t("connectors.token")} value={tokenState(instance, t)} />
+      <Fact label={t("connectors.updatedAt")} value={updated(instance, t)} />
+    </>
+  );
+}
+
+function KeycloakFacts({
+  instance,
+  t,
+}: {
+  instance: ConnectorInstance;
+  t: TFunction;
+}) {
+  return (
+    <>
+      <Fact label={t("connectors.keycloakRealm")} value={instance.keycloak?.realm ?? ""} mono />
+      <Fact
+        label={t("connectors.keycloakManaged")}
+        value={String(instance.keycloak?.managedClients?.length ?? 0)}
       />
       <Fact label={t("connectors.token")} value={tokenState(instance, t)} />
       <Fact label={t("connectors.updatedAt")} value={updated(instance, t)} />

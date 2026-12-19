@@ -4642,6 +4642,43 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/integrations/connectors/keycloak-mandates:
+    get:
+      tags: [admin]
+      operationId: previewKeycloakMandates
+      summary: Count the mandates a Keycloak instance would have under a name
+      description: >
+        For a Keycloak instance not saved yet: how many active standing
+        mandates would release each of its writes once it is saved under this
+        name and scope. A mandate is bound to a tool id and outlives a removed
+        instance, so a name used before brings its mandates with it (NT-021).
+        Only aggregates; answered to a connector configurer at that scope. An
+        existing instance's count is in its detail.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema: { type: string }
+        - name: scopeKind
+          in: query
+          required: true
+          schema: { $ref: '#/components/schemas/ConnectorScopeKind' }
+        - name: company
+          in: query
+          schema: { type: string }
+        - name: area
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: The counts, read now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectorKeycloakMandates' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/integrations/connectors/instances:
     get:
       tags: [admin]
@@ -9164,6 +9201,7 @@ components:
           description: >
             The areas of the instance's company that also use its tools
             (NT-020). Only on an instance stored at an area that is not a Vault.
+        keycloakMandates: { $ref: '#/components/schemas/ConnectorKeycloakMandates' }
 
     ConnectorGraviteeReference:
       type: object
@@ -9498,6 +9536,19 @@ components:
             internal id. Built-in clients and the connector's own client are
             refused. Absent or empty means none.
           items: { $ref: '#/components/schemas/ConnectorKeycloakManagedClient' }
+
+    ConnectorKeycloakMandates:
+      type: object
+      required: [disableClient, enableClient]
+      description: >
+        How many active standing mandates release each write of a Keycloak
+        instance, in every scope the instance reaches, counted when the
+        instance was read. A mandate is bound to the tool, not to a client:
+        each of them reaches every client the managed list holds, those
+        added later included (NT-021). Only on a Keycloak instance.
+      properties:
+        disableClient: { type: integer, minimum: 0 }
+        enableClient: { type: integer, minimum: 0 }
 
     ConnectorKeycloakManagedClient:
       type: object

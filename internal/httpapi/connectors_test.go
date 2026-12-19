@@ -31,6 +31,25 @@ type connectorInstanceSpy struct {
 	moved      admin.ConnectorMove
 	moveErr    error
 	deleted    string
+	mandates   admin.KeycloakMandates
+	counted    []string
+	previewed  []string
+}
+
+// KeycloakMandatesFor answers the seeded count for a name not stored yet.
+func (s *connectorInstanceSpy) KeycloakMandatesFor(
+	_ context.Context, kind settings.ScopeKind, scope domain.Scope, name string,
+) (admin.KeycloakMandates, error) {
+	s.previewed = append(s.previewed, string(kind)+"/"+string(scope.Company)+"/"+string(scope.Area)+"/"+name)
+	return s.mandates, nil
+}
+
+// KeycloakMandates answers the seeded count and remembers whose it read.
+func (s *connectorInstanceSpy) KeycloakMandates(
+	_ context.Context, instance connectortools.Instance,
+) (admin.KeycloakMandates, error) {
+	s.counted = append(s.counted, instance.Name)
+	return s.mandates, nil
 }
 
 func (s *connectorInstanceSpy) MoveConnectorInstance(_ context.Context, m admin.ConnectorMove) (domain.Revision, error) {

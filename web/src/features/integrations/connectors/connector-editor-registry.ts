@@ -2,6 +2,7 @@ import {
   Database,
   Globe,
   KeyRound,
+  LockKeyhole,
   ScrollText,
   ShieldCheck,
   Telescope,
@@ -15,6 +16,7 @@ import { CloudflareInstanceForm } from "@/features/integrations/connectors/cloud
 import { ElasticsearchInstanceForm } from "@/features/integrations/connectors/elasticsearch-instance-form";
 import type { ConnectorInstanceSaver } from "@/features/integrations/connectors/connector-instance-model";
 import { EvidenceInstanceEditor } from "@/features/integrations/connectors/evidence-instance-editor";
+import { KeycloakInstanceEditor } from "@/features/integrations/connectors/keycloak-instance-editor";
 import { GraviteeInstanceEditor } from "@/features/integrations/connectors/gravitee-instance-editor";
 import { SQLInstanceEditor } from "@/features/integrations/connectors/sql-instance-editor";
 import { storedFirst } from "@/features/integrations/connectors/stored-instance-editor";
@@ -65,6 +67,12 @@ const editors = [
     label: "connectors.newElasticsearch",
     icon: ScrollText,
     Editor: storedFirst(ElasticsearchInstanceForm),
+  },
+  {
+    connector: "keycloak",
+    label: "connectors.newKeycloak",
+    icon: LockKeyhole,
+    Editor: KeycloakInstanceEditor,
   },
   {
     connector: "evidence",

@@ -25,6 +25,8 @@ export type ConnectorInstanceDetail =
   components["schemas"]["ConnectorInstanceDetail"];
 export type ConnectorInstanceInput =
   components["schemas"]["ConnectorInstanceInput"];
+export type ConnectorKeycloakMandates =
+  components["schemas"]["ConnectorKeycloakMandates"];
 export type ConnectorScopeKind = components["schemas"]["ConnectorScopeKind"];
 /** What names one instance: a read by name needs nothing else. */
 export type ConnectorInstanceKey = Pick<
@@ -294,6 +296,38 @@ export function useConnectorInstance(
     // A cached authored boundary must not seed a read-edit-write form while a
     // fresher detail is loading. The form reads defaultValues only once.
     ...revisionReads,
+  });
+}
+
+/**
+ * For a Keycloak instance not saved yet: the active standing approvals that
+ * would release its writes under this name and scope. A removal revokes none,
+ * so a name used before brings them back (NT-021). Under the instances' key,
+ * so a save or a removal asks again.
+ */
+export function useKeycloakMandatePreview(key: ConnectorInstanceKey | undefined) {
+  return useQuery({
+    queryKey: [
+      ...integrationKeys.connectorInstances(),
+      "keycloak-mandates",
+      key?.scopeKind ?? "",
+      key?.company ?? "",
+      key?.area ?? "",
+      key?.name ?? "",
+    ] as const,
+    queryFn: async () => {
+      if (!key) throw new Error("a name and a scope are required");
+      return unwrap(
+        await api.GET("/admin/integrations/connectors/keycloak-mandates", {
+          params: { query: key },
+        }),
+      );
+    },
+    enabled: Boolean(key),
+    // Never fresh: the console keeps reads fresh for five seconds, and a
+    // count served from that cache with no read behind it is a guess. Every
+    // visit to a name reads again; the form shows only a read that answered.
+    staleTime: 0,
   });
 }
 
