@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -16,6 +17,22 @@ import (
 const maxKeycloakManagedClients = 100
 
 const maxKeycloakNameChars = 255
+
+// maxKeycloakPrefixes and maxKeycloakExclusions bound the reach (NT-021,
+// amendment 1): every list call searches once per prefix, and a list of
+// exclusions past this is not one a person reviewed.
+const (
+	maxKeycloakPrefixes   = 10
+	maxKeycloakExclusions = 100
+)
+
+// The rules a reach refuses by, NT-021's fixed vocabulary. The result names
+// the rule and never remote text; "unsupported" is answered after the read.
+const (
+	keycloakOutOfReach = "out_of_reach"
+	keycloakExcluded   = "excluded"
+	keycloakBuiltIn    = "built_in"
+)
 
 /*
 keycloakRefusedClients are the clients Keycloak creates in every realm. The
@@ -45,6 +62,14 @@ type KeycloakConfig struct {
 	ClientID string
 	// ManagedClients are the clients this instance may touch. Empty means none.
 	ManagedClients []KeycloakManagedClient
+	// ClientPrefixes put in reach every client whose clientId starts with one
+	// of them, byte for byte: Keycloak's clientId is case-sensitive. Empty
+	// means no client is in reach.
+	ClientPrefixes []string
+	// ExcludedClientIDs are exact clientIds kept out of reach whatever the
+	// prefixes say, for as long as a client carries that name. They exclude
+	// names, not objects: a rename re-evaluates the reach.
+	ExcludedClientIDs []string
 }
 
 // KeycloakManagedClient pins one client by Keycloak's internal id, which a
@@ -67,7 +92,33 @@ func validateKeycloakConfig(instance Instance) error {
 	if !keycloakName(cfg.ClientID) {
 		return fmt.Errorf("connector: keycloak %s needs the connector's client id", instance.Name)
 	}
-	return validateKeycloakManaged(instance.Name, cfg)
+	if err := validateKeycloakManaged(instance.Name, cfg); err != nil {
+		return err
+	}
+	if err := validateKeycloakNames(instance.Name, "prefixes", cfg.ClientPrefixes, maxKeycloakPrefixes); err != nil {
+		return err
+	}
+	return validateKeycloakNames(instance.Name, "excluded clients", cfg.ExcludedClientIDs, maxKeycloakExclusions)
+}
+
+// validateKeycloakNames holds a list of names to the clientId rule, unique
+// and bounded. Nothing narrower: a prefix that also starts a built-in is
+// accepted, because the built-ins are refused per call.
+func validateKeycloakNames(name, what string, names []string, limit int) error {
+	if len(names) > limit {
+		return fmt.Errorf("connector: keycloak %s takes at most %d %s", name, limit, what)
+	}
+	seen := make(map[string]bool, len(names))
+	for _, value := range names {
+		if !keycloakName(value) {
+			return fmt.Errorf("connector: keycloak %s %s need a name without surrounding space or control characters", name, what)
+		}
+		if seen[value] {
+			return fmt.Errorf("connector: keycloak %s lists %q twice in its %s", name, value, what)
+		}
+		seen[value] = true
+	}
+	return nil
 }
 
 func validateKeycloakBaseURL(name, raw string) error {
@@ -138,6 +189,27 @@ func keycloakRefused(cfg KeycloakConfig, clientID string) bool {
 	return false
 }
 
+/*
+keycloakReach answers the rule that keeps a clientId out of reach, or "" when
+it is in reach (NT-021, amendment 1). Always refused comes first, so a
+built-in that also matches a prefix and an exclusion reports what can never
+change; the prefix is compared byte for byte, as Keycloak compares clientIds.
+*/
+func keycloakReach(cfg KeycloakConfig, clientID string) string {
+	switch {
+	case keycloakRefused(cfg, clientID):
+		return keycloakBuiltIn
+	case slices.Contains(cfg.ExcludedClientIDs, clientID):
+		return keycloakExcluded
+	}
+	for _, prefix := range cfg.ClientPrefixes {
+		if strings.HasPrefix(clientID, prefix) {
+			return ""
+		}
+	}
+	return keycloakOutOfReach
+}
+
 // keycloakName is a non-empty name with no surrounding space and no control
 // character. Client ids may be URLs (SAML), so nothing narrower is assumed.
 func keycloakName(s string) bool {
@@ -171,7 +243,8 @@ func storedKeycloak(cfg *KeycloakConfig) KeycloakConfig {
 }
 
 func keycloakToStore(cfg KeycloakConfig) *KeycloakConfig {
-	if cfg.BaseURL == "" && cfg.Realm == "" && cfg.ClientID == "" && len(cfg.ManagedClients) == 0 {
+	if cfg.BaseURL == "" && cfg.Realm == "" && cfg.ClientID == "" && len(cfg.ManagedClients) == 0 &&
+		len(cfg.ClientPrefixes) == 0 && len(cfg.ExcludedClientIDs) == 0 {
 		return nil
 	}
 	return &cfg
