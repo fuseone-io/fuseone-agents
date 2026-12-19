@@ -1855,6 +1855,32 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /notice-destinations:
+    get:
+      tags: [agents]
+      operationId: listNoticeDestinations
+      summary: Rooms an agent in a scope may notify
+      description: |
+        The rooms a run of this agent would be offered through
+        `$fuseone.notify` if it started now (NT-022): Slack conversations that
+        opted in to agent notices, whose scope contains this one, carried by
+        an enabled Slack connection, and not bound to another agent. Studio
+        shows them beside the tool and explains an empty list.
+
+        Names only, as the model would see them. A scope the caller cannot
+        read answers an empty list, like a scope with no rooms.
+      parameters:
+        - { name: company, in: query, required: true, schema: { type: string } }
+        - { name: area, in: query, required: true, schema: { type: string } }
+        - { name: agent, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: The rooms, sorted by name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticeDestinations' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /agents/{agentId}/trust:
     get:
       tags: [agents]
@@ -10988,6 +11014,17 @@ components:
         regression nor a fix.
       enum: [held, broke, absent, not_comparable]
 
+    NoticeDestinations:
+      type: object
+      required: [destinations]
+      properties:
+        destinations:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
     AgentTrust:
       type: object
       description: >

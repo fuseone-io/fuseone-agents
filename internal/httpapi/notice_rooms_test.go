@@ -44,3 +44,42 @@ func TestStartRun_sealsTheRoomsTheRunMayNotify(t *testing.T) {
 		t.Fatalf("destinations = %+v, want the room", started.NoticeDestinations)
 	}
 }
+
+type askedRooms struct {
+	noticeRooms
+	asked *[]string
+}
+
+func (a askedRooms) NoticeDestinations(ctx context.Context, scope domain.Scope, agent domain.AgentID) ([]domain.NoticeDestination, error) {
+	*a.asked = append(*a.asked, string(scope.Company)+"/"+string(scope.Area)+"/"+string(agent))
+	return a.noticeRooms.NoticeDestinations(ctx, scope, agent)
+}
+
+// Studio reads the rooms a run would be offered, by name only, and a scope
+// the caller cannot read answers nothing rather than another area's rooms.
+func TestListNoticeDestinations_namesTheRoomsOfAReadableScopeOnly(t *testing.T) {
+	t.Parallel()
+	var asked []string
+	rooms := askedRooms{noticeRooms{{Name: "#sec-ops", Channel: "slack-main", Conversation: "C0OPS"}}, &asked}
+	server := NewServer(ledger.NewMemory(), "test").WithNoticeRooms(rooms)
+	agent := "fraud-sentinel"
+
+	resp, err := server.ListNoticeDestinations(inArea("cx", domain.RoleAuthor), openapi.ListNoticeDestinationsRequestObject{
+		Params: openapi.ListNoticeDestinationsParams{Company: "acme", Area: "cx", Agent: &agent},
+	})
+	got, ok := resp.(openapi.ListNoticeDestinations200JSONResponse)
+	if err != nil || !ok || len(got.Destinations) != 1 || got.Destinations[0].Name != "#sec-ops" {
+		t.Fatalf("ListNoticeDestinations = %+v, %v; want the room by name", resp, err)
+	}
+	if len(asked) != 1 || asked[0] != "acme/cx/fraud-sentinel" {
+		t.Fatalf("asked %v, want the scope and agent named", asked)
+	}
+
+	resp, err = server.ListNoticeDestinations(inArea("cx", domain.RoleAuthor), openapi.ListNoticeDestinationsRequestObject{
+		Params: openapi.ListNoticeDestinationsParams{Company: "acme", Area: "finance"},
+	})
+	got, ok = resp.(openapi.ListNoticeDestinations200JSONResponse)
+	if err != nil || !ok || len(got.Destinations) != 0 || len(asked) != 1 {
+		t.Fatalf("another area = %+v, %v (asked %v); want nothing, unasked", resp, err, asked)
+	}
+}

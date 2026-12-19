@@ -1183,6 +1183,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notice-destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rooms an agent in a scope may notify
+         * @description The rooms a run of this agent would be offered through
+         *     `$fuseone.notify` if it started now (NT-022): Slack conversations that
+         *     opted in to agent notices, whose scope contains this one, carried by
+         *     an enabled Slack connection, and not bound to another agent. Studio
+         *     shows them beside the tool and explains an empty list.
+         *
+         *     Names only, as the model would see them. A scope the caller cannot
+         *     read answers an empty list, like a scope with no rooms.
+         */
+        get: operations["listNoticeDestinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/{agentId}/trust": {
         parameters: {
             query?: never;
@@ -6662,6 +6689,11 @@ export interface components {
          * @enum {string}
          */
         Standing: "held" | "broke" | "absent" | "not_comparable";
+        NoticeDestinations: {
+            destinations: {
+                name: string;
+            }[];
+        };
         /** @description Promotion evidence for one published agent version. Every judgement comes from structured ledger facts and stable codes, never from instruction prose. */
         AgentTrust: {
             versionId: string;
@@ -9946,6 +9978,31 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    listNoticeDestinations: {
+        parameters: {
+            query: {
+                company: string;
+                area: string;
+                agent?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rooms, sorted by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeDestinations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getAgentTrust: {
