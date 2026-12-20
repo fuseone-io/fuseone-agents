@@ -2,6 +2,7 @@ package gate
 
 import (
 	"slices"
+	"strconv"
 
 	"github.com/fuseone/agents/internal/domain"
 )
@@ -77,13 +78,13 @@ type Request struct {
 	ArgLabels domain.Labels
 
 	Pack Pack
-	// PassedStep names the step a tool belongs to when the run has moved past
+	// PassedStep is the step a tool belongs to when the run has moved past
 	// it: the tool is in the frozen pack, reached only by steps behind the
 	// one the run is at (NT-023). Such a tool crosses the capability check
 	// only as a read, judged on Effect — the classification this Gate rules
-	// on, not the one the engine saw when it offered the tool. Empty for
-	// every tool the run's steps still reach, and for agents without steps.
-	PassedStep string
+	// on, not the one the engine saw when it offered the tool. The zero value
+	// is every tool the run's steps still reach, and agents without steps.
+	PassedStep StepRef
 
 	// Stage is how much this agent is trusted to do on its own. An unset one
 	// reads as draft: a request with no stage is a wiring mistake, and the
@@ -135,4 +136,25 @@ type Request struct {
 	// request of the card's repository. The Gate refuses such a link rather
 	// than asking a person to approve something the ledger would refuse.
 	LinkRefusal string
+}
+
+// StepRef is a step of the run's specification: its position, counted from 1,
+// and the name its author gave it. The position is what identifies it — Studio
+// lets a step go unnamed, and an empty name must not read as "no step" — and
+// the name is only how a refusal says which one.
+type StepRef struct {
+	Position int
+	Name     string
+}
+
+// Valid reports whether the reference names a step at all.
+func (s StepRef) Valid() bool { return s.Position > 0 }
+
+// String is the step as a refusal names it: its name quoted, or its position
+// where the author gave none.
+func (s StepRef) String() string {
+	if s.Name != "" {
+		return strconv.Quote(s.Name)
+	}
+	return strconv.Itoa(s.Position)
 }

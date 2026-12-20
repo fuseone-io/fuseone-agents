@@ -52,7 +52,7 @@ func checkCapability(r Request) result {
 	if r.Compensating != "" && r.Pack.Allows(r.Compensating) {
 		return pass()
 	}
-	if r.PassedStep != "" {
+	if r.PassedStep.Valid() {
 		return passedStep(r)
 	}
 	return stop(fmt.Sprintf("tool %q is outside the run's capability pack", r.Tool))
@@ -65,7 +65,7 @@ func passedStep(r Request) result {
 	if r.Effect == domain.EffectRead {
 		return pass()
 	}
-	return stop(fmt.Sprintf("tool %q belongs to step %q, which this run has passed", r.Tool, r.PassedStep))
+	return stop(fmt.Sprintf("tool %q belongs to step %s, which this run has passed", r.Tool, r.PassedStep))
 }
 
 // checkScope stops a tool that belongs to a scope the run is not inside: a

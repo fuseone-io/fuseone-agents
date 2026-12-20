@@ -274,7 +274,37 @@ func TestOfferedFor_anAgentWithoutSteps_isItsWholePack(t *testing.T) {
 	if !slices.Equal(got.Tools(), start.Pack.Tools()) {
 		t.Errorf("offered %v, want the whole pack %v", got.Tools(), start.Pack.Tools())
 	}
-	if step := passedStep(start, State{Called: []domain.ToolID{"crm.note"}}, "crm.lookup"); step != "" {
-		t.Errorf("passedStep = %q, want none without steps", step)
+	if step := passedStep(start, State{Called: []domain.ToolID{"crm.note"}}, "crm.lookup"); step.Valid() {
+		t.Errorf("passedStep = %v, want none without steps", step)
+	}
+}
+
+func TestAct_aPassedStepWithoutAName_stillKeepsReadsAndClosesWrites(t *testing.T) {
+	t.Parallel()
+
+	// Studio lets an author leave a step unnamed. The Gate must know the
+	// tool is behind the run by its position, not by a name that may be
+	// empty: keyed on the name, the read was offered and then refused as
+	// outside the pack, and the write lost the reason naming its step.
+	for _, one := range []struct {
+		tool    domain.ToolID
+		allowed bool
+	}{{"crm.lookup", true}, {"crm.note", false}} {
+		t.Run(string(one.tool), func(t *testing.T) {
+			t.Parallel()
+			planner := &turnPlanner{script: []Proposal{call("kb.search"), call(one.tool)}}
+			h, start, _ := passedHarness(t, planner)
+			start.Steps[0].Name = ""
+
+			advanceTurns(t, h, start, 2)
+
+			d := h.decisions(t)[1]
+			if one.allowed && (d.Verdict != domain.VerdictAllow || !slices.Contains(h.tools.invocations, one.tool)) {
+				t.Errorf("decision = %v (%s), want the passed read to run", d.Verdict, d.Reason)
+			}
+			if !one.allowed && (d.Verdict != domain.VerdictBlock || !strings.Contains(d.Reason, "belongs to step 1, which this run has passed")) {
+				t.Errorf("decision = %v (%s), want a refusal naming step 1", d.Verdict, d.Reason)
+			}
+		})
 	}
 }

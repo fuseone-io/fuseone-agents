@@ -35,7 +35,7 @@ func TestEvaluate_aToolFromAPassedStep(t *testing.T) {
 			r := request()
 			r.Tool, r.Effect = "crm.lookup", one.effect
 			r.Pack = NewPack("crm.reply")
-			r.PassedStep = "Identificar"
+			r.PassedStep = StepRef{Position: 1, Name: "Identificar"}
 
 			d := evaluate(t, New(), r)
 
@@ -65,5 +65,24 @@ func TestEvaluate_aReadOutsideThePackWithNoPassedStep_isStillOutside(t *testing.
 
 	if d.Verdict != domain.VerdictBlock || !strings.Contains(d.Reason, "outside the run's capability pack") {
 		t.Errorf("verdict = %v (%s), want the plain capability refusal", d.Verdict, d.Reason)
+	}
+}
+
+func TestEvaluate_aToolFromAnUnnamedPassedStep_isJudgedTheSame(t *testing.T) {
+	t.Parallel()
+
+	// A step with no name is still a step: the read crosses and the write
+	// is refused naming the step by its position.
+	r := request()
+	r.Pack = NewPack("crm.reply")
+	r.PassedStep = StepRef{Position: 2}
+
+	r.Tool, r.Effect = "crm.lookup", domain.EffectRead
+	if d := evaluate(t, New(), r); d.Verdict != domain.VerdictAllow {
+		t.Errorf("read: verdict = %v (%s), want allow", d.Verdict, d.Reason)
+	}
+	r.Tool, r.Effect = "crm.note", domain.EffectWrite
+	if d := evaluate(t, New(), r); !strings.Contains(d.Reason, "belongs to step 2, which this run has passed") {
+		t.Errorf("write: reason = %q, want it to name step 2", d.Reason)
 	}
 }

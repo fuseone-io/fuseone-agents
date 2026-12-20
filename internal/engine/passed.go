@@ -86,17 +86,18 @@ func closedTools(start Start, state State, offered gate.Pack) []domain.ToolID {
 	return closed
 }
 
-// passedStep names the step behind the run that reaches tool, for the Gate
-// to rule on (gate.Request.PassedStep). Empty when the envelope still holds
+// passedStep is the step behind the run that reaches tool, for the Gate to
+// rule on (gate.Request.PassedStep), identified by its position so an
+// unnamed step is still one. The zero value when the envelope still holds
 // the tool, when no passed step reaches it, and for a platform tool, whose
 // reach never comes from a passed step.
-func passedStep(start Start, state State, tool domain.ToolID) string {
+func passedStep(start Start, state State, tool domain.ToolID) gate.StepRef {
 	if tool.PlatformOwned() || envelopeForState(start, state).Allows(tool) {
-		return ""
+		return gate.StepRef{}
 	}
 	at := StepAt(start, state.Called)
 	if i, ok := stepOf(start.Steps[:at], tool); ok {
-		return start.Steps[i].Name
+		return gate.StepRef{Position: i + 1, Name: start.Steps[i].Name}
 	}
-	return ""
+	return gate.StepRef{}
 }
