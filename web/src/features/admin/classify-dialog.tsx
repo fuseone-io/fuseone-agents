@@ -53,7 +53,7 @@ export function ClassifyDialog({
   const { ruling, edit, fill, withdrawn, level, switchLevel } = useRulingForm(
     tool,
     offer,
-    otherVersions,
+    change.shown,
   );
 
   if (!tool) return null;

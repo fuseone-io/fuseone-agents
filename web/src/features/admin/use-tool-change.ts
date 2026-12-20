@@ -30,8 +30,18 @@ export function useToolChange(tool: Tool | null) {
     loading: compares && isFetching,
     moved: answered && isConflict(error),
     settled: !compares || (answered && !error && data !== undefined),
+    shown: versionsShown(tool, data),
     again: () => void refetch(),
   };
+}
+
+/** Every version the dialog shows, by digest: the listed one and those compared beside it. */
+function versionsShown(
+  tool: Tool | null,
+  definitions: { offered?: { digest: string }; others?: { digest: string }[] } | undefined,
+): string[] {
+  const digests = [tool?.digest, definitions?.offered?.digest, ...(definitions?.others ?? []).map((o) => o.digest)];
+  return [...new Set(digests.filter((digest): digest is string => !!digest))];
 }
 
 export type ToolChange = ReturnType<typeof useToolChange>;

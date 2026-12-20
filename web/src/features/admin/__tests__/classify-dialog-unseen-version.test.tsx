@@ -77,3 +77,33 @@ describe("an effect chosen before another version appeared", () => {
     expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["b"] });
   });
 });
+
+it("clears a choice on A and B when a refetch now offers A and C", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const bodies: unknown[] = [];
+  let other = "version-b";
+  vi.stubGlobal("fetch", async (input: Request) => {
+    if (input.method === "GET") {
+      return json({ judged: definition("old"), offered: definition("a"), others: [definition(other)] });
+    }
+    bodies.push(await input.clone().json());
+    return new Response(null, { status: 204 });
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ClassifyDialog tool={listed} tools={[]} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await screen.findByText(/version-b/);
+  await user.click(effectField());
+  await user.click(screen.getByRole("option", { name: /^leitura/i }));
+  expect(record()).toBeEnabled();
+  other = "version-c";
+  await client.invalidateQueries({ queryKey: ["admin", "definition"] });
+  await screen.findByText(/version-c/);
+  await user.click(record());
+  expect(bodies).toEqual([]);
+  expect(record()).toBeDisabled();
+  expect(screen.getByText(/Apareceu outra versão/)).toBeInTheDocument();
+});
