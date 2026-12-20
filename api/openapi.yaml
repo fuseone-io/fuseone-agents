@@ -8610,6 +8610,15 @@ components:
           $ref: '#/components/schemas/ToolSuggestion'
         serverSuggested:
           $ref: '#/components/schemas/ServerSuggestion'
+        serverDisagrees:
+          allOf:
+            - $ref: '#/components/schemas/ServerSuggestion'
+          description: |
+            On a ruled tool, what its own server now says when that is stricter
+            than the ruling (NT-024): ruled read, the server says destructive.
+            A note and nothing more: the ruling stands, nothing goes stale and
+            nothing is refused. Only with one definition on offer, as for
+            serverSuggested.
         digest:
           type: string
           description: |

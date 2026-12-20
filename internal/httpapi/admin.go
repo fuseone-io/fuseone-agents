@@ -156,6 +156,7 @@ func (s *Server) ListTools(ctx context.Context, req openapi.ListToolsRequestObje
 		} else {
 			tool.ServerSuggested = serverSuggestionFor(e)
 		}
+		tool.ServerDisagrees = serverDisagreementFor(e)
 		// No observations at all means nothing can be said, and everything
 		// reads as offered. With observations, silence about a server is the
 		// answer: it is not answering.

@@ -86,3 +86,44 @@ func TestListTools_noServerSuggestion_withMoreThanOneDefinitionOrNothingStated(t
 		}
 	}
 }
+
+/*
+A ruled tool whose server now says something stricter carries a note
+(NT-024). It changes nothing else: the ruling stands, nothing goes stale, and
+nothing is refused. Only with one definition on offer, as for the suggestion.
+*/
+func TestListTools_hintsStricterThanTheRuling_carryANoteAndChangeNothing(t *testing.T) {
+	t.Parallel()
+
+	destructive, notDestructive := true, false
+	for name, tc := range map[string]struct {
+		entry domain.ToolEntry
+		note  bool
+	}{
+		"ruled read, the server says destructive": {domain.ToolEntry{
+			Effect: domain.EffectRead, Hints: domain.ToolHints{Destructive: &destructive},
+		}, true},
+		"ruled write, the server says read-only": {domain.ToolEntry{
+			Effect: domain.EffectWrite, Hints: domain.ToolHints{ReadOnly: true},
+		}, false},
+		"ruled write, the server says not destructive": {domain.ToolEntry{
+			Effect: domain.EffectWrite, Hints: domain.ToolHints{Destructive: &notDestructive},
+		}, false},
+		"not ruled, the server says destructive": {domain.ToolEntry{
+			Effect: domain.EffectUnknown, Hints: domain.ToolHints{Destructive: &destructive},
+		}, false},
+		"ruled read, destructive, two definitions": {domain.ToolEntry{
+			Effect: domain.EffectRead, Hints: domain.ToolHints{Destructive: &destructive}, AlsoOffered: []string{"other"},
+		}, false},
+	} {
+		entry := tc.entry
+		entry.ID, entry.Server = "acme.lookup", "acme"
+		got := listedWith(t, entry)[0]
+		if (got.ServerDisagrees != nil) != tc.note {
+			t.Errorf("%s: serverDisagrees = %+v, want a note %v", name, got.ServerDisagrees, tc.note)
+		}
+		if string(got.Effect) != entry.Effect.String() || deref(got.Stale) {
+			t.Errorf("%s: effect %s stale %v: the note must change nothing", name, got.Effect, deref(got.Stale))
+		}
+	}
+}

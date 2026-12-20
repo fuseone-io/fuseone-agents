@@ -5127,6 +5127,14 @@ export interface components {
             suggested?: components["schemas"]["ToolSuggestion"];
             serverSuggested?: components["schemas"]["ServerSuggestion"];
             /**
+             * @description On a ruled tool, what its own server now says when that is stricter
+             *     than the ruling (NT-024): ruled read, the server says destructive.
+             *     A note and nothing more: the ruling stands, nothing goes stale and
+             *     nothing is refused. Only with one definition on offer, as for
+             *     serverSuggested.
+             */
+            serverDisagrees?: components["schemas"]["ServerSuggestion"];
+            /**
              * @description Names the definition on offer right now — the server, the name, the
              *     description and the arguments, hashed.
              *
