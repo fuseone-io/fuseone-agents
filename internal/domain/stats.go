@@ -179,3 +179,13 @@ type RecordedDecision struct {
 	Effect Effect
 	Labels Labels
 }
+
+// WithheldTool is a tool that planning held back from the model because
+// nobody had classified it (NT-023): how many distinct real runs it was
+// withheld from, and the agents those runs belong to, sorted. It says the tool
+// was withheld, not that every one of those runs needed it.
+type WithheldTool struct {
+	Tool   ToolID
+	Runs   int64
+	Agents []AgentID
+}
