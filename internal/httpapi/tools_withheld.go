@@ -16,10 +16,11 @@ const withheldWindow = 30 * 24 * time.Hour
 // withheldAgentsListed bounds the agents named per tool; agentCount says the rest.
 const withheldAgentsListed = 10
 
-// ListWithheldTools counts, per tool awaiting a ruling, the distinct runs its
-// absence was withheld from (NT-023), within what the caller classifies: every
-// run for the platform's curator, the runs of their tool:classify scopes for
-// anyone else, the same reach the panel's tools are drawn from.
+// ListWithheldTools counts, per tool awaiting a ruling, the distinct runs it
+// was withheld from (NT-023), within the scopes where the caller holds
+// tool:classify. Governing the catalogue is not reading runs: the platform's
+// curator classifies every tool but counts only the runs of their own scopes,
+// and only a grant at the installation reaches every company's.
 func (s *Server) ListWithheldTools(
 	ctx context.Context, _ openapi.ListWithheldToolsRequestObject,
 ) (openapi.ListWithheldToolsResponseObject, error) {
@@ -45,14 +46,7 @@ func (s *Server) ListWithheldTools(
 // is refused rather than shown every run.
 func withheldFilter(ctx context.Context, since time.Time) (domain.RunFilter, bool) {
 	p, _ := auth.PrincipalFrom(ctx)
-	if !p.CanAnywhere(domain.PermToolClassify) {
-		return domain.RunFilter{}, false
-	}
-	filter := domain.RunFilter{Since: since}
-	if p.Can(domain.PermToolClassify, adminScope) {
-		return filter, true
-	}
-	filter.Scopes = p.ScopesFor(domain.PermToolClassify)
+	filter := domain.RunFilter{Since: since, Scopes: p.ScopesFor(domain.PermToolClassify)}
 	return filter, len(filter.Scopes) > 0
 }
 

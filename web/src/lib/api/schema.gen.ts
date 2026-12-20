@@ -2286,7 +2286,7 @@ export interface paths {
         /**
          * How many runs each tool awaiting a classification was withheld from
          * @description A tool nobody has classified, or whose classification went stale, is not offered to the model (NT-023). This counts, per tool, the distinct real runs whose planning withheld it in the last 30 days, and the agents those runs belong to, so the curator can classify first what is most often held back. It says the tool was withheld from those runs, not that each of them needed it. Simulated runs are not counted.
-         *     Read with tool:classify. The platform's curator, tool:classify at the platform's administration, counts every run; anyone else counts only runs in the scopes where they hold tool:classify (a company's contains its areas'). A caller holding tool:classify nowhere is answered 403.
+         *     Read with tool:classify, and counted only in the scopes where the caller holds it (a company's contains its areas'; the installation's, every company's). Governing the catalogue is not reading runs: the platform's curator, tool:classify at the platform's administration, classifies every tool but counts only that scope's runs. A caller holding tool:classify nowhere is answered 403.
          */
         get: operations["listWithheldTools"];
         put?: never;
