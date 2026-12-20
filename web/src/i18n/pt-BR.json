@@ -344,7 +344,7 @@
     "fallbackNone": "Sem fallback",
     "fallbackHint": "Execuções em rascunho e copiloto passam para este par quando o provedor acima continua sobrecarregado, com limite de taxa ou indisponível depois de todas as tentativas, e ficam nele até o fim da execução. Uma execução autônoma não troca: ela fica estacionada até que o fallback seja ensaiado.",
     "emptyCanvas": "Nenhuma etapa ainda. Peça ao assistente para ler as instruções, ou escreva a primeira.",
-    "noticeGranted": "Avisos: este agente pode postar nestas salas sem pedir a ninguém, mesmo em Copilot.",
+    "noticeGranted": "Avisos: este agente pode postar nestas salas sem pedir a ninguém, mesmo em Copiloto.",
     "noticeRoomsFailed": "Não foi possível ler as salas que este agente pode avisar.",
     "noticeNoRooms": "Nenhuma sala recebe avisos de agentes neste escopo ainda. Um administrador ativa isso numa conversa do Slack em Integrações → Canais.",
     "emptyCatalogue": "Nenhuma ferramenta no catálogo. Um servidor MCP precisa estar conectado antes que um agente possa fazer qualquer coisa.",
@@ -927,7 +927,7 @@
       "drifted": "Fora do combinado",
       "notice": "Avisos de agentes"
     },
-    "noticeExplains": "Agentes com a ferramenta de aviso neste escopo podem postar aqui sem pedir a ninguém, mesmo em Copilot. A plataforma acrescenta um cabeçalho com o agente e o run, e posta no máximo 200 avisos por dia aqui.",
+    "noticeExplains": "Agentes com a ferramenta de aviso neste escopo podem postar aqui sem pedir a ninguém, mesmo em Copiloto. A plataforma acrescenta um cabeçalho com o agente e o run, e posta no máximo 200 avisos por dia aqui.",
     "onlyNotices": "Só avisos de agentes",
     "explains": "Um canal é onde os runs avisam e, quando a entrada está configurada, onde menções explícitas podem iniciar um agente.",
     "kind": "Tipo",

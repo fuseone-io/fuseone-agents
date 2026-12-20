@@ -38,7 +38,7 @@ describe("the rooms the notice tool reaches", () => {
     show(["$fuseone.notify"]);
 
     expect(await screen.findByText("#sec-ops")).toBeInTheDocument();
-    expect(screen.getByText(/mesmo em Copilot/)).toBeInTheDocument();
+    expect(screen.getByText(/mesmo em Copiloto/)).toBeInTheDocument();
     expect(asked[0]).toContain("company=acme");
   });
 
