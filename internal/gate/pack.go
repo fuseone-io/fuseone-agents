@@ -77,6 +77,13 @@ type Request struct {
 	ArgLabels domain.Labels
 
 	Pack Pack
+	// PassedStep names the step a tool belongs to when the run has moved past
+	// it: the tool is in the frozen pack, reached only by steps behind the
+	// one the run is at (NT-023). Such a tool crosses the capability check
+	// only as a read, judged on Effect — the classification this Gate rules
+	// on, not the one the engine saw when it offered the tool. Empty for
+	// every tool the run's steps still reach, and for agents without steps.
+	PassedStep string
 
 	// Stage is how much this agent is trusted to do on its own. An unset one
 	// reads as draft: a request with no stage is a wiring mistake, and the
