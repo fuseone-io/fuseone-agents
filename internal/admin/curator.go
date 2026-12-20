@@ -166,10 +166,11 @@ func (c *Curator) Tools(ctx context.Context) ([]domain.ToolEntry, error) {
 			name   string
 			raw    []byte
 			stored struct {
-				Server      string `json:"server"`
-				Description string `json:"description"`
-				Digest      string `json:"digest"`
-				OnSurface   bool   `json:"onSurface"`
+				Server      string       `json:"server"`
+				Description string       `json:"description"`
+				Digest      string       `json:"digest"`
+				OnSurface   bool         `json:"onSurface"`
+				Hints       *storedHints `json:"hints"`
 			}
 		)
 		if err := rows.Scan(&name, &raw); err != nil {
@@ -181,7 +182,7 @@ func (c *Curator) Tools(ctx context.Context) ([]domain.ToolEntry, error) {
 		entries = append(entries, domain.ToolEntry{
 			ID: domain.ToolID(name), Server: stored.Server, Description: stored.Description,
 			Effect: domain.EffectUnknown, Untrusted: true, Digest: stored.Digest,
-			OnSurface: stored.OnSurface,
+			OnSurface: stored.OnSurface, Hints: stored.Hints.hints(),
 		})
 	}
 	if err := rows.Err(); err != nil {
