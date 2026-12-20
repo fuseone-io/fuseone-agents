@@ -34,6 +34,24 @@ func OfferedFor(start Start, called []domain.ToolID, effect func(domain.ToolID) 
 	return offeredFor(start, State{Called: called}, effect)
 }
 
+// onceEach is effect read once per tool and remembered: one planning's
+// classification. Everything a planning derives — what it offers, what it
+// names closed, what it names awaiting a ruling — must agree, and a ruling
+// landing between two reads of the same tool made them disagree (a passed
+// step's read offered, then counted as waiting on the Tools waiting panel).
+// The Gate reads its own, once, when the call is made.
+func onceEach(effect effectView) effectView {
+	seen := map[domain.ToolID]domain.Effect{}
+	return func(tool domain.ToolID) domain.Effect {
+		e, ok := seen[tool]
+		if !ok {
+			e = effect(tool)
+			seen[tool] = e
+		}
+		return e
+	}
+}
+
 // offeredFor is what the model is offered this turn: the envelope, plus the
 // reads of the steps the run has passed.
 func offeredFor(start Start, state State, effect effectView) gate.Pack {

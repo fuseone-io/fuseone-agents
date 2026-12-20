@@ -322,14 +322,15 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 	at := StepAt(start, state.Called)
 	// A passed step's reads are offered too (NT-023): the Gate still rules
 	// on each call with the effect it holds then.
-	surface := offeredFor(start, state, r.effectOf)
+	effect := onceEach(r.effectOf)
+	surface := offeredFor(start, state, effect)
 	offered := surface.Tools()
 	closed := closedTools(start, state, surface)
 	unavailable, err := r.unavailableTools(ctx, offered)
 	if err != nil {
 		return Proposal{}, err
 	}
-	awaiting := r.awaitingRuling(offered, unavailable)
+	awaiting := r.awaitingRuling(offered, unavailable, effect)
 	p, err := planner.Plan(ctx, PlanInput{
 		State:          state,
 		Transcript:     transcript,

@@ -308,3 +308,42 @@ func TestAct_aPassedStepWithoutAName_stillKeepsReadsAndClosesWrites(t *testing.T
 		})
 	}
 }
+
+// rulingDuringPlanning reclassifies crm.lookup as unknown the moment the
+// planning asks for its schema: a ruling landing mid-planning.
+type rulingDuringPlanning struct{ catalog staticCatalog }
+
+func (s rulingDuringPlanning) Schema(id domain.ToolID) (string, string, map[string]any, bool) {
+	if id == "crm.lookup" {
+		s.catalog[id] = domain.EffectUnknown
+	}
+	return string(id), "available", map[string]any{}, true
+}
+
+func TestPlan_aRulingLandingMidPlanning_isReadOnceForTheWholeTurn(t *testing.T) {
+	t.Parallel()
+
+	// One planning reads each tool's classification once. Read twice, a
+	// passed step's read could be offered under the first answer and named
+	// awaiting a ruling under the second — a tool the run has put behind it
+	// counted on the Tools waiting panel.
+	planner := &turnPlanner{script: []Proposal{call("kb.search"), call("kb.search")}}
+	h, start, catalog := passedHarness(t, planner)
+	h.runner.deps.Schemas = describing{"crm.lookup": true, "crm.note": true, "kb.search": true}
+	advanceTurns(t, h, start, 1)
+	h.runner.deps.Schemas = rulingDuringPlanning{catalog}
+
+	for turn := 1; turn <= 2; turn++ {
+		advanceTurns(t, h, start, 1)
+		var p domain.PlannedPayload
+		if err := h.lastPayloadOf(t, domain.StepPlanned, &p); err != nil {
+			t.Fatalf("payload: %v", err)
+		}
+		if slices.Contains(p.AwaitingRuling, "crm.lookup") {
+			t.Errorf("turn %d: awaiting %v, want no passed step's tool in it", turn+1, p.AwaitingRuling)
+		}
+		if turn == 2 && !slices.Contains(p.ClosedTools, "crm.lookup") {
+			t.Errorf("turn 3: closed %v, want the tool closed once ruled unknown", p.ClosedTools)
+		}
+	}
+}
