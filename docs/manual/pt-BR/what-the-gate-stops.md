@@ -28,6 +28,17 @@ execuções pertencem, com as mais retidas primeiro. A contagem considera só as
 execuções dos escopos onde você classifica ferramentas. Ela diz que a
 ferramenta ficou de fora dessas execuções, não que todas precisavam dela.
 
+Alguns servidores MCP descrevem as próprias ferramentas: uma ferramenta pode
+dizer que só lê, ou se é destrutiva. Quando ela diz isso e a plataforma não
+sabe nada melhor sobre ela, a tela de classificação oferece essa descrição como
+sugestão e diz de quem é a palavra — **do servidor, não da plataforma**. A
+palavra de um servidor nunca é uma classificação: alguém ainda decide, a
+sugestão vem sempre marcada como não confiável, nunca como financeira, e não é
+oferecida enquanto a definição da ferramenta tiver mais de uma versão em oferta.
+Aceitar sugestões do servidor em lote pede confirmação antes, listando cada
+ferramenta com o efeito que receberia e destacando as que passariam sem
+bloqueio.
+
 Isso é a coisa que mais surpreende quem instala, e é deliberada: o custo de
 esperar uma classificação é uma tarde; o custo de adivinhar errado uma vez é um
 apagamento que ninguém autorizou.

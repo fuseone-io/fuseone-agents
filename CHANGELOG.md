@@ -30,6 +30,19 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- When an MCP server states what a tool does (`readOnlyHint`, `destructiveHint`) and the
+  platform's catalogue does not know the tool, classifying it offers the server's word as a
+  suggestion, named as the server's (NT-024): read for read-only, write for not destructive,
+  destructive for destructive. It is always untrusted, never financial, has no undo, and is not
+  offered while the tool has more than one definition on offer or once the dialog's comparison
+  shows another version. `GET /admin/tools` carries it as `serverSuggested`, apart from
+  `suggested`. Hints stay out of the definition digest; rediscovery refreshes them and keeps the
+  ruling. No migration. No rollback floor.
+- Accepting suggestions in bulk asks for confirmation whenever the batch holds a server's word,
+  listing each tool with its effect and flagging those that would pass without a block.
+
 ## [0.166.0] — 2026-12-20
 
 Tools nobody has classified are no longer offered to the model, and in an agent with steps a read
