@@ -30,6 +30,13 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Changed
+
+- A gate decision that lets one of the platform's own guarded writes through after untrusted
+  input says so: the work item claim, a proven work item link and a memory suggestion entering
+  review record `guarded` with the tool that qualified (NT-022). What passes and what parks is
+  unchanged.
+
 ## [0.164.0] — 2026-12-19
 
 The Keycloak connector's reach is now a set of clientId prefixes, minus exact excluded names,

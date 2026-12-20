@@ -238,6 +238,7 @@ func (r *Runner) appendGateDecision(
 			Tool: p.Tool, Effect: effect, Verdict: decision.Verdict,
 			Rule: decision.Rule, Reason: decision.Reason,
 			PolicyCode: decision.PolicyCode, Monitored: decision.Monitored,
+			Guarded:   decision.Guarded,
 			Duplicate: duplicate,
 			Budget:    budget,
 			Committed: committed, Estimate: estimate,

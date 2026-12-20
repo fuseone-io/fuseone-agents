@@ -125,6 +125,7 @@ func (g *Gate) Evaluate(_ context.Context, r Request) (domain.Decision, error) {
 	// Stamped here, once, on whatever path produced the decision: a block, an
 	// approval to ask for, a granted one or a plain allow each build their own.
 	d.Builtin = builtinPolicyHash()
+	d.Guarded, _ = guardedCall(r)
 	return d, nil
 }
 

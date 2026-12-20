@@ -80,6 +80,10 @@ type Decision struct {
 	// Without it the trail records "policy" and nobody can tell two rules
 	// apart or count what either did.
 	PolicyCode string
+	// Guarded names the declaration a guarded write qualified under (NT-022),
+	// so the trail can tell a write the declaration waived from one nobody
+	// objected to. Empty for every other call.
+	Guarded ToolID
 	// Monitored are policies that matched while watching rather than
 	// enforcing. Recorded so the trail can say a decision was observed and not
 	// obeyed — otherwise a screen shows a rule denying things beside a run

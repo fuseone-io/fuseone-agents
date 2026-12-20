@@ -23,7 +23,7 @@ adding another check is a line in the table, not a branch in a function.
 // checkAutonomy asks a person for anything an agent not yet trusted alone
 // would do to the world.
 func checkAutonomy(r Request) result {
-	if (reviewQueueWrite(r) || coordinationWrite(r)) && r.Stage == domain.StageCopilot {
+	if guarded(r) && r.Stage == domain.StageCopilot {
 		return pass()
 	}
 	if r.Stage.NeedsApproval(r.Effect) || (!r.Stage.Valid() && r.Effect != domain.EffectRead) {
@@ -113,7 +113,7 @@ func checkTaint(r Request) result {
 	if !r.ArgLabels.HasAny(domain.LabelUntrusted) {
 		return pass()
 	}
-	if reviewQueueWrite(r) || coordinationWrite(r) {
+	if guarded(r) {
 		return pass()
 	}
 	switch {
@@ -142,7 +142,7 @@ func checkPolicy(r Request) result {
 	if r.Compensating != "" {
 		return pass()
 	}
-	if reviewQueueWrite(r) || coordinationWrite(r) {
+	if guarded(r) {
 		return pass()
 	}
 
@@ -154,12 +154,6 @@ func checkPolicy(r Request) result {
 	default:
 		return stop("destructive and financial effects are denied by default")
 	}
-}
-
-func reviewQueueWrite(r Request) bool {
-	return r.PendingReview &&
-		r.Tool == domain.ToolMemorySuggest &&
-		r.Effect == domain.EffectWrite
 }
 
 func checkBudget(r Request) result {
