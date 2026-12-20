@@ -98,10 +98,10 @@ export function IntegrationsPage({
   const allServers = integrations.data?.mcpServers ?? [];
   // Each list follows the scope the console is reading, as every screen does.
   // What is still available to connect is judged against every server, though:
-  // one connected in a sibling area is connected all the same.
+  // one connected in a sibling area is connected all the same. The connector
+  // instances narrow inside their panel, whose editors read them all.
   const servers = useInActiveScope(allServers);
   const providers = useInActiveScope(integrations.data?.providers ?? []);
-  const instances = useInActiveScope(connectorInstances.data?.items ?? []);
   const shownChannels = useInActiveScope(channels.data?.items ?? []);
   const providerPage = useVisibleItems(providers, 50);
   const available = availableEntries(listing(allServers, recipes.data?.items ?? []));
@@ -218,7 +218,7 @@ export function IntegrationsPage({
           <ConnectorCatalogPanel
             data={{
               connectors: connectorCatalog.data?.items ?? [],
-              instances,
+              instances: connectorInstances.data?.items ?? [],
               catalogLoading: connectorCatalog.isLoading,
               instancesLoading: connectorInstances.isLoading,
               catalogError: connectorCatalog.error,

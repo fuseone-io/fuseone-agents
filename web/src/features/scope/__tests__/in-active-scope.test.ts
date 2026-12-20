@@ -28,4 +28,10 @@ describe("inActiveScope", () => {
   it("reads a row that names no scope as the installation's", () => {
     expect(inActiveScope({}, { company: "acme", area: "sales" })).toBe(true);
   });
+
+  it("shows a sibling area's row shared with the chosen area", () => {
+    const shared = { ...acmeOps, sharedWith: ["sales"] };
+    expect(inActiveScope(shared, { company: "acme", area: "sales" })).toBe(true);
+    expect(inActiveScope(shared, { company: "acme", area: "hr" })).toBe(false);
+  });
 });

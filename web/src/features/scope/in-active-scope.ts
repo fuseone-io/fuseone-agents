@@ -7,6 +7,8 @@ export interface Stored {
   scopeKind?: "installation" | "company" | "area";
   company?: string;
   area?: string;
+  /** The company's areas it is also shared with, as far as the reader is told (NT-020). */
+  sharedWith?: string[];
 }
 
 /**
@@ -17,8 +19,9 @@ export interface Stored {
  *
  * A scope shows what it reaches: its own, and what it inherits from its
  * company and the installation; a company also shows what its areas keep, as
- * a company's filter does for runs. Never a sibling area's. A row that names no
- * scope predates scopes and is the installation's.
+ * a company's filter does for runs. Never a sibling area's, unless it is
+ * shared with the chosen one, which then uses it. A row that names no scope
+ * predates scopes and is the installation's.
  */
 export function inActiveScope(row: Stored, active: Scope): boolean {
   if (active.company === "" || active.company === INSTALLATION) return true;
@@ -26,7 +29,7 @@ export function inActiveScope(row: Stored, active: Scope): boolean {
   if (kind === "installation") return true;
   if (row.company !== active.company) return false;
   if (kind === "company" || active.area === "") return true;
-  return row.area === active.area;
+  return row.area === active.area || (row.sharedWith ?? []).includes(active.area);
 }
 
 /** The rows the scope the console is reading shows, in the order given. */

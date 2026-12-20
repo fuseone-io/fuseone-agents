@@ -19,6 +19,7 @@ import {
 } from "@/features/integrations/connectors/connector-editor-registry";
 import { ConnectorEditor } from "@/features/integrations/connectors/connector-editor";
 import { ConnectorInstancesPanel } from "@/features/integrations/connectors/connector-instances-panel";
+import { useInActiveScope } from "@/features/scope/in-active-scope";
 import type { ConnectorInstanceSaver } from "@/features/integrations/connectors/connector-instance-model";
 import { useVisibleItems } from "@/hooks/use-visible-items";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export function ConnectorCatalogPanel({
     instance: ConnectorInstance | null;
   } | null>(null);
   const page = useVisibleItems(data.connectors, 8);
+  const shown = useInActiveScope(data.instances);
 
   const close = () => setEditing(null);
 
@@ -48,7 +50,10 @@ export function ConnectorCatalogPanel({
       {data.canConfigure && (
         <ConnectorInstancesPanel
           view={{
-            instances: data.instances,
+            // Shown under the scope the console is reading; the editors read
+            // every instance, since a new one may go to another area and
+            // binds to that area's Vault.
+            instances: shown,
             isLoading: data.instancesLoading,
             error: data.instancesError,
             canConfigure: data.canConfigure,
