@@ -50,7 +50,7 @@ describe("a batch carrying a server's own word", () => {
   it("accepts it as untrusted and with no undo", () => {
     const batch = suggestionBatch([lookup], platform);
     expect(batch).toEqual([expect.objectContaining({ toolId: "acme.lookup", effect: "read", untrusted: true })]);
-    expect(batch[0].compensatedBy).toBeUndefined();
+    expect(batch[0]?.compensatedBy).toBeUndefined();
   });
 
   it("is not sent until the person confirms, even when nothing was classified before", async () => {
@@ -94,5 +94,47 @@ describe("a batch carrying a server's own word", () => {
     expect(api.mutateAsync).not.toHaveBeenCalled();
     await user.click(within(second).getByRole("button", { name: "Classificar pela palavra do servidor" }));
     expect(api.mutateAsync).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a catalogue refreshed during confirmation", () => {
+  beforeEach(() => {
+    api.mutateAsync.mockReset();
+    api.mutateAsync.mockResolvedValue(undefined);
+  });
+
+  // The refreshed row can omit the hints while keeping the same digest,
+  // for instance when a worker on the older release publishes it.
+  async function refreshAfterAccepting(first: Tool, rest: Tool[] = []) {
+    const user = userEvent.setup();
+    const show = (row: Tool) => (
+      <BulkClassifyDialog open onClose={vi.fn()} tools={[row, ...rest]} offerOf={platform} />
+    );
+    const { rerender } = render(show(first));
+    await user.click(screen.getByRole("checkbox", { name: /selecionar todas as mostradas/i }));
+    await user.click(screen.getByRole("button", { name: /Aceitar as sugestões/ }));
+    await screen.findByRole("alertdialog");
+    rerender(show({ ...first, serverSuggested: undefined }));
+    return user;
+  }
+
+  it("does not send the server's read on confirmation of the loosening alone", async () => {
+    const user = await refreshAfterAccepting({
+      ...lookup, stale: true,
+      rulings: [{ level: "platform", scope: { company: "*", area: "" }, effect: "write", untrusted: true, inForce: true }],
+    });
+    const loosen = screen.queryByRole("button", { name: "Afrouxar e classificar" });
+    if (loosen) await user.click(loosen);
+    expect(api.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("lists and sends the batch as it was when accepted, even after a hint disappears", async () => {
+    const user = await refreshAfterAccepting(lookup, [update]);
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByText(lookup.toolId)).toBeInTheDocument();
+    expect(within(dialog).getByText(update.toolId)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Classificar pela palavra do servidor" }));
+    const sent = api.mutateAsync.mock.calls[0]?.[0] ?? [];
+    expect(sent.map((ruling: { toolId: string }) => ruling.toolId)).toEqual([lookup.toolId, update.toolId]);
   });
 });
