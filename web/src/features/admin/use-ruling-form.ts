@@ -22,6 +22,9 @@ export function useRulingForm(tool: Tool | null, offer: RulingOffer) {
   const [ruling, setRuling] = useState<Ruling>(BLANK);
   const [judging, setJudging] = useState<string | null>(null);
   const [level, setLevel] = useState<RulingLevel>("platform");
+  // Whether the effect on the form is the server's word (NT-024). Cleared
+  // the moment the person picks an effect themselves.
+  const [fromServer, setFromServer] = useState(false);
   const identity = tool ? `${tool.toolId}@${tool.digest ?? ""}` : null;
 
   if (identity !== judging) {
@@ -29,12 +32,23 @@ export function useRulingForm(tool: Tool | null, offer: RulingOffer) {
     const starting = offer === "owner" ? "owner" : "platform";
     setLevel(starting);
     setRuling(tool ? startRulingFromTool(tool, starting) : BLANK);
+    setFromServer(false);
   }
   // Each level starts from its own ruling, never the one just shown.
   const switchLevel = (next: RulingLevel) => {
     setLevel(next);
     if (tool) setRuling(startRulingFromTool(tool, next));
+    setFromServer(false);
+  };
+  // An edit to the effect is the person's own answer, whatever filled it.
+  const edit = (next: Ruling) => {
+    if (next.effect !== ruling.effect) setFromServer(false);
+    setRuling(next);
+  };
+  const fill = (next: Ruling, server: boolean) => {
+    setRuling(next);
+    setFromServer(server);
   };
 
-  return { ruling, setRuling, level, switchLevel };
+  return { ruling, edit, fill, fromServer, level, switchLevel };
 }

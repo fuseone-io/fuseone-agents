@@ -13,6 +13,7 @@ import {
 import { ClassifyFields } from "@/features/admin/classify-fields";
 import {
   classificationInput,
+  rulingFromServerSuggestion,
   rulingFromSuggestion,
 } from "@/features/admin/classify-dialog-model";
 import type { RulingOffer } from "@/features/admin/classify-offer";
@@ -21,12 +22,8 @@ import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
 import { useRulingForm } from "@/features/admin/use-ruling-form";
 import { firstOfSeveral, useToolChange } from "@/features/admin/use-tool-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
-import {
-  adminKeys,
-  useClassifyTool,
-  type Tool,
-} from "@/features/admin/api";
-import { SuggestedRuling } from "@/features/admin/suggested-ruling";
+import { adminKeys, useClassifyTool, type Tool } from "@/features/admin/api";
+import { RulingSuggestions } from "@/features/admin/ruling-suggestions";
 import { problemMessage } from "@/lib/api/problem-message";
 
 /**
@@ -51,8 +48,11 @@ export function ClassifyDialog({
   const { t } = useTranslation();
   const classify = useClassifyTool();
   const queryClient = useQueryClient();
-  const { ruling, setRuling, level, switchLevel } = useRulingForm(tool, offer);
+  const { ruling, edit, fill, fromServer, level, switchLevel } = useRulingForm(tool, offer);
   const change = useToolChange(tool);
+  const otherVersions = change.definitions?.others?.length ?? 0;
+  // The server's word never rules on a version it may not describe (NT-024).
+  const serverBlocked = fromServer && otherVersions > 0;
 
   if (!tool) return null;
 
@@ -62,7 +62,7 @@ export function ClassifyDialog({
   };
 
   async function submit() {
-    if (!tool || !change.settled) return;
+    if (!tool || !change.settled || serverBlocked) return;
     try {
       // The versions the comparison showed, not the ones the list held before.
       const shown = change.compares
@@ -103,18 +103,19 @@ export function ClassifyDialog({
           <>
             <ToolRulings tool={tool} canWithdraw={offer !== "owner" && change.settled} />
 
-            {tool.suggested && (
-              <SuggestedRuling
-                suggested={tool.suggested}
-                onAccept={() => setRuling(rulingFromSuggestion(tool, ruling))}
-              />
-            )}
+            <RulingSuggestions
+              tool={tool}
+              otherVersions={otherVersions}
+              serverBlocked={serverBlocked}
+              onPlatform={() => fill(rulingFromSuggestion(tool, ruling), false)}
+              onServer={() => fill(rulingFromServerSuggestion(tool, ruling), true)}
+            />
 
             <RulingLevelField offer={offer} level={level} onChange={switchLevel} />
 
             <ClassifyFields
               ruling={ruling}
-              onChange={setRuling}
+              onChange={edit}
               tools={tools}
               self={tool.toolId}
             />
@@ -133,6 +134,7 @@ export function ClassifyDialog({
               onClick={() => void submit()}
               disabled={
                 !change.settled ||
+                serverBlocked ||
                 classify.isPending ||
                 classificationInput(tool, ruling, level) === null
               }

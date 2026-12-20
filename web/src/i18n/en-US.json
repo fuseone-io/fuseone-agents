@@ -30,6 +30,10 @@
     "bringsOutside": "Brings outside data",
     "budgets": "Ceilings",
     "bulk": {
+      "serverWordTitle": "Classify {{count}} tool(s) on their server's own word?",
+      "serverWordBody": "These suggestions are the server's own word, not the platform's. A server can describe a tool that changes data as read-only. Check the ones marked before going on.",
+      "serverWordPasses": "passes without a block",
+      "serverWordConfirm": "Classify on the server's word",
       "loosensTitle": "Loosen {{count}} ruling(s)?",
       "loosensBody": "These tools were classified with a stronger effect. With the new one, their calls may go through without approval.",
       "loosensFromTo": "{{from}} → {{to}}",
@@ -193,6 +197,14 @@
     "undoColumn": "Undone by",
     "undoTakesTheResult": "The undo is called with what this tool returned. Leave it empty if an act by this tool cannot be taken back by machine — abandoning a run will say so rather than hide it.",
     "untrusted": "Outside data",
+    "serverDescribes": "The server describes this tool as {{hint}}:",
+    "serverWord": "This is the server's own word, not the platform's. A server can describe a tool that changes data as read-only: check before recording.",
+    "serverWordOtherVersion": "Another version of this tool appeared. The server's suggestion does not cover it: choose the effect yourself.",
+    "serverHint": {
+      "readOnly": "read-only",
+      "destructive": "destructive",
+      "notDestructive": "not destructive"
+    },
     "useTheSuggestion": "Use the suggestion",
     "whatItDoes": "What this tool does to the world",
     "whatUndoesIt": "What undoes it",
@@ -2215,6 +2227,7 @@
     "variablesExample": "GITHUB_TOKEN=ghp_...\nREGION=eu-west-1",
     "rule": "Rule on it",
     "ruleAgain": "Change the ruling",
+    "serverSays": "The server says it is {{hint}} — its own word; open it to check.",
     "suggests": "This platform would call it {{effect}} — open it to see why.",
     "review": "Review the ruling",
     "connectAServer": "Connect a tool server",

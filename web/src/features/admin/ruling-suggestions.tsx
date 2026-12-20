@@ -1,0 +1,39 @@
+import { useTranslation } from "react-i18next";
+import { TriangleAlert } from "lucide-react";
+import type { Tool } from "@/features/admin/api";
+import { SuggestedRuling } from "@/features/admin/suggested-ruling";
+import { ServerSuggestedRuling } from "@/features/admin/server-suggested-ruling";
+
+/**
+ * The suggestion the dialog can offer: the platform's when it has one, else
+ * the server's own word (NT-024) — and that one only while a single version
+ * of the tool is in view. With another version on offer the server's word
+ * may describe the one not shown, and a ruling judges them all; a form it
+ * already filled says so and waits for the person to choose.
+ */
+export function RulingSuggestions({
+  tool,
+  otherVersions,
+  serverBlocked,
+  onPlatform,
+  onServer,
+}: {
+  tool: Tool;
+  otherVersions: number;
+  serverBlocked: boolean;
+  onPlatform: () => void;
+  onServer: () => void;
+}) {
+  const { t } = useTranslation();
+  if (tool.suggested) return <SuggestedRuling suggested={tool.suggested} onAccept={onPlatform} />;
+  if (serverBlocked) {
+    return (
+      <p role="alert" className="flex items-start gap-2 text-xs text-warning">
+        <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        {t("admin.serverWordOtherVersion")}
+      </p>
+    );
+  }
+  if (!tool.serverSuggested || otherVersions > 0) return null;
+  return <ServerSuggestedRuling suggested={tool.serverSuggested} onAccept={onServer} />;
+}

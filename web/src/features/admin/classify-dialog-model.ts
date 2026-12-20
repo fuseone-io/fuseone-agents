@@ -133,3 +133,17 @@ export function rulingFromSuggestion(tool: Tool, current: Ruling): Ruling {
     reason: "",
   };
 }
+
+/*
+The server's own word fills the form like a platform suggestion, with what a
+server's word can never carry (NT-024): no undo, and output always untrusted.
+*/
+export function rulingFromServerSuggestion(tool: Tool, current: Ruling): Ruling {
+  return {
+    effect: tool.serverSuggested?.effect ?? "",
+    untrusted: true,
+    compensatedBy: "",
+    dedupe: current.dedupe,
+    reason: "",
+  };
+}
