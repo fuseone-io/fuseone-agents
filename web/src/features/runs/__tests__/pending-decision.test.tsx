@@ -48,7 +48,7 @@ function renderCard(over: Partial<PendingApproval> = {}) {
   );
 }
 
-/** Answers the content read, and captures the decision that is posted. */
+/** Answers the content and evidence reads, and captures the decision posted. */
 function stubEndpoints() {
   const sent: unknown[] = [];
   vi.stubGlobal(
@@ -58,6 +58,7 @@ function stubEndpoints() {
       if (url.includes("/content")) {
         return json({ seq: 10, digest: "d1", content: ARGS });
       }
+      if (url.endsWith("/evidence")) return json({ kind: "none" });
       const body =
         input instanceof Request
           ? await input.clone().text()
