@@ -52,6 +52,7 @@ type Store interface {
 	VersionGateBlocks(ctx context.Context, filter domain.RunFilter) ([]domain.VersionGateBlocks, error)
 	Throughput(ctx context.Context, filter domain.RunFilter) ([]domain.ThroughputBucket, error)
 	Decisions(ctx context.Context, filter domain.RunFilter, limit int) ([]domain.RecordedDecision, error)
+	WithheldTools(ctx context.Context, filter domain.RunFilter) ([]domain.WithheldTool, error)
 	RunByIdemKey(ctx context.Context, key string) (domain.RunID, error)
 	SpentSince(ctx context.Context, scope domain.Scope, since time.Time) (domain.Consumption, error)
 	SimulationRuns(ctx context.Context, simulation string) ([]domain.RunID, error)

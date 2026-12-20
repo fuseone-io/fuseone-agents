@@ -23,6 +23,9 @@ export const adminKeys = {
   all: ["admin"] as const,
   tools: (scope?: string) => [...adminKeys.all, "tools", scope ?? ""] as const,
   classifiable: () => [...adminKeys.all, "tools", "classifiable"] as const,
+  // Not under "tools": a company may be called "withheld", and its
+  // catalogue's key would be this one.
+  withheld: () => [...adminKeys.all, "withheld-tools"] as const,
   events: (target?: string) =>
     [...adminKeys.all, "events", target ?? ""] as const,
   budgets: () => [...adminKeys.all, "budgets"] as const,
@@ -56,6 +59,20 @@ export function useClassifiableTools(enabled = true) {
       ),
   });
 }
+
+/**
+ * How many runs each tool waiting for a ruling was withheld from, in the last
+ * 30 days and within what the caller classifies (NT-023). A count beside the
+ * queue, so the first tool to classify is the one holding most work back.
+ */
+export function useWithheldTools() {
+  return useQuery({
+    queryKey: adminKeys.withheld(),
+    queryFn: async () => unwrap(await api.GET("/admin/tools/withheld")),
+  });
+}
+
+export type WithheldTool = components["schemas"]["WithheldTool"];
 
 /**
  * What a tool's ruling judged beside what is on offer, for the definition the

@@ -475,3 +475,41 @@ describe("a planned turn after the run moved past a step", () => {
     expect(line.key).toBe("runs.storyUnavailableTools");
   });
 });
+
+describe("a planned turn with tools nobody has classified (NT-023)", () => {
+  // Withheld until an administrator classifies them: the one absence a
+  // reader can fix, so it outranks the routine narrowing of the envelope.
+  it("names the tools awaiting a classification", () => {
+    const line = detailOf({
+      seq: 8,
+      kind: "planned",
+      at: "2026-12-20T17:00:00Z",
+      hash: "h",
+      payload: {
+        node: "Aprofundar IP",
+        closedTools: ["grafana.list_datasources"],
+        awaitingRuling: ["cloud.execute"],
+      },
+    } as never);
+
+    expect(line).toEqual({
+      key: "runs.storyAwaitingRuling",
+      values: { tools: "cloud.execute" },
+    });
+  });
+
+  it("lets a server that is gone outrank a missing classification", () => {
+    const line = detailOf({
+      seq: 8,
+      kind: "planned",
+      at: "2026-12-20T17:00:00Z",
+      hash: "h",
+      payload: {
+        awaitingRuling: ["cloud.execute"],
+        unavailableTools: ["grafana.query_loki_logs"],
+      },
+    } as never);
+
+    expect(line.key).toBe("runs.storyUnavailableTools");
+  });
+});

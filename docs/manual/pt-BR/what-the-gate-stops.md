@@ -17,6 +17,17 @@ ele oferece e **não deixa nenhuma delas ser usada**. Ela não adivinha o que
 Alguém precisa dizer. Enquanto ninguém disser, a ferramenta aparece na tela e
 não roda.
 
+Até lá, o agente nem recebe a ferramenta. O modelo não a vê e, quando uma
+tarefa depende dela, o agente diz que a ferramenta aguarda a classificação de
+um administrador. Uma classificação chega aos agentes em execução em cerca de
+30 segundos.
+
+**Ferramentas à espera** mostra, ao lado de cada ferramenta, de quantas
+execuções ela ficou retida nos últimos 30 dias e a quais agentes essas
+execuções pertencem, com as mais retidas primeiro. A contagem considera só as
+execuções dos escopos onde você classifica ferramentas. Ela diz que a
+ferramenta ficou de fora dessas execuções, não que todas precisavam dela.
+
 Isso é a coisa que mais surpreende quem instala, e é deliberada: o custo de
 esperar uma classificação é uma tarde; o custo de adivinhar errado uma vez é um
 apagamento que ninguém autorizou.

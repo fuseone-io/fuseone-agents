@@ -38,6 +38,8 @@ type Store interface {
 	Throughput(ctx context.Context, filter domain.RunFilter) ([]domain.ThroughputBucket, error)
 	RuntimeHealth(ctx context.Context, filter domain.RunFilter) (domain.RuntimeHealth, error)
 	Decisions(ctx context.Context, filter domain.RunFilter, limit int) ([]domain.RecordedDecision, error)
+	// WithheldTools counts the runs each tool awaiting a ruling was withheld from (NT-023).
+	WithheldTools(ctx context.Context, filter domain.RunFilter) ([]domain.WithheldTool, error)
 	// RunByIdemKey answers what a caller retrying a start already started.
 	RunByIdemKey(ctx context.Context, key string) (domain.RunID, error)
 	// AppendFirstWithInput opens a run and keeps its input in one act (#432): every door

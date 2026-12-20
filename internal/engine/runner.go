@@ -132,6 +132,7 @@ func (r *Runner) Advance(ctx context.Context, start Start) (Status, error) {
 					Prompt:           promptInputPayload(spent.Prompt),
 					UnavailableTools: toolStrings(spent.Unavailable),
 					ClosedTools:      toolStrings(closedTools(start, state)),
+					AwaitingRuling:   toolStrings(spent.AwaitingRuling),
 				}),
 			}); aerr != nil {
 				return Status{}, aerr
@@ -155,6 +156,8 @@ func (r *Runner) Advance(ctx context.Context, start Start) (Status, error) {
 		// What forward movement put behind the run, so a narrowed envelope
 		// never reads as an outage (#152).
 		ClosedTools: toolStrings(closedTools(start, state)),
+		// What nobody has classified yet, held back from the model (NT-023).
+		AwaitingRuling: toolStrings(proposal.AwaitingRuling),
 	}
 	if state, err = r.appendPlanned(ctx, state, start, domain.Step{
 		Kind:   domain.StepPlanned,
@@ -322,6 +325,7 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 	if err != nil {
 		return Proposal{}, err
 	}
+	awaiting := r.awaitingRuling(offered, unavailable)
 	p, err := planner.Plan(ctx, PlanInput{
 		State:          state,
 		Transcript:     transcript,
@@ -330,6 +334,7 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 		Remaining:      remaining(start.Budget, state.Committed()),
 		Tools:          offered,
 		Unavailable:    unavailable,
+		AwaitingRuling: awaiting,
 		MemoryLearning: start.MemoryLearning.Normalize(),
 		Model:          model,
 		Effort:         effort,
@@ -341,11 +346,11 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 		// and that prompt went out without the same tools.
 		var spent *SpentPlanError
 		if errors.As(err, &spent) {
-			spent.Unavailable = unavailable
+			spent.Unavailable, spent.AwaitingRuling = unavailable, awaiting
 		}
 		return Proposal{}, fmt.Errorf("engine: plan: %w", err)
 	}
-	p.Unavailable = unavailable
+	p.Unavailable, p.AwaitingRuling = unavailable, awaiting
 	return p, nil
 }
 

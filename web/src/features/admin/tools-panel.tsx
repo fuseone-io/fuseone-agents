@@ -21,12 +21,13 @@ import {
 } from "@/components/shared/states";
 import { EffectBadge } from "@/features/admin/effect-badge";
 import { ClassifyDialog } from "@/features/admin/classify-dialog";
-import type { Tool } from "@/features/admin/api";
 import { classifyOffer } from "@/features/admin/classify-offer";
 import { useCuratorTools } from "@/features/admin/use-curator-tools";
 import { Badge } from "@/components/ui/badge";
 import { useVisibleItems } from "@/hooks/use-visible-items";
-import { waitingFor } from "@/features/admin/waiting-tools";
+import { byWithheld, waitingFor } from "@/features/admin/waiting-tools";
+import { useWithheldTools, type Tool } from "@/features/admin/api";
+import { WithheldLine } from "@/features/admin/withheld-line";
 
 const HEAD =
   "h-[30px] bg-muted text-2xs uppercase tracking-label text-muted-foreground";
@@ -87,7 +88,15 @@ export function ToolsPanel() {
   // Asked where the caller classifies; each row offers the ruling they may record.
   const { me, data, isLoading, error, refetch } = useCuratorTools();
   const [classifying, setClassifying] = useState<Tool | null>(null);
-  const tools = useMemo(() => waitingFor(data?.items ?? []), [data]);
+  const counts = useWithheldTools();
+  const withheld = useMemo(
+    () => new Map((counts.data?.items ?? []).map((w) => [w.toolId, w])),
+    [counts.data],
+  );
+  const tools = useMemo(
+    () => byWithheld(waitingFor(data?.items ?? []), withheld),
+    [data, withheld],
+  );
   const page = useVisibleItems(tools, 50);
 
   return (
@@ -114,6 +123,11 @@ export function ToolsPanel() {
         </div>
       ) : (
         <>
+          {counts.isError && (
+            <p className="px-4 pt-3 text-xs text-muted-foreground">
+              {t("admin.withheldFailed")}
+            </p>
+          )}
           <Table className="min-w-[1040px] table-fixed">
             <colgroup>
               <col className="w-[400px]" />
@@ -157,6 +171,7 @@ export function ToolsPanel() {
                         {tool.description}
                       </div>
                     )}
+                    <WithheldLine withheld={withheld.get(tool.toolId)} />
                   </TableCell>
                   {/* The list is what this installation has ever offered and
                     never shrinks — two workers connected to different servers
