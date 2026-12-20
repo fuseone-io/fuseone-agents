@@ -66,6 +66,10 @@ func (l *Layer) notify(ctx context.Context, call engine.Call) (engine.ToolResult
 	if call.Labels.Has(domain.LabelSecret) || domain.LooksLikeSecret(text) == domain.SecretCertain {
 		return failed(CodeSecret), nil
 	}
+	if l.rooms == nil || l.queue == nil {
+		// A worker that reads no configuration has no room to check.
+		return failed(CodeRoomUnavailable), nil
+	}
 	if _, open, err := l.rooms.NoticeRoom(ctx, call.Scope, call.AgentID, room); err != nil {
 		return engine.ToolResult{}, fmt.Errorf("notify: recheck %s: %w", room.Name, err)
 	} else if !open {

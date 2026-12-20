@@ -25,18 +25,19 @@ tool servers: context reads, memory, notices, and the work-item claim
 outermost, so no layer below, and no server, is ever asked to run a call the
 engine executes itself.
 
-Notices join only when this worker reads the configuration: without it there is
-no room to check and no queue to hold one, and a call falls through to the
-catalogue, which knows no such tool.
+A worker that reads no configuration still serves the notice, as the
+installation's tool every platform tool is, and refuses every call: there is no
+room to check and no queue to hold one.
 */
 func (p *workerParts) platformLayers(tools engine.Tools, catalog engine.Catalog, metrics *worker.MetricsRegistry) *workitem.Layer {
 	contextTools := contextshare.New(tools, catalog, p.content)
 	memoryTools := memory.NewLayer(contextTools, contextTools, p.content, p.memory).WithMetrics(metrics)
-	if p.configPool == nil || p.settings == nil {
-		return workitem.NewLayer(memoryTools, memoryTools)
+	noticeTools := notify.NewLayer(memoryTools, memoryTools, p.content, nil, nil)
+	if p.configPool != nil && p.settings != nil {
+		noticeTools = notify.NewLayer(memoryTools, memoryTools, p.content,
+			notify.NewPostgres(p.configPool), channel.NewConfigured(p.settings))
 	}
-	noticeTools := notify.NewLayer(memoryTools, memoryTools, p.content,
-		notify.NewPostgres(p.configPool), channel.NewConfigured(p.settings)).WithMetrics(metrics)
+	noticeTools.WithMetrics(metrics)
 	return workitem.NewLayer(noticeTools, noticeTools)
 }
 

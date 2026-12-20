@@ -245,3 +245,15 @@ func TestToolList_listsTheNoticeOnceAsAPlatformWrite(t *testing.T) {
 		t.Fatalf("tools = %+v, want crm.lookup and the platform's notice", got)
 	}
 }
+
+// A worker that reads no configuration still declares the notice as the
+// installation's, and refuses every call: there is no room to check and no
+// queue to hold one.
+func TestNotify_withoutConfiguration_refusesWithTheRoomUnavailable(t *testing.T) {
+	t.Parallel()
+	layer := notify.NewLayer(nil, nil, engine.NewMemoryContent(), nil, nil)
+	got, err := layer.Invoke(t.Context(), notifyCall(argsOf("#sec-ops", "fine")))
+	if err != nil || !got.Failed || got.ErrorCode != notify.CodeRoomUnavailable {
+		t.Fatalf("Invoke = %+v, %v; want refused as unavailable", got, err)
+	}
+}
