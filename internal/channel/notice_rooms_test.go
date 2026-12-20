@@ -93,6 +93,31 @@ func TestNoticeDestinations_namesAreUnique(t *testing.T) {
 	}
 }
 
+// A label can be written to look like the name another room is given to tell
+// it apart. The name stays unique anyway: the room whose label it is gets told
+// apart in turn, rather than the model finding one name for two rooms.
+func TestNoticeDestinations_aLabelShapedLikeAQualifiedName_staysUnique(t *testing.T) {
+	store, channels := configuredChannels(t)
+	putConnection(t, channels, "acme-slack", "slack", true)
+	putConnection(t, channels, "acme-two", "slack", true)
+	notices := []string{"notice"}
+	putRoom(t, channels, "acme-slack", admin.Conversation{ID: "C60", Label: "ops", Enabled: true, Scope: opsArea, Wants: notices})
+	putRoom(t, channels, "acme-two", admin.Conversation{ID: "C61", Label: "ops", Enabled: true, Scope: opsArea, Wants: notices})
+	putRoom(t, channels, "acme-two", admin.Conversation{ID: "C63", Label: "ops (acme-slack C60)", Enabled: true, Scope: opsArea, Wants: notices})
+
+	got, err := store.NoticeDestinations(t.Context(), opsArea, "triage")
+	if err != nil {
+		t.Fatalf("NoticeDestinations: %v", err)
+	}
+	want := []string{"ops (acme-slack C60)", "ops (acme-slack C60) (acme-two C63)", "ops (acme-two C61)"}
+	if names := noticeNames(got); !slices.Equal(names, want) {
+		t.Fatalf("destinations = %v, want %v", names, want)
+	}
+	if got[0].Conversation != "C60" {
+		t.Fatalf("%q names %s, want the room labelled ops on acme-slack", got[0].Name, got[0].Conversation)
+	}
+}
+
 // Eligibility is asked again before queuing and before every send, against
 // the binding: a room that stopped qualifying sends nothing.
 func TestNoticeRoom_eligibilityFollowsTheConfiguration(t *testing.T) {

@@ -135,14 +135,19 @@ func validText(text string) bool {
 	return strings.IndexFunc(text, func(r rune) bool { return r != '\n' && unicode.IsControl(r) }) < 0
 }
 
-// sealedRoom is the room the run was sealed with under exactly this name.
+// sealedRoom is the one room the run was sealed with under exactly this name.
+// A name the list gives two rooms names neither.
 func sealedRoom(sealed []domain.NoticeDestination, name string) (domain.NoticeDestination, bool) {
+	var found []domain.NoticeDestination
 	for _, room := range sealed {
 		if room.Name == name && name != "" {
-			return room, true
+			found = append(found, room)
 		}
 	}
-	return domain.NoticeDestination{}, false
+	if len(found) != 1 {
+		return domain.NoticeDestination{}, false
+	}
+	return found[0], true
 }
 
 // Digest is how a notice's stored words are verified before they are posted.

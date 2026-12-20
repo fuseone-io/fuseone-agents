@@ -257,3 +257,20 @@ func TestNotify_withoutConfiguration_refusesWithTheRoomUnavailable(t *testing.T)
 		t.Fatalf("Invoke = %+v, %v; want refused as unavailable", got, err)
 	}
 }
+
+// A sealed list that names two rooms the same way names neither: the call is
+// refused rather than sent to whichever room happens to come first.
+func TestNotify_aNameTheSealedListGivesTwoRooms_isRefused(t *testing.T) {
+	t.Parallel()
+	queue := notify.NewMemory()
+	layer := notify.NewLayer(nil, nil, engine.NewMemoryContent(), queue, &liveRooms{open: true})
+	call := notifyCall(argsOf("#sec-ops", "fine"))
+	twin := ops
+	twin.Conversation = "C0TWIN"
+	call.NoticeDestinations = []domain.NoticeDestination{ops, twin}
+
+	got, err := layer.Invoke(t.Context(), call)
+	if err != nil || !got.Failed || got.ErrorCode != notify.CodeUnknownDestination {
+		t.Fatalf("Invoke = %+v, %v; want refused as an unknown destination", got, err)
+	}
+}

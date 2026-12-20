@@ -105,28 +105,58 @@ func (c *Configured) NoticeRoom(
 	return Conversation{}, false, nil
 }
 
-// namedDestinations names each room by its label, or by its conversation when
-// nobody labelled it. A label two rooms share is told apart by connection and
-// conversation, so a name the model picks never means two rooms.
+/*
+namedDestinations names each room by its label, or by its conversation when
+nobody labelled it. A name two rooms share is told apart by connection and
+conversation, and again for as long as a telling-apart lands on a name some
+other room already has: a label can be written to look like another room's
+qualified name. The model can only pick names, so a name must never mean two
+rooms; a room still sharing its name after that is left out, not sealed
+ambiguous.
+*/
 func namedDestinations(rooms []Conversation) []domain.NoticeDestination {
-	base := func(r Conversation) string {
-		if label := strings.TrimSpace(r.Label); label != "" {
-			return label
+	names := make([]string, len(rooms))
+	for i, r := range rooms {
+		names[i] = strings.TrimSpace(r.Label)
+		if names[i] == "" {
+			names[i] = r.ID
 		}
-		return r.ID
 	}
-	count := map[string]int{}
-	for _, r := range rooms {
-		count[base(r)]++
+	qualified := make([]bool, len(rooms))
+	for changed := true; changed; {
+		changed = qualifyShared(rooms, names, qualified)
 	}
+	shared := countNames(names)
 	out := make([]domain.NoticeDestination, 0, len(rooms))
-	for _, r := range rooms {
-		name := base(r)
-		if count[name] > 1 {
-			name = fmt.Sprintf("%s (%s %s)", name, r.Channel, r.ID)
+	for i, r := range rooms {
+		if shared[names[i]] == 1 {
+			out = append(out, domain.NoticeDestination{Name: names[i], Channel: r.Channel, Conversation: r.ID})
 		}
-		out = append(out, domain.NoticeDestination{Name: name, Channel: r.Channel, Conversation: r.ID})
 	}
 	slices.SortFunc(out, func(a, b domain.NoticeDestination) int { return strings.Compare(a.Name, b.Name) })
 	return out
+}
+
+// qualifyShared tells apart, once each, the rooms whose name another room
+// shares, and answers whether it changed one. A room is qualified at most
+// once, so the passes end.
+func qualifyShared(rooms []Conversation, names []string, qualified []bool) bool {
+	shared := countNames(names)
+	changed := false
+	for i, r := range rooms {
+		if shared[names[i]] > 1 && !qualified[i] {
+			names[i] = fmt.Sprintf("%s (%s %s)", names[i], r.Channel, r.ID)
+			qualified[i] = true
+			changed = true
+		}
+	}
+	return changed
+}
+
+func countNames(names []string) map[string]int {
+	count := map[string]int{}
+	for _, name := range names {
+		count[name]++
+	}
+	return count
 }
