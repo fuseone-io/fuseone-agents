@@ -246,6 +246,44 @@ describe("conversation configuration", () => {
     expect(await screen.findByText("Podem postar aqui: Patch Bot.")).toBeInTheDocument();
   });
 
+  /*
+   * Only an agent granted the notice tool can post. A room bound to one that
+   * was not says that nobody will, rather than naming an agent that cannot.
+   */
+  it("names nobody when the bound agent is not granted notices", async () => {
+    stubApi({ agents: [{ agentId: "kb-writer", name: "KB Writer", tools: ["kb.search"] }] });
+    renderForm({ ...mentionsConversation, mode: "announce", wants: ["notice"], agent: "kb-writer" });
+
+    expect(await screen.findByText("O agente vinculado não tem a ferramenta de avisos, então ninguém vai postar aqui.")).toBeInTheDocument();
+  });
+
+  it("names who may post in a room that also takes mentions", async () => {
+    stubApi({ agents: [
+      { agentId: "troubleshooting-sre", name: "Troubleshooting SRE", tools: ["$fuseone.notify"], triggers: [{ type: "channel" }] },
+    ] });
+    renderForm({ ...mentionsConversation, wants: ["parked", "notice"] });
+
+    expect(await screen.findByText("Podem postar aqui: Troubleshooting SRE.")).toBeInTheDocument();
+  });
+
+  it("says a room for the whole installation takes notices from every company", async () => {
+    stubApi({ can: ["company:write"] });
+    renderForm({ ...mentionsConversation, scope: { company: "*", area: "" }, mode: "announce", wants: ["notice"] });
+
+    expect(await screen.findByText(/qualquer agente de qualquer empresa com a ferramenta de avisos/)).toBeInTheDocument();
+  });
+
+  /*
+   * Binding the agent that may post notices narrows every announcement the
+   * room hears to that agent's runs, and that is said before saving.
+   */
+  it("warns that binding the notice agent narrows the room's other announcements", async () => {
+    stubApi({ agents: [{ agentId: "fraud-sentinel", name: "Fraud Sentinel", tools: ["$fuseone.notify"] }] });
+    renderForm({ ...mentionsConversation, mode: "announce", wants: ["notice", "finished"], agent: "fraud-sentinel" });
+
+    expect(await screen.findByText(/os outros anúncios desta sala também ficam só com os runs desse agente/)).toBeInTheDocument();
+  });
+
   it("sends the private approval choice when a conversation is saved", async () => {
     const requests: { method: string; url: string; body?: unknown }[] = [];
     stubApi({ requests });

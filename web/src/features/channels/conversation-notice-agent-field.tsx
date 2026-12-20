@@ -15,15 +15,13 @@ import {
 } from "@/components/ui/select";
 import { useAgentsForScope } from "@/features/channels/api";
 import type { ConversationValues } from "@/features/channels/conversation-form-model";
-import { NoticePosters } from "@/features/channels/notice-posters";
 
 const ANY_AGENT = "__any__";
 const NOTIFY = "$fuseone.notify";
 
 /**
  * Which agent may post in a room that takes notices but starts nothing
- * (NT-022), and, before anything is saved, who that comes to: the bound agent,
- * or every agent in the scope granted the notice tool.
+ * (NT-022). Who that comes to is said beside it, by the room's reach.
  */
 export function ConversationNoticeAgentField({
   form,
@@ -37,7 +35,6 @@ export function ConversationNoticeAgentField({
   const all = agents.data?.items ?? [];
   const bound = form.watch("agent");
   const granted = all.filter((agent) => agent.tools?.includes(NOTIFY) || agent.agentId === bound);
-  const posters = granted.filter((agent) => !bound || agent.agentId === bound);
 
   return (
     <FormField
@@ -65,11 +62,6 @@ export function ConversationNoticeAgentField({
               ))}
             </SelectContent>
           </Select>
-          <NoticePosters
-            names={posters.map((agent) => agent.name || agent.agentId)}
-            loading={agents.isLoading}
-            failed={agents.isError}
-          />
         </FormItem>
       )}
     />
