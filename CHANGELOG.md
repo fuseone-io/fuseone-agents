@@ -30,6 +30,11 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.166.0] — 2026-12-20
+
+Tools nobody has classified are no longer offered to the model, and in an agent with steps a read
+stays available after its step (NT-023). Migration 0134. No rollback floor.
+
 ### Upgrade notes
 
 - **Migration 0134** adds a partial index on the planned steps that record withheld tools.
