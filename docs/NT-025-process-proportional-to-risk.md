@@ -21,29 +21,27 @@ expensive mistakes surface.
 Two cases from this repository show both sides:
 
 - **A note designed ahead of use.** NT-021 (Keycloak clients) went through a
-  note, an amendment and several deliveries. Its managed-client list was
-  sound on paper. It was unusable at the real number of clients, and that
-  showed only in production use, after a release. More review would not have
-  found it. Using a small version earlier would have.
+  note, an amendment and several deliveries. The list shipped in 0.163.0 held
+  at most 100 clients. The amendment describes a realm with more than 400.
+  A trial at that scale could have exposed the mismatch sooner.
 - **Review rounds that found real defects.** #550 filtered the Integrations
   lists by the active scope. The first version also filtered the data that
   editors read, so the egress dialog and the vault picker lost rows. Review
   caught that, and a lighter process must not lose it.
 
-So the proposal is not "review less". It is to make the weight of the process
-follow what a change can break, and to get the riskless part of a change in
-front of a person sooner.
+The aim is to get a usable change in front of a person sooner while keeping
+the review that protects each guarantee.
 
 ## Three tiers
 
-What a change touches decides its tier. When a change spans tiers, the
-highest one wins. A part of a change that belongs to a higher tier can be
-split into its own pull request, so it does not drag the rest up with it.
+Classify a change by what it could break. The lists below give examples.
+The highest applicable tier wins, including when a change reaches a
+guarantee through a dependency, a test or the console. Split a pull request
+only if the part that ships first works safely on its own.
 
 ### Tier A — guarantees
 
-Anything that can change what the platform lets happen, what it records, or
-who may see or change something:
+Use Tier A whenever a change could affect a guarantee. This includes
 
 - the Gate, its checks and verdicts, approvals and standing mandates
   (`internal/gate`, `internal/standing`, `internal/policy`,
@@ -59,88 +57,114 @@ who may see or change something:
 - effects on outside systems and how they are classified (`internal/tools`
   classification, `internal/connectortools` writes, `internal/egress`,
   `internal/netguard`);
-- compatibility across versions: rollback floors and data an older binary
-  reads.
+- compatibility across versions, including rollback floors and data an older
+  binary reads.
+- what a person authorises in the console, including the versions covered
+  by a tool classification and the actions covered by a batch approval.
+- disclosure, retention and erasure of data, including logs and exports.
+- the controls that protect these guarantees, including required checks,
+  review rules, build and release permissions, signing and deployment.
 
-Process, as today: a design note reviewed before code, TDD, a sabotage pass
-on each new guard, contention tests where there is concurrency, review rounds
-until the reviewer approves the head, and a rollout plan.
+Keep today's process. Review the design note before code. Use TDD, sabotage
+each new guard, test contention where there is concurrency and plan the
+rollout. The reviewer approves each head before it is pushed.
 
-One addition: a note for a new capability names the real shape of its use
-before it designs (who acts, on how many things, how often). When that shape
-is unknown, the first delivery is a small version that a person uses for
-real, and the design waits for what that use shows.
+A note for a new capability first describes who acts, on how many things
+and how often. If that is unknown, design a small first delivery under the
+same Tier A rules. Use what a person learns from it to design the rest.
 
 ### Tier B — behaviour
 
-New behaviour that changes no guarantee: a console screen or a change to
-one, a read-only field in the API, a display filter, a new read tool on an
-existing connector, the manual, i18n.
+Tier B covers behaviour that leaves guarantees intact. Examples include
+display filters, manual updates, translations and read-only fields that
+expose no new data to a caller. Check reach and data flows before treating
+a new read tool this way.
 
-Process:
+Runtime dependency updates start at B. For example, #501 updated the router
+shipped with the console. As with any change, use A if the update can affect
+a guarantee.
 
-- no design note. The pull request description says who acts and where, what
-  changes for them, and what the change does not touch;
-- TDD as always;
-- one review of the pull request. A finding that is a defect blocks the
-  merge. Anything else becomes a follow-up, not a new round;
-- the smallest version a person can use goes out first, in the next release.
-  The second delivery waits for that use.
+Use TDD for new behaviour. The pull request describes who acts, where,
+what changes for them and what stays the same. No design note is required.
+
+Review the pull request once in full. A defect blocks merge until the
+reviewer checks the fix and, for a behaviour change, its regression test.
+This check covers just the correction. Review any new scope added later
+or split it into a separate pull request. Other findings become follow-ups.
+
+Aim for the smallest usable version in the next approved release. Let real
+use guide further work.
 
 ### Tier C — maintenance
 
-Dependency updates, documentation fixes, test flakes, refactors with no
-change in behaviour, CI.
+Tier C requires unchanged behaviour and unchanged protections. Examples
+include typo fixes, development tooling updates, refactors and stabilising
+a test while preserving its assertions and coverage. Changing a CI job's
+display text can qualify. Dropping a required test is Tier A.
 
-Process: CI green against the current `main`, then merge. A dependency
-update that is older than recent changes to its area is checked against the
-current `main` first; #501 was. Review only when the author asks for it.
+Review is optional. The author explains why the change qualifies. Whoever
+approves the merge checks that reason and the CI result.
 
 ## Who decides the tier
 
-The author states the tier in the pull request description, with the paths
-or behaviours that put it there. The reviewer may raise it, and never lowers
-it. When in doubt, the higher tier applies.
+The author picks a tier before writing code, checks it before each push and
+records it with the reason in the pull request. Once this process is adopted,
+B and C can be pushed without prior review. For a bot pull request, the
+maintainer taking it on assigns the tier before proceeding. The reviewer
+may raise the tier and never lowers it. When in doubt, use the higher tier.
 
-A change that turns out to touch more than it seemed moves up when that is
-found. #550 started as a display filter, Tier B. Adding `sharedWith` to the
-instance list, limited to the areas the caller configures, decides what a
-caller may read, which is Tier A. Under this note that part would have been
-its own pull request.
+If the risk rises, pause the change, update its tier and meet the higher
+requirements before proceeding. If a planned addition needs A, review its
+design before implementing it. If already written, flag the gap for the
+reviewer and agree how to rework it before any further push or merge.
+
+In #550, filtering rows for display was B. Limiting `sharedWith` to areas
+the caller configures was A. So was clearing a choice when the console
+showed a version the person had yet to judge. Together they make #550 A.
+
+Every tier needs green CI for the final head against the current `main`
+before merge. Recheck an old branch against the current base as in #501.
 
 ## What does not change
 
-- The non-negotiable rules in `CLAUDE.md`: TDD, the immutable ledger, one
-  writer per run, no effect outside the Gate, no secrets.
+- The non-negotiable rules in `CLAUDE.md` still apply, including TDD,
+  the immutable ledger, one writer per run, no effect outside the Gate
+  and no secrets. The rules in `web/CLAUDE.md` still apply to the console.
 - Merging, cutting a release, bumping the platform and deploying each need
   their own explicit approval.
 - A release changelog cut goes through a pull request.
 
 ## Measuring it
 
-Each pull request carries a `tier:A`, `tier:B` or `tier:C` label. From that
-alone, GitHub gives two numbers per tier: time from the first commit to
-merge, and time from merge to a release. If Tier B does not get faster, this
-note has failed, and a later note says why.
+Each pull request carries one label, `tier:A`, `tier:B` or `tier:C`. Group
+by final tier. Use the original first commit time from the pull request,
+the merge time and the publication time of the first release whose tag
+contains the merged commit. Save the start time before a squash or rebase
+can lose it. Count merged changes still awaiting release separately.
+Measure site-only changes against site publication and keep repository-only
+changes out of release timings.
+
+Before adoption, classify a comparable sample of recent changes by the same
+rules. Compare median time from first commit to merge and from merge to
+publication before and after adoption. Check time from first commit to
+publication too. Report sample sizes, reverts and defects found after
+merge. If time to publication for B does not fall, revisit the process.
 
 This covers the process only. A measure of friction inside the product, such
 as approval parks per run, is a separate item.
 
 ## Where it lands
 
-On approval:
+Once this note is approved, the repository needs three changes.
 
-1. a "Change process" section in `CLAUDE.md`, with the three tiers and the
-   rule for who decides;
-2. a pull request template that asks for the tier and its reason;
-3. the three labels on the repository.
+1. Add a repository-wide "Change process" section in `CLAUDE.md` with the
+   tiers and the rule for who decides. Link to it from `web/CLAUDE.md`.
+2. Ask for the tier and its reason in the pull request template.
+3. Add the three labels to the repository.
 
 ## Decisions for the reader
 
-1. Is the Tier A list right? It is written from the packages as they are
-   today. Anything missing from it gets the lighter process.
-2. Tier B gets one review of the pull request instead of a review of each
-   head before a push. Is that acceptable for this repository?
-3. Tier C merges without review. Should dependency updates to runtime
-   libraries (not dev tooling) go to Tier B instead?
+1. Are there other guarantees worth naming explicitly in Tier A?
+2. Is one full review and a focused check of fixes enough for Tier B?
+3. Should runtime library updates start at Tier B?
 4. Should this note stay off the documentation site?
