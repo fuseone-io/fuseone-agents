@@ -35,11 +35,11 @@ func (p *Postgres) Enqueue(ctx context.Context, e Entry) (bool, error) {
 
 	tag, err := tx.Exec(ctx, `
 		insert into notices (run_id, call_key, company_id, area_id, agent_id,
-		                     room_name, channel, conversation, text_ref, text_digest, queued_at)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		                     room_name, channel, conversation, text_ref, text_digest, queued_at, mentions)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce($12::text[], '{}'))
 		on conflict (run_id, call_key) do nothing`,
 		e.Run, e.Key, e.Scope.Company, e.Scope.Area, e.Agent,
-		e.Room.Name, e.Room.Channel, e.Room.Conversation, e.TextRef, e.TextDigest, e.QueuedAt)
+		e.Room.Name, e.Room.Channel, e.Room.Conversation, e.TextRef, e.TextDigest, e.QueuedAt, e.Mentions)
 	if err != nil {
 		return false, fmt.Errorf("notify: queue: %w", err)
 	}
@@ -105,10 +105,10 @@ func (p *Postgres) Claim(ctx context.Context, now time.Time, lease time.Duration
 		update notices n set claimed_until = $1::timestamptz + $2::interval
 		from due where n.run_id = due.run_id and n.call_key = due.call_key
 		returning n.run_id, n.call_key, n.company_id, n.area_id, n.agent_id, n.room_name,
-		          n.channel, n.conversation, n.text_ref, n.text_digest, n.queued_at, n.failures`,
+		          n.channel, n.conversation, n.text_ref, n.text_digest, n.queued_at, n.failures, n.mentions`,
 		now, lease).Scan(&got.Run, &got.Key, &got.Scope.Company, &got.Scope.Area, &got.Agent,
 		&got.Room.Name, &got.Room.Channel, &got.Room.Conversation, &got.TextRef, &got.TextDigest,
-		&got.QueuedAt, &got.Failures)
+		&got.QueuedAt, &got.Failures, &got.Mentions)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Pending{}, false, nil
 	}

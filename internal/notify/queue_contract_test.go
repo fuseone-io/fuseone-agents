@@ -3,6 +3,7 @@ package notify_test
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -248,6 +249,27 @@ func TestClaim_concurrentSweeps_neverHoldTheSameEntry(t *testing.T) {
 			if n != 1 {
 				t.Errorf("%s held by %d sweeps at once", run, n)
 			}
+		}
+	})
+}
+
+// The people a notice may call are fixed when it is queued, and the sweep that
+// claims it reads back exactly those.
+func TestClaim_returnsTheMentionsFixedAtQueueing(t *testing.T) {
+	t.Parallel()
+	eachQueue().run(t, func(t *testing.T, q notify.Queue) {
+		e := entry("run-1", "call-1")
+		e.Mentions = []string{"U123ABC", "S0GROUP1"}
+		if _, err := q.Enqueue(t.Context(), e); err != nil {
+			t.Fatalf("Enqueue: %v", err)
+		}
+		e.Mentions[0] = "U999ZZZ"
+		got, ok, err := q.Claim(t.Context(), t0, time.Minute)
+		if err != nil || !ok {
+			t.Fatalf("Claim = %v, %v", ok, err)
+		}
+		if want := []string{"U123ABC", "S0GROUP1"}; !slices.Equal(got.Mentions, want) {
+			t.Fatalf("mentions = %v, want %v", got.Mentions, want)
 		}
 	})
 }

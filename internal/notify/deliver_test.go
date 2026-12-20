@@ -116,8 +116,8 @@ func TestSweep_postsTheWordsAtTheTopOfTheBoundRoomOnce(t *testing.T) {
 	if got.room.Channel != "slack-main" || got.room.ID != "C0OPS" || got.room.Thread != "" {
 		t.Errorf("posted to %+v, want the bound room at the top level", got.room)
 	}
-	if len(got.room.AllowedMentions) != 1 {
-		t.Errorf("mentions = %v, want the room's list as configured at send", got.room.AllowedMentions)
+	if len(got.room.AllowedMentions) != 0 {
+		t.Errorf("mentions = %v, want none: the notice was queued calling nobody", got.room.AllowedMentions)
 	}
 	m := got.msg
 	if m.Event != channel.EventNotice || m.NoticeText != "Two IPs blocked." || m.Agent != "fraud-sentinel" ||
@@ -248,5 +248,47 @@ func TestSweep_aRoomRevokedDuringTheRetry_endsTheNoticeUnsent(t *testing.T) {
 	_, err := f.sweeper.Sweep(t.Context(), 10)
 	if codes := channel.FailureCodes(err); len(codes) != 1 || codes[0] != notify.CodeRoomRevoked || f.poster.count() != 0 {
 		t.Fatalf("codes = %v, posted %d; want the retry stopped unsent", codes, f.poster.count())
+	}
+}
+
+/*
+A marker calls a person only if the room allowed them both when the notice was
+queued and when it is sent. A person added in between was not someone the
+administrator let this notice call, and a person removed in between is someone
+the administrator no longer lets anything call.
+*/
+func TestSweep_aMarkerCallsOnlyWhoTheRoomAllowedAtQueueingAndAtSend(t *testing.T) {
+	t.Parallel()
+	u := channel.AllowedMention{ID: "U123ABC"}
+	cases := []struct {
+		name         string
+		queued, sent []channel.AllowedMention
+		want         int
+	}{
+		{"allowed at both", []channel.AllowedMention{u}, []channel.AllowedMention{u}, 1},
+		{"added after queueing", nil, []channel.AllowedMention{u}, 0},
+		{"removed before sending", []channel.AllowedMention{u}, nil, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			rooms, queue, content := &liveRooms{open: true, mentions: tc.queued}, notify.NewMemory(), engine.NewMemoryContent()
+			layer := notify.NewLayer(nil, nil, content, queue, rooms)
+			res, err := layer.Invoke(t.Context(), notifyCall(argsOf("#sec-ops", "{{mention:U123ABC}} please review")))
+			if err != nil || res.Failed {
+				t.Fatalf("Invoke = %+v, %v", res, err)
+			}
+			rooms.mu.Lock()
+			rooms.mentions = tc.sent
+			rooms.mu.Unlock()
+			posts := &poster{}
+			sweeper := notify.NewSweeper(queue, rooms, content, posts, &clock{at: t0}, "https://fuse.example")
+			if n, err := sweeper.Sweep(t.Context(), 1); n != 1 || err != nil {
+				t.Fatalf("Sweep = %d, %v", n, err)
+			}
+			if got := posts.sent[0].room.AllowedMentions; len(got) != tc.want {
+				t.Fatalf("the renderer may call %v, want %d people", got, tc.want)
+			}
+		})
 	}
 }

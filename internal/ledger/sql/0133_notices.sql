@@ -22,6 +22,10 @@ create table if not exists notices (
     text_ref      text        not null,
     text_digest   text        not null,
     queued_at     timestamptz not null,
+    -- The people the words call that the room allowed when the call was
+    -- accepted: Slack user and group IDs, never text. A send calls only those
+    -- the room still allows by then.
+    mentions      text[]      not null default '{}',
     -- A sweep's hold on the row. A sweep that dies releases it when it ends.
     claimed_until timestamptz,
     failures      integer     not null default 0,

@@ -40,6 +40,10 @@ type Entry struct {
 	TextRef    string
 	TextDigest string
 	QueuedAt   time.Time
+
+	// Mentions are the people the words call that the room allowed when the
+	// call was accepted. A send calls only those the room still allows then.
+	Mentions []string
 }
 
 // Pending is an entry a sweep has claimed, and how often it failed before.

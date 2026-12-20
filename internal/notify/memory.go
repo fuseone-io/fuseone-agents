@@ -46,6 +46,7 @@ func (m *Memory) Enqueue(_ context.Context, e Entry) (bool, error) {
 	}
 	m.runs[e.Run]++
 	m.rooms[room]++
+	e.Mentions = slices.Clone(e.Mentions)
 	m.entries = append(m.entries, &memoryEntry{Pending: Pending{Entry: e}})
 	return true, nil
 }
@@ -58,7 +59,9 @@ func (m *Memory) Claim(_ context.Context, now time.Time, lease time.Duration) (P
 	for _, e := range queued {
 		if e.due(now) {
 			e.claimedUntil = now.Add(lease)
-			return e.Pending, true, nil
+			got := e.Pending
+			got.Mentions = slices.Clone(got.Mentions)
+			return got, true, nil
 		}
 	}
 	return Pending{}, false, nil

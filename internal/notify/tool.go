@@ -9,10 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/channelmetrics"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/engine"
@@ -70,23 +72,25 @@ func (l *Layer) notify(ctx context.Context, call engine.Call) (engine.ToolResult
 		// A worker that reads no configuration has no room to check.
 		return failed(CodeRoomUnavailable), nil
 	}
-	if _, open, err := l.rooms.NoticeRoom(ctx, call.Scope, call.AgentID, room); err != nil {
+	now, open, err := l.rooms.NoticeRoom(ctx, call.Scope, call.AgentID, room)
+	if err != nil {
 		return engine.ToolResult{}, fmt.Errorf("notify: recheck %s: %w", room.Name, err)
-	} else if !open {
+	}
+	if !open {
 		return failed(CodeRoomUnavailable), nil
 	}
-	return l.enqueue(ctx, call, room, []byte(text))
+	return l.enqueue(ctx, call, Entry{Room: room, Mentions: calledAllowed(text, now.AllowedMentions)}, []byte(text))
 }
 
-func (l *Layer) enqueue(ctx context.Context, call engine.Call, room domain.NoticeDestination, text []byte) (engine.ToolResult, error) {
+// enqueue stores the words and queues the entry, filled in with the call.
+func (l *Layer) enqueue(ctx context.Context, call engine.Call, e Entry, text []byte) (engine.ToolResult, error) {
 	ref, err := l.content.Put(ctx, call.RunID, call.Seq, text)
 	if err != nil {
 		return engine.ToolResult{}, fmt.Errorf("notify: store the words: %w", err)
 	}
-	_, err = l.queue.Enqueue(ctx, Entry{
-		Run: call.RunID, Key: call.IdemKey, Agent: call.AgentID, Scope: call.Scope, Room: room,
-		TextRef: ref, TextDigest: Digest(text), QueuedAt: call.At,
-	})
+	e.Run, e.Key, e.Agent, e.Scope = call.RunID, call.IdemKey, call.AgentID, call.Scope
+	e.TextRef, e.TextDigest, e.QueuedAt = ref, Digest(text), call.At
+	_, err = l.queue.Enqueue(ctx, e)
 	if errors.Is(err, ErrCapReached) {
 		return failed(CodeCapReached), nil
 	}
@@ -96,7 +100,7 @@ func (l *Layer) enqueue(ctx context.Context, call engine.Call, room domain.Notic
 	body, err := json.Marshal(struct {
 		Destination string `json:"destination"`
 		Queued      bool   `json:"queued"`
-	}{room.Name, true})
+	}{e.Room.Name, true})
 	if err != nil {
 		return engine.ToolResult{}, fmt.Errorf("notify: result: %w", err)
 	}
@@ -148,6 +152,18 @@ func sealedRoom(sealed []domain.NoticeDestination, name string) (domain.NoticeDe
 		return domain.NoticeDestination{}, false
 	}
 	return found[0], true
+}
+
+// calledAllowed is who the words call by marker among those the room allows
+// now. The renderer still decides what is a call; this only bounds it.
+func calledAllowed(text string, allowed []channel.AllowedMention) []string {
+	var out []string
+	for _, one := range allowed {
+		if strings.Contains(text, "{{mention:"+one.ID+"}}") && !slices.Contains(out, one.ID) {
+			out = append(out, one.ID)
+		}
+	}
+	return out
 }
 
 // Digest is how a notice's stored words are verified before they are posted.

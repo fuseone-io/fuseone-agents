@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,8 +85,9 @@ func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
 deliver judges one notice again and posts it.
 
 The room is asked for as it is configured now: still opted in, and with the
-mention list it holds today, so a person added since the call never activates
-a marker the words carried. Words that are gone or are not the ones the call
+mention list it holds today. A marker calls only a person the room allowed
+both when the call was accepted and now: one added since was never someone
+this notice could call, and one removed since is someone nothing may call. Words that are gone or are not the ones the call
 stored are never posted. Recording the post can fail after Slack took it; the
 claim then lapses and the notice is posted again, which the contract accepts
 rather than risk a notice nobody receives.
@@ -105,6 +107,9 @@ func (s *Sweeper) deliver(ctx context.Context, p Pending, now time.Time) error {
 	if err != nil {
 		return s.retry(ctx, p, channel.WrapError(channel.CodeDeliveryFailed, err), now)
 	}
+	room.AllowedMentions = slices.DeleteFunc(slices.Clone(room.AllowedMentions), func(m channel.AllowedMention) bool {
+		return !slices.Contains(p.Mentions, m.ID)
+	})
 	ref, err := s.poster.Post(ctx, room, channel.Message{
 		Event: channel.EventNotice, RunID: p.Run, Agent: p.Agent, Scope: p.Scope,
 		Link: s.baseURL + "/runs/" + string(p.Run), NoticeText: string(words),
