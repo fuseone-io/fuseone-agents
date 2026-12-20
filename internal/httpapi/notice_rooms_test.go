@@ -23,7 +23,10 @@ func TestStartRun_sealsTheRoomsTheRunMayNotify(t *testing.T) {
 	store := ledger.NewMemory()
 	room := domain.NoticeDestination{Name: "#sec-ops", Channel: "slack-main", Conversation: "C0OPS"}
 
-	resp, err := NewServer(store, "test").WithAgents(triggerable(t)).WithNoticeRooms(noticeRooms{room}).
+	// An agent granted the tool: only its runs are sealed with rooms.
+	agents := triggerable(t)
+	agents.versions[0].Tools = []domain.ToolID{domain.ToolNotify}
+	resp, err := NewServer(store, "test").WithAgents(agents).WithNoticeRooms(noticeRooms{room}).
 		StartRun(inArea("cx", domain.RoleAuthor), startRequest("intent-notice"))
 	if err != nil {
 		t.Fatalf("StartRun: %v", err)

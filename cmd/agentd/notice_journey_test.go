@@ -33,7 +33,7 @@ post reaches only the room, at its top level, under the platform's header.
 func TestNoticeJourney_aCopilotRunNotifiesTheRoom_andAnOrdinaryWriteStillParks(t *testing.T) {
 	rig := newInheritRig(t, nil)
 	agent := domain.AgentID(fmt.Sprintf("notice-%d", time.Now().UnixNano()))
-	rig.publish(t, openapi.AgentDefinition{Name: string(agent)})
+	rig.publish(t, openapi.AgentDefinition{Name: string(agent), Tools: &[]string{"crm.lookup", string(domain.ToolNotify)}})
 
 	world := readBackWorldOn(t, rig.pool)
 	connection := "/admin/channels/" + string(agent)

@@ -65,7 +65,10 @@ func newInheritRig(t *testing.T, hooks *trigger.PostgresWebhooks) inheritRig {
 func (r inheritRig) publish(t *testing.T, def openapi.AgentDefinition) {
 	t.Helper()
 	def.Company, def.Area, def.Provider, def.Model = "acme", "factory", "openai", "gpt-test"
-	def.Instructions, def.Tools = "Do the work.", &[]string{"crm.lookup"}
+	def.Instructions = "Do the work."
+	if def.Tools == nil {
+		def.Tools = &[]string{"crm.lookup"}
+	}
 	def.Budget = &openapi.Budget{Micros: ptrTo(int64(500_000)), Steps: ptrTo(int64(60))}
 	body, err := json.Marshal(def)
 	if err != nil {
