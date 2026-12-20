@@ -7,6 +7,7 @@ import { Mono } from "@/components/shared/mono";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/shared/states";
 import { ConfirmRemove } from "@/features/integrations/egress/confirm-remove";
 import { EgressPolicyDialog } from "@/features/integrations/egress/egress-policy-dialog";
+import { useInActiveScope } from "@/features/scope/in-active-scope";
 import { scopeLabel, useDeleteEgressPolicy, useEgressPolicies, type EgressPolicy } from "@/features/integrations/egress/api";
 import { problemMessage } from "@/lib/api/problem-message";
 
@@ -22,7 +23,17 @@ export function EgressPoliciesPanel() {
   const remove = useDeleteEgressPolicy();
   const [editing, setEditing] = useState<EgressPolicy | null | undefined>(undefined);
   const [removing, setRemoving] = useState<EgressPolicy | null>(null);
-  const policies = data?.policies ?? [];
+  // A policy is stored at a company, or at an area when it names one: the
+  // scope the console is reading shows its own and the one it falls back to.
+  // The dialog reads every policy, though: one written for another scope must
+  // reopen the stored one, not be created over it.
+  const stored = data?.policies ?? [];
+  const policies = useInActiveScope(
+    stored.map((policy) => ({
+      ...policy,
+      scopeKind: policy.area ? ("area" as const) : ("company" as const),
+    })),
+  );
 
   if (isLoading) return <LoadingRows rows={3} />;
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
@@ -57,7 +68,7 @@ export function EgressPoliciesPanel() {
         </ul>
       )}
       {editing !== undefined && (
-        <EgressPolicyDialog key={editing ? scopeLabel(editing) : "new"} policy={editing} policies={policies} onClose={() => setEditing(undefined)} />
+        <EgressPolicyDialog key={editing ? scopeLabel(editing) : "new"} policy={editing} policies={stored} onClose={() => setEditing(undefined)} />
       )}
       <ConfirmRemove
         policy={removing}

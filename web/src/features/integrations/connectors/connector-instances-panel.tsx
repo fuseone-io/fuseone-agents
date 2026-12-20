@@ -93,7 +93,7 @@ export function ConnectorInstancesPanel({
               key={`${instance.scopeKind}:${instance.company ?? ""}:${instance.area ?? ""}:${instance.name}`}
               instance={instance}
               shareable={sharingOffered(instance)}
-              movable={view.canMove === true}
+              movable={view.canMove === true && instance.editable}
               onEdit={
                 instance.editable && connectorEditorFor(instance.connector)
                   ? () => actions.edit(instance)

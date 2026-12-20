@@ -50,10 +50,10 @@ export function ClassifyDialog({
   const queryClient = useQueryClient();
   const change = useToolChange(tool);
   const otherVersions = change.definitions?.others?.length ?? 0;
-  const { ruling, edit, fill, serverWithdrawn, level, switchLevel } = useRulingForm(
+  const { ruling, edit, fill, withdrawn, level, switchLevel } = useRulingForm(
     tool,
     offer,
-    otherVersions,
+    change.shown,
   );
 
   if (!tool) return null;
@@ -108,9 +108,9 @@ export function ClassifyDialog({
             <RulingSuggestions
               tool={tool}
               otherVersions={otherVersions}
-              serverWithdrawn={serverWithdrawn}
-              onPlatform={() => fill(rulingFromSuggestion(tool, ruling), false)}
-              onServer={() => fill(rulingFromServerSuggestion(tool, ruling), true)}
+              withdrawn={withdrawn}
+              onPlatform={() => fill(rulingFromSuggestion(tool, ruling))}
+              onServer={() => fill(rulingFromServerSuggestion(tool, ruling))}
             />
 
             <RulingLevelField offer={offer} level={level} onChange={switchLevel} />

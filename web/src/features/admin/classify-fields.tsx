@@ -3,18 +3,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { UndoPicker } from "@/features/admin/undo-picker";
+import { EffectField } from "@/features/admin/effect-field";
 import type { Effect, Tool } from "@/features/admin/api";
-
-/** The four things a tool can do to the world, most restrictive last. */
-const EFFECTS: Effect[] = ["read", "write", "destructive", "financial"];
 
 export type Ruling = {
   /*
@@ -54,7 +45,8 @@ export function ClassifyFields({
   self,
 }: {
   ruling: Ruling;
-  onChange: (ruling: Ruling) => void;
+  /** `chosen` when the person picked the effect, even the one already shown. */
+  onChange: (ruling: Ruling, chosen?: boolean) => void;
   tools: Tool[];
   self: string;
 }) {
@@ -62,25 +54,7 @@ export function ClassifyFields({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="effect">{t("admin.whatItDoes")}</Label>
-        <Select
-          value={ruling.effect}
-          onValueChange={(v) => onChange({ ...ruling, effect: v as Effect })}
-        >
-          <SelectTrigger id="effect">
-            {/* A real placeholder, so an unchosen effect looks unchosen. */}
-            <SelectValue placeholder={t("admin.chooseAnEffect")} />
-          </SelectTrigger>
-          <SelectContent>
-            {EFFECTS.map((effect) => (
-              <SelectItem key={effect} value={effect}>
-                {t(`effect.${effect}`)} — {t(`admin.effectHint.${effect}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <EffectField ruling={ruling} onChange={onChange} />
 
       <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
         <div>

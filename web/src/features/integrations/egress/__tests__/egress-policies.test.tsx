@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EgressPoliciesPanel } from "@/features/integrations/egress/egress-policies-panel";
 import { pathOf, scopeListsRoute } from "@/test/scope-lists-routes";
+import { useActiveScope } from "@/features/scope/active-scope";
 
 // Where a company's or an area's MCP servers may send requests (NT-019): one
 // list of exact origins per scope, written by the platform alone.
@@ -188,6 +189,50 @@ describe("the MCP egress policies", () => {
       await user.click(screen.getByRole("button", { name: "Salvar" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(/mudou desde que você a abriu/);
       expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
+    });
+  });
+});
+
+describe("the MCP egress policies under an area", () => {
+  afterEach(() => useActiveScope.setState({ company: "", area: "" }));
+
+  // An area is held to its own list, or else its company's: those are the two shown.
+  it("lists the area's policy and its company's, not a sibling area's", async () => {
+    useActiveScope.setState({ company: "acme", area: "finance" });
+    mount([
+      ...stored,
+      { company: "acme", origins: [], etag: '"e-acme"' },
+      { company: "acme", area: "ops", origins: [], etag: '"e-ops"' },
+    ]);
+    expect(await screen.findByText("acme/finance")).toBeInTheDocument();
+    expect(screen.getByText("acme")).toBeInTheDocument();
+    expect(screen.queryByText("acme/ops")).not.toBeInTheDocument();
+    expect(screen.queryByText("example")).not.toBeInTheDocument();
+  });
+});
+
+describe("the policy editor with an active scope", () => {
+  afterEach(() => { act(() => useActiveScope.setState({ company: "", area: "" })); });
+
+  it("reopens an existing policy when its area is selected in the dialog", async () => {
+    useActiveScope.setState({ company: "acme", area: "finance" });
+    const sent = mount([
+      ...stored,
+      { company: "acme", area: "ops", origins: ["https://ops.example.com"], etag: '"e-ops"' },
+    ]);
+    const user = userEvent.setup();
+    await screen.findByText("acme/finance");
+    expect(screen.queryByText("acme/ops")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Nova política" }));
+    await user.click(await screen.findByRole("combobox", { name: "Empresa" }));
+    await user.click(screen.getByRole("option", { name: "Acme" }));
+    await user.click(screen.getByRole("combobox", { name: "Área" }));
+    await user.click(screen.getByRole("option", { name: "Operações" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      ifMatch: '"e-ops"', ifNoneMatch: null,
+      body: { company: "acme", area: "ops", origins: ["https://ops.example.com"] },
     });
   });
 });

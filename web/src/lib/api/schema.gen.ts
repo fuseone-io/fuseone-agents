@@ -5594,6 +5594,8 @@ export interface components {
             elasticsearch?: components["schemas"]["ConnectorElasticsearchConfig"];
             evidence?: components["schemas"]["ConnectorEvidenceSummary"];
             keycloak?: components["schemas"]["ConnectorKeycloakConfig"];
+            /** @description The areas of the instance's company it is shared with (NT-020), limited to those the caller configures: a curator of one area is told whether it is shared with theirs, and nothing of the siblings. Absent when there are none. */
+            sharedWith?: string[];
         };
         /** @description The authored, non-secret configuration available only to connector configurers. SQL text is present because editing any other SQL field must not erase or replace a registered query. Gravitee's fixed Vault location is present for the same read-edit-write reason. Token presence is metadata; token bytes and generated credentials never leave storage. */
         ConnectorInstanceDetail: {

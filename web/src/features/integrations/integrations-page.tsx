@@ -45,6 +45,7 @@ import { LoadMore } from "@/components/shared/load-more";
 import { integrationAccess } from "@/features/integrations/integration-access";
 import { useMe } from "@/features/session/api";
 import { useVisibleItems } from "@/hooks/use-visible-items";
+import { useInActiveScope } from "@/features/scope/in-active-scope";
 import {
   availableEntries,
   listing,
@@ -94,10 +95,16 @@ export function IntegrationsPage({
   const deleteConnectorInstance = useDeleteConnectorInstance();
   const [editing, setEditing] = useState<Editing | null>(null);
 
-  const servers = integrations.data?.mcpServers ?? [];
-  const providers = integrations.data?.providers ?? [];
+  const allServers = integrations.data?.mcpServers ?? [];
+  // Each list follows the scope the console is reading, as every screen does.
+  // What is still available to connect is judged against every server, though:
+  // one connected in a sibling area is connected all the same. The connector
+  // instances narrow inside their panel, whose editors read them all.
+  const servers = useInActiveScope(allServers);
+  const providers = useInActiveScope(integrations.data?.providers ?? []);
+  const shownChannels = useInActiveScope(channels.data?.items ?? []);
   const providerPage = useVisibleItems(providers, 50);
-  const available = availableEntries(listing(servers, recipes.data?.items ?? []));
+  const available = availableEntries(listing(allServers, recipes.data?.items ?? []));
   const counts = {
     connected: integrations.data ? servers.length : undefined,
     available:
@@ -107,7 +114,7 @@ export function IntegrationsPage({
       ? connectorCatalog.data.items.length
       : undefined,
     providers: integrations.data ? providers.length : undefined,
-    channels: channels.data ? channels.data.items.length : undefined,
+    channels: channels.data ? shownChannels.length : undefined,
   };
   // The credentials read the servers' listing only for whoever may list it.
   const needsIntegrations =
@@ -198,7 +205,7 @@ export function IntegrationsPage({
         ) : section === "available" ? (
           <AvailableServersPanel
             canCreate={access.createServer}
-            servers={servers}
+            servers={allServers}
             recipes={recipes.data?.items ?? []}
             isLoading={integrations.isLoading || recipes.isLoading}
             error={integrations.error ?? recipes.error}
