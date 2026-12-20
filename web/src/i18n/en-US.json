@@ -708,6 +708,7 @@
     "stepStillReaches": "Step {{step}} can still call",
     "stepStillStopsOn": "Step {{step}} still stops on",
     "steps": "Process steps",
+    "stepsReachNote": "A step's reads stay available for the rest of the run; its writes, only until the run moves past it.",
     "stepsHint": "A reading of the instructions, in stages. The instructions stay the text; this is what the Gate should obey at each moment.",
     "stepsProposed": "Steps proposed",
     "stepsProposedHint": "Check and correct them: what stays here is what counts. Tools outside the pack were dropped.",
