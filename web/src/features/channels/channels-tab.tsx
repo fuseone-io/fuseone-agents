@@ -8,6 +8,8 @@ import {
 } from "@/components/shared/states";
 import { useChannels } from "@/features/channels/api";
 import { useInActiveScope } from "@/features/scope/in-active-scope";
+import { useActiveScope } from "@/features/scope/active-scope";
+import { channelInScope } from "@/features/channels/channel-in-scope";
 import { ChannelCard } from "@/features/channels/channel-card";
 import { ChannelEditor } from "@/features/channels/channel-editor";
 import { ConversationForm } from "@/features/channels/conversation-form";
@@ -42,8 +44,13 @@ export function ChannelsTab({ canAdd = true }: { canAdd?: boolean }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ChannelView>("all");
 
-  // The connections of the scope the console is reading, and what it inherits.
-  const channels = useInActiveScope(data?.items ?? []);
+  // The connections of the scope the console is reading, and what it
+  // inherits, each with only the conversations that scope reaches.
+  const company = useActiveScope((state) => state.company);
+  const area = useActiveScope((state) => state.area);
+  const channels = useInActiveScope(data?.items ?? []).map((channel) =>
+    channelInScope(channel, { company, area }),
+  );
   const shownChannels = visibleChannels(channels, query, view);
 
   if (isLoading) return <LoadingRows rows={3} />;
