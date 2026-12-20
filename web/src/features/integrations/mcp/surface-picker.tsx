@@ -117,6 +117,11 @@ function ToolRow({
             {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })}
           </p>
         )}
+        {tool.effect === "unknown" && !tool.suggested && tool.serverSuggested && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("mcp.serverSays", { hint: t(`admin.serverHint.${tool.serverSuggested.hint}`) })}
+          </p>
+        )}
         {leaving && (
           <p className="mt-1 text-xs text-danger">
             {t("mcp.leavingAffects", {
