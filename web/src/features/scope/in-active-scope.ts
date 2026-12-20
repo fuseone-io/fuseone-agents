@@ -32,6 +32,21 @@ export function inActiveScope(row: Stored, active: Scope): boolean {
   return row.area === active.area || (row.sharedWith ?? []).includes(active.area);
 }
 
+/**
+ * Whether a row shows under the chosen area only because it is shared with
+ * it (NT-020). There it is read-only, whoever reads it: the area uses the
+ * tools, and the row is changed from where it is stored.
+ */
+export function sharedInto(row: Stored, active: Scope): boolean {
+  return (
+    row.scopeKind === "area" &&
+    active.area !== "" &&
+    row.company === active.company &&
+    row.area !== active.area &&
+    (row.sharedWith ?? []).includes(active.area)
+  );
+}
+
 /** The rows the scope the console is reading shows, in the order given. */
 export function useInActiveScope<T extends Stored>(rows: T[]): T[] {
   const company = useActiveScope((s) => s.company);

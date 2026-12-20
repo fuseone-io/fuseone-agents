@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, it, vi, expect } from "vitest";
@@ -89,4 +89,21 @@ it("keeps the company's channel without listing a sibling area's rooms", async (
   await screen.findByText("acme-slack");
   expect(screen.getByText("C_FINANCE")).toBeInTheDocument();
   expect(screen.queryByText("C_OPS")).toBeNull();
+  expect(screen.getByText(/slack · 1 conversa$/)).toBeInTheDocument();
+  await userEvent.type(screen.getByPlaceholderText("Conversa, área ou evento"), "C_OPS");
+  expect(screen.queryByText("acme-slack")).toBeNull();
+  expect(screen.getByText("Nenhuma conversa corresponde a este filtro")).toBeInTheDocument();
+});
+
+it("lists a shared connector as read-only in the receiving area even if the reader also governs its origin", async () => {
+  show({
+    name: "ops-logs", connector: "elasticsearch", enabled: true, scopeKind: "area",
+    company: "acme", area: "ops", hasToken: true, editable: true, sharedWith: ["finance"],
+  });
+  const card = within((await screen.findByText("ops-logs")).closest("article")!);
+  expect.soft(card.queryByText("Compartilhado com sua área")).toBeInTheDocument();
+  expect.soft(card.queryAllByRole("button").map((item) => item.textContent)).toEqual([]);
+  act(() => useActiveScope.setState({ company: "acme", area: "ops" }));
+  expect(card.getByRole("button", { name: "Editar" })).toBeEnabled();
+  expect(card.queryByText("Compartilhado com sua área")).toBeNull();
 });
