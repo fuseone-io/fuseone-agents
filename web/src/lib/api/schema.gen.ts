@@ -2276,6 +2276,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/tools/withheld": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many runs each tool awaiting a classification was withheld from
+         * @description A tool nobody has classified, or whose classification went stale, is not offered to the model (NT-023). This counts, per tool, the distinct real runs whose planning withheld it in the last 30 days, and the agents those runs belong to, so the curator can classify first what is most often held back. It says the tool was withheld from those runs, not that each of them needed it. Simulated runs are not counted.
+         *     Read with tool:classify. The platform's curator, tool:classify at the platform's administration, counts every run; anyone else counts only runs in the scopes where they hold tool:classify (a company's contains its areas'). A caller holding tool:classify nowhere is answered 403.
+         */
+        get: operations["listWithheldTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/tools/{toolId}/classification": {
         parameters: {
             query?: never;
@@ -5054,6 +5075,18 @@ export interface components {
             retryable?: boolean;
             /** @description Why the supervisor parked the run, when that is not the provider's own code: fallback_unrehearsed for an autonomous run whose declared fallback was withheld. */
             reason?: string;
+        };
+        WithheldTool: {
+            toolId: string;
+            /**
+             * Format: int64
+             * @description Distinct real runs whose planning withheld the tool.
+             */
+            runs: number;
+            /** @description The agents of those runs, sorted, at most 10. agentCount says how many there are in all. */
+            agents: string[];
+            /** @description How many agents those runs belong to, however many are listed. */
+            agentCount: number;
         };
         Tool: {
             /** @description Where the server that declares this tool is stored, as a run's scope: the installation's is company `*` (NT-019). A tool reaches a run only when this contains the run's scope, and an owner's ruling on it needs tool:classify here. */
@@ -11493,6 +11526,35 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listWithheldTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tools withheld in the window, most runs first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description Where the 30-day window starts.
+                         */
+                        since: string;
+                        items: components["schemas"]["WithheldTool"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     classifyTool: {

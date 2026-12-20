@@ -3442,6 +3442,42 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /admin/tools/withheld:
+    get:
+      tags: [admin]
+      operationId: listWithheldTools
+      summary: How many runs each tool awaiting a classification was withheld from
+      description: >
+        A tool nobody has classified, or whose classification went stale, is
+        not offered to the model (NT-023). This counts, per tool, the distinct
+        real runs whose planning withheld it in the last 30 days, and the
+        agents those runs belong to, so the curator can classify first what is
+        most often held back. It says the tool was withheld from those runs,
+        not that each of them needed it. Simulated runs are not counted.
+
+        Read with tool:classify. The platform's curator, tool:classify at the
+        platform's administration, counts every run; anyone else counts only
+        runs in the scopes where they hold tool:classify (a company's contains
+        its areas'). A caller holding tool:classify nowhere is answered 403.
+      responses:
+        '200':
+          description: The tools withheld in the window, most runs first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [since, items]
+                properties:
+                  since:
+                    type: string
+                    format: date-time
+                    description: Where the 30-day window starts.
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/WithheldTool' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/tools/{toolId}/classification:
     put:
       tags: [admin]
@@ -8496,6 +8532,26 @@ components:
             Why the supervisor parked the run, when that is not the provider's
             own code: fallback_unrehearsed for an autonomous run whose declared
             fallback was withheld.
+
+    WithheldTool:
+      type: object
+      required: [toolId, runs, agents, agentCount]
+      properties:
+        toolId: { type: string }
+        runs:
+          type: integer
+          format: int64
+          description: Distinct real runs whose planning withheld the tool.
+        agents:
+          type: array
+          maxItems: 10
+          description: >
+            The agents of those runs, sorted, at most 10. agentCount says how
+            many there are in all.
+          items: { type: string }
+        agentCount:
+          type: integer
+          description: How many agents those runs belong to, however many are listed.
 
     Tool:
       type: object
