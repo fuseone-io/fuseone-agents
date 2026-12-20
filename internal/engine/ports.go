@@ -57,6 +57,12 @@ type PlanInput struct {
 	// of the run is fact rather than inference. A server that is merely
 	// disconnected never reaches here — the turn refuses to run instead.
 	Unavailable []domain.ToolID
+	// AwaitingRuling is the envelope tools nobody has classified yet, or whose
+	// ruling went stale (NT-023). They are withheld from the model, not
+	// described and not offered, and named to it so the run can say why. The
+	// Gate still refuses a call to one under contract: withholding only saves
+	// the turn.
+	AwaitingRuling []domain.ToolID
 	// MemoryLearning is the version-pinned policy that decides whether the
 	// platform-owned suggestion tool may record anything. The tool can appear in
 	// a legacy pack, but only this policy turns learning on.
@@ -117,6 +123,8 @@ type Proposal struct {
 	// planner, so the planned step records what could not be offered. A
 	// planner cannot author it.
 	Unavailable []domain.ToolID
+	// AwaitingRuling is stamped with Unavailable, from the same planning (NT-023).
+	AwaitingRuling []domain.ToolID
 	// Done reports that the agent considers the run complete.
 	Done    bool
 	Outcome string

@@ -153,6 +153,11 @@ type PlannedPayload struct {
 	// narrowed by advancement reads exactly like an outage to anyone the
 	// trail does not tell (#152).
 	ClosedTools []string `json:"closedTools,omitempty"`
+	// AwaitingRuling is the envelope tools withheld from this planning call
+	// because nobody has classified them, or their ruling went stale
+	// (NT-023). Separate from UnavailableTools, whose server is gone: a
+	// ruling brings these back, and the Curator's panel counts runs by it.
+	AwaitingRuling []string `json:"awaitingRuling,omitempty"`
 }
 
 const (

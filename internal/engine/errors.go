@@ -46,6 +46,8 @@ type SpentPlanError struct {
 	// prompt went out without these pack tools, and the spent step must say
 	// so exactly as a successful one would.
 	Unavailable []domain.ToolID
+	// AwaitingRuling is stamped with it, for the same reason (NT-023).
+	AwaitingRuling []domain.ToolID
 }
 
 func (e *SpentPlanError) Error() string {
