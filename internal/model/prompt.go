@@ -55,7 +55,7 @@ func promptInputBreakdown(
 	}
 
 	out.Platform += int64(len(guidance))
-	out.ToolSchemas = toolSchemaBytes(in.Tools, toolSchemas, offered) + finishToolSchemaBytes(offered)
+	out.ToolSchemas = toolSchemaBytes(describedTools(in), toolSchemas, offered) + finishToolSchemaBytes(offered)
 
 	for _, turn := range in.Transcript {
 		switch turn.Kind {
@@ -194,6 +194,24 @@ func unavailableToolsNote(in engine.PlanInput) string {
 	// the surface. Naming the wrong one would send the model asserting it.
 	return "Unavailable in this run: " + strings.Join(names, ", ") +
 		". These tools are in this agent's pack but are not available to this run and cannot be called. If the task depends on them, say so plainly in your outcome rather than inferring their results."
+}
+
+// awaitingRulingNote names the tools withheld because nobody has classified
+// them (NT-023). Unlike unavailability, the cause is known and stable, and
+// naming it is what lets the run tell the person who asked what is missing
+// and who can supply it. It says "this turn": a ruling reaching the worker
+// mid-run offers the tool at the next planning. Volatile, for the same
+// reason as the unavailable note.
+func awaitingRulingNote(in engine.PlanInput) string {
+	if len(in.AwaitingRuling) == 0 {
+		return ""
+	}
+	names := make([]string, len(in.AwaitingRuling))
+	for i, id := range in.AwaitingRuling {
+		names[i] = string(id)
+	}
+	return "Waiting for an administrator to classify: " + strings.Join(names, ", ") +
+		". These tools cannot be called in this turn. If the task depends on them, say so plainly in your outcome, naming the tool and that it waits for an administrator's classification."
 }
 
 func budgetNote(in engine.PlanInput) string {

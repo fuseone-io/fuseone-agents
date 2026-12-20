@@ -49,8 +49,10 @@ func (o *OpenAICompatible) Plan(ctx context.Context, in engine.PlanInput) (engin
 	guidance := prefixStablePlanningNote(in, o.cfg.ReplyLocale, o.tools, offered)
 	// This path has no volatile slot, so the note rides with the guidance;
 	// the cache it invalidates when the set changes is the automatic one.
-	if note := unavailableToolsNote(in); note != "" {
-		guidance += "\n\n" + note
+	for _, note := range []string{unavailableToolsNote(in), awaitingRulingNote(in)} {
+		if note != "" {
+			guidance += "\n\n" + note
+		}
 	}
 	prompt := promptInputBreakdown(in, o.cfg, o.tools, offered, guidance)
 	chatTools, err := o.chatTools(in, offered)
@@ -210,7 +212,7 @@ func (o *OpenAICompatible) chatMessages(
 func (o *OpenAICompatible) chatTools(in engine.PlanInput, offered names) ([]chatTool, error) {
 	declared := declaredUnavailable(in)
 	out := make([]chatTool, 0, len(in.Tools))
-	for _, id := range in.Tools {
+	for _, id := range describedTools(in) {
 		if isContextReadTool(id) {
 			out = append(out, contextReadChatTool(offered))
 			continue

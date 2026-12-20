@@ -12,7 +12,7 @@ import (
 func (a *Anthropic) toolParams(in engine.PlanInput, offered names) ([]anthropic.ToolUnionParam, error) {
 	declared := declaredUnavailable(in)
 	out := make([]anthropic.ToolUnionParam, 0, len(in.Tools))
-	for _, id := range in.Tools {
+	for _, id := range describedTools(in) {
 		if isContextReadTool(id) {
 			out = append(out, contextReadToolParam(offered))
 			continue
@@ -58,6 +58,31 @@ func staleDeclaration(id domain.ToolID, declaredAbsent, describable bool) error 
 			"model: tool %s reappeared between the engine's preflight and request assembly", id)
 	}
 	return nil
+}
+
+/*
+describedTools is the envelope less what is waiting for a ruling (NT-023).
+Those tools are describable, so they are dropped before any schema lookup:
+asked for, one would read as a declared absence that reappeared and abort a
+request that is right to leave it out. They keep their wire names, so a
+model that writes one anyway is read back as the tool and refused by the
+Gate under contract.
+*/
+func describedTools(in engine.PlanInput) []domain.ToolID {
+	if len(in.AwaitingRuling) == 0 {
+		return in.Tools
+	}
+	withheld := make(map[domain.ToolID]bool, len(in.AwaitingRuling))
+	for _, id := range in.AwaitingRuling {
+		withheld[id] = true
+	}
+	out := make([]domain.ToolID, 0, len(in.Tools))
+	for _, id := range in.Tools {
+		if !withheld[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func declaredUnavailable(in engine.PlanInput) map[domain.ToolID]bool {

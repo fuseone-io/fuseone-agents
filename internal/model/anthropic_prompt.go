@@ -55,8 +55,8 @@ func (a *Anthropic) messages(
 }
 
 func volatilePlanningNote(in engine.PlanInput) string {
-	notes := make([]string, 0, 2)
-	for _, note := range []string{budgetNote(in), unavailableToolsNote(in)} {
+	notes := make([]string, 0, 3)
+	for _, note := range []string{budgetNote(in), unavailableToolsNote(in), awaitingRulingNote(in)} {
 		if note != "" {
 			notes = append(notes, note)
 		}
