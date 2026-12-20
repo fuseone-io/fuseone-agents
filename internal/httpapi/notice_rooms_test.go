@@ -8,6 +8,7 @@ import (
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 	"github.com/fuseone/agents/internal/ledger"
+	"github.com/fuseone/agents/internal/spec"
 )
 
 type noticeRooms []domain.NoticeDestination
@@ -84,5 +85,35 @@ func TestListNoticeDestinations_namesTheRoomsOfAReadableScopeOnly(t *testing.T) 
 	got, ok = resp.(openapi.ListNoticeDestinations200JSONResponse)
 	if err != nil || !ok || len(got.Destinations) != 0 || len(asked) != 1 {
 		t.Fatalf("another area = %+v, %v (asked %v); want nothing, unasked", resp, err, asked)
+	}
+}
+
+// A room that only takes notices starts nothing, so the agent bound to it
+// need not be one a conversation can start: a scheduled reporter is the
+// agent such a room is for (NT-022). It must still be published there.
+func TestPutConversation_aNoticeRoomBoundToAScheduledAgent_isSaved(t *testing.T) {
+	t.Parallel()
+	agents := &fakeAgents{published: []domain.AgentSummary{{
+		ID: "reporter", Scope: domain.Scope{Company: "acme", Area: "ops"}, Started: true,
+		Triggers: []domain.AgentTrigger{{Type: spec.TriggerCron}}, Tools: []domain.ToolID{domain.ToolNotify},
+	}}}
+	server := NewServer(ledger.NewMemory(), "test").WithChannels(&channelSpy{}, nil).WithAgents(agents)
+	mode := openapi.Announce
+	saving := func(agent string) openapi.PutConversationResponseObject {
+		req := mentionsConversation(agent)
+		req.Body.Mode = &mode
+		req.Body.Wants = &[]openapi.PutConversationJSONBodyWants{"notice"}
+		resp, err := server.PutConversation(as(domain.RoleCurator), req)
+		if err != nil {
+			t.Fatalf("PutConversation: %v", err)
+		}
+		return resp
+	}
+
+	if resp, ok := saving("reporter").(openapi.PutConversation204Response); !ok {
+		t.Fatalf("response = %+v, want the room saved", resp)
+	}
+	if _, ok := saving("ghost").(openapi.PutConversation400ApplicationProblemPlusJSONResponse); !ok {
+		t.Fatal("an agent nobody published in the scope was accepted")
 	}
 }
