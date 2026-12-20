@@ -307,7 +307,10 @@ agentes** faz isso num passo, para uma sala que não deve iniciar nada nem ouvir
 sobre run nenhum, e mantém o agente ao qual a sala está vinculada. O escopo da
 sala decide quem pode usá-la: agentes cuja área está dentro desse escopo e, se
 a conversa estiver vinculada a um agente, só ele. Antes de salvar, o formulário
-mostra quais agentes podem postar ali. Uma sala configurada numa empresa recebe avisos de todas as áreas dela.
+mostra quais agentes podem postar ali. O agente pode ser qualquer um publicado
+no escopo, inclusive um agendado, e vinculá-lo também limita os outros anúncios
+da sala aos runs desse agente. Uma sala configurada numa empresa recebe
+avisos de todas as áreas dela.
 
 **Conceder a ferramenta.** No Studio, dê ao agente `$fuseone.notify`. O painel
 de ferramentas passa a listar, pelo nome, as salas que um run receberia agora,
@@ -330,7 +333,8 @@ nenhuma aprovação libera um aviso recusado:
 
 As políticas continuam valendo: uma política que nega `$fuseone.notify`
 bloqueia o aviso, e uma que escala manda para uma pessoa como qualquer outra
-escrita. Uma escrita comum depois, no mesmo run, continua parando para
+escrita, e essa pessoa vê a conexão e a conversa às quais o aviso está
+vinculado. Uma escrita comum depois, no mesmo run, continua parando para
 aprovação.
 
 **O que a sala vê.** Um cabeçalho escrito pela plataforma, com o agente e o
@@ -345,10 +349,11 @@ postado: alguém incluído no meio do caminho não é chamado.
 em segundos. Uma postagem que falha é tentada de novo a partir de um minuto,
 dobrando até duas horas, por 24 horas. Desabilitar a sala interrompe o que
 ainda estiver esperando. Se o Slack aceitar a postagem e a resposta se perder,
-a nova tentativa pode postar duas vezes. Uma recusa aparece no run, como
-resultado da chamada. O que acontece depois que o aviso entra na fila não
-aparece: uma postagem que falhou ou foi abandonada aparece só nos números do
-canal, em *notices delivered*, com o motivo.
+a nova tentativa pode postar duas vezes. Uma recusa aparece na trilha do run,
+como resultado da chamada. O que acontece depois que o aviso entra na fila
+aparece ao lado da trilha, em **Avisos**: na fila, tentando de novo, postado,
+ou não postado com o motivo. Cada falha também entra nos números do canal, em
+*notices delivered*.
 
 **O que não dá para prometer.** As palavras vêm de um run que pode ter lido
 conteúdo não confiável: um aviso pode trazer uma afirmação falsa ou um link

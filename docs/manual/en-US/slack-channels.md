@@ -308,8 +308,10 @@ default. **Only agent notices** does it in one step for a room that should
 start nothing and hear about no run, and keeps the agent the room is bound to.
 The room's scope decides who may use it: agents whose area is inside that
 scope, and only the agent the conversation is bound to, if it is bound to one.
-Before you save, the form names the agents that may post there. A room at a company receives notices from
-every area of it.
+The agent can be any agent published in the scope, a scheduled one included,
+and binding it also limits the room's other announcements to that agent's
+runs. Before you save, the form names the agents that may post there. A room
+at a company receives notices from every area of it.
 
 **Granting the tool.** In Studio, give the agent `$fuseone.notify`. The tools
 panel then lists, by name, the rooms a run would be offered now, or says why
@@ -330,7 +332,8 @@ can release a refused notice:
 - at most 5 notices per run and 200 per room per UTC day, across agents.
 
 Policies still govern it: a policy that denies `$fuseone.notify` blocks it, and
-one that escalates sends it to a person like any other write. A later ordinary
+one that escalates sends it to a person like any other write, who sees the
+connection and conversation the notice is bound to. A later ordinary
 write in the same run still stops for approval.
 
 **What the room sees.** A header the platform writes, naming the agent and
@@ -345,9 +348,10 @@ posted: a person added in between is not called.
 seconds. A failed post is retried from one minute, doubling to two hours, for
 24 hours. Revoking the room stops anything still waiting. If Slack accepts a
 post and the answer is lost, the retry can post it twice. A refusal appears in
-the run, as the call's result. What happens after the notice is queued does
-not: a failed or abandoned post appears only in the channel figures, under
-*notices delivered*, with the reason.
+the run's trail, as the call's result. What happens after the notice is queued
+appears beside the trail, under **Notices**: queued, retrying, posted, or not
+posted with the reason. Each failure is also counted in the channel figures,
+under *notices delivered*.
 
 **What it cannot promise.** The words come from a run that may have read
 untrusted content: a notice can carry a false claim or a misleading link, and
