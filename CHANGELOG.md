@@ -36,8 +36,8 @@ field" is a commit message.
   platform's catalogue does not know the tool, classifying it offers the server's word as a
   suggestion, named as the server's (NT-024): read for read-only, write for not destructive,
   destructive for destructive. It is always untrusted, never financial, has no undo, and is not
-  offered while the tool has more than one definition on offer or once the dialog's comparison
-  shows another version. `GET /admin/tools` carries it as `serverSuggested`, apart from
+  offered while the tool has more than one definition on offer; when the dialog's comparison
+  shows another version, an effect it filled is cleared for the person to choose. `GET /admin/tools` carries it as `serverSuggested`, apart from
   `suggested`. Hints stay out of the definition digest; rediscovery refreshes them and keeps the
   ruling. No migration. No rollback floor.
 - Accepting suggestions in bulk asks for confirmation whenever the batch holds a server's word,
