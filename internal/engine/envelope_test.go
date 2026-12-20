@@ -103,11 +103,12 @@ func TestClosedTools_namesWhatForwardMovementPutBehind(t *testing.T) {
 		{Name: "tres", Reaches: []domain.ToolID{"reply", "shared"}},
 	}}
 
-	if got := closedTools(start, State{}); got != nil {
+	if got := closedTools(start, State{}, envelopeForState(start, State{})); got != nil {
 		t.Errorf("closedTools before any call = %v, want none", got)
 	}
 
-	got := closedTools(start, State{Called: []domain.ToolID{"reply"}})
+	replied := State{Called: []domain.ToolID{"reply"}}
+	got := closedTools(start, replied, envelopeForState(start, replied))
 	if len(got) != 2 || got[0] != "lookup" || got[1] != "probe" {
 		t.Errorf("closedTools = %v, want lookup and probe, in step order", got)
 	}
@@ -130,7 +131,8 @@ func TestClosedTools_aPlatformToolTheTurnStillOffers_isNotBehind(t *testing.T) {
 		},
 	}
 
-	got := closedTools(start, State{Called: []domain.ToolID{"reply"}})
+	replied := State{Called: []domain.ToolID{"reply"}}
+	got := closedTools(start, replied, envelopeForState(start, replied))
 	if len(got) != 1 || got[0] != "lookup" {
 		t.Errorf("closedTools = %v, want lookup alone: memory.find is still offered", got)
 	}

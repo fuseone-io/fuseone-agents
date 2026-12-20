@@ -708,6 +708,7 @@
     "stepStillReaches": "O passo {{step}} ainda pode chamar",
     "stepStillStopsOn": "O passo {{step}} ainda para por",
     "steps": "Passos do processo",
+    "stepsReachNote": "As leituras de um passo seguem disponíveis até o fim da execução; as escritas, só até a execução passar desse passo.",
     "stepsHint": "Uma leitura das instruções, em etapas. A instrução continua sendo o texto; isto é o que o Gate deve obedecer em cada momento.",
     "stepsProposed": "Passos propostos",
     "stepsProposedHint": "Confira e corrija: o que ficar aqui é o que vale. Ferramentas fora do pacote foram descartadas.",

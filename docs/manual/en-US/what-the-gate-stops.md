@@ -76,6 +76,22 @@ Company and area marks are stricter than ordinary taint: they are data
 barriers. The run must live in a scope allowed to carry that data. See
 [Data labels and barriers](data-barriers.md).
 
+## Steps close writes behind the run, not reads
+
+An agent with steps reaches, at each moment, the tools of the step it is at and
+of the steps after it. Once a run has moved past a step, the write, destructive
+and financial tools only that step reached are closed: a run that has replied
+cannot go back and act again. The Gate refuses such a call and names the step
+the run has passed.
+
+Reads are the exception. A tool classified **Read** stays available for the
+rest of the run, whichever step it was placed in, because looking again changes
+nothing. The Gate decides this on the classification in force when the call is
+made: a tool reclassified from read to write mid-run closes behind the run like
+any other write.
+
+A tool still waiting for a classification also closes once its step is passed.
+
 ## Approving releases an action, not the tool
 
 When a run stops, the screen shows **the exact arguments** that will be sent,

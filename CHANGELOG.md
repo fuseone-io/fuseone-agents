@@ -35,6 +35,9 @@ field" is a commit message.
 - **Migration 0134** adds a partial index on the planned steps that record withheld tools.
   Rolling back to 0.165.0 leaves it unused: tools waiting for a classification are offered to
   the model again and refused by the Gate, as before.
+- **Gate decisions record `builtin/v10`.** The capability check changed meaning for agents with
+  steps, so decisions taken from this version name the new rules. Rolling back closes a passed
+  step's reads again: the next call to one is refused, as before.
 
 ### Changed
 
@@ -47,6 +50,11 @@ field" is a commit message.
   the scopes where the reader classifies. `GET /admin/tools/withheld` answers the same.
 - A run's story names the tools held back from a planning turn while they waited for a
   classification.
+- In an agent with steps, a tool classified as a read stays available for the rest of the run
+  after its step (NT-023). Writes, destructive and financial tools still close once the run moves
+  past the step that reaches them, and so does a tool waiting for a classification. The Gate
+  decides on the classification in force when the call is made, and its refusal now names the
+  step the run has passed. Studio's steps view says so.
 
 ## [0.165.0] — 2026-12-19
 

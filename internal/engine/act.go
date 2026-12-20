@@ -188,6 +188,10 @@ func (r *Runner) decide(
 		Args:       p.Args,
 		ArgLabels:  state.Labels,
 		Pack:       envelopeForState(start, state),
+		// A tool of a step the run has passed: the Gate lets it through as
+		// a read only, judged on effect above rather than on what planning
+		// saw when it offered the tool (NT-023).
+		PassedStep: passedStep(start, state, p.Tool),
 		Stage:      start.Stage,
 		Budget:     start.Budget,
 		Committed:  state.Committed(),

@@ -48,6 +48,8 @@ type SpentPlanError struct {
 	Unavailable []domain.ToolID
 	// AwaitingRuling is stamped with it, for the same reason (NT-023).
 	AwaitingRuling []domain.ToolID
+	// Closed is stamped with them, from the same surface.
+	Closed []domain.ToolID
 }
 
 func (e *SpentPlanError) Error() string {

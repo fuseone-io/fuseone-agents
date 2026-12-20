@@ -125,6 +125,10 @@ type Proposal struct {
 	Unavailable []domain.ToolID
 	// AwaitingRuling is stamped with Unavailable, from the same planning (NT-023).
 	AwaitingRuling []domain.ToolID
+	// Closed is what the steps behind the run held that this turn did not
+	// offer, judged against the surface the same planning offered (#152,
+	// NT-023), so the trail never names closed a read the prompt held.
+	Closed []domain.ToolID
 	// Done reports that the agent considers the run complete.
 	Done    bool
 	Outcome string

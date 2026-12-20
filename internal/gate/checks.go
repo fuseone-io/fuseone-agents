@@ -52,7 +52,20 @@ func checkCapability(r Request) result {
 	if r.Compensating != "" && r.Pack.Allows(r.Compensating) {
 		return pass()
 	}
+	if r.PassedStep.Valid() {
+		return passedStep(r)
+	}
 	return stop(fmt.Sprintf("tool %q is outside the run's capability pack", r.Tool))
+}
+
+// passedStep rules on a tool the run's steps have put behind it (NT-023): a
+// read stays reachable, since looking again changes nothing; anything else,
+// an unclassified tool included, stays where the author placed it.
+func passedStep(r Request) result {
+	if r.Effect == domain.EffectRead {
+		return pass()
+	}
+	return stop(fmt.Sprintf("tool %q belongs to step %s, which this run has passed", r.Tool, r.PassedStep))
 }
 
 // checkScope stops a tool that belongs to a scope the run is not inside: a
