@@ -202,9 +202,14 @@ func encodeRuling(ruling domain.ToolClassification) ([]byte, error) {
 		// The other definitions the same decision was about. A release from
 		// before this ignores it and refuses those, as it always did.
 		AlsoJudged []string `json:"also_judged,omitempty"`
+		// The suggestion this ruling equals (NT-024), and through this value
+		// the tool.classified event records it too. A release from before
+		// this ignores it.
+		MatchedSuggestion string `json:"matched_suggestion,omitempty"`
 	}{
 		ruling.Effect.String(), ruling.Untrusted, ruling.Reason,
 		string(ruling.CompensatedBy), storedDedupe(ruling.Dedupe), ruling.Digest, ruling.AlsoJudged,
+		string(ruling.MatchedSuggestion),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("admin: encode ruling: %w", err)

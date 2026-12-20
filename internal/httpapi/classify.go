@@ -77,14 +77,19 @@ func (s *Server) rulingFrom(
 			ArgPaths:      append([]string(nil), req.Body.Dedupe.ArgPaths...),
 		}
 	}
-	refused, err := s.judgedRefusal(ctx, ruling)
-	return ruling, refused, err
+	known, entry, err := s.judged(ctx, ruling)
+	if err != nil {
+		return ruling, nil, err
+	}
+	if refused := judgedRefusal(known); refused != nil {
+		return ruling, refused, nil
+	}
+	ruling.MatchedSuggestion = s.matchedSuggestion(ruling, entry)
+	return ruling, nil, nil
 }
 
-func (s *Server) judgedRefusal(ctx context.Context, ruling domain.ToolClassification) (openapi.ClassifyToolResponseObject, error) {
-	switch known, err := s.judged(ctx, ruling); {
-	case err != nil:
-		return nil, err
+func judgedRefusal(known judgement) openapi.ClassifyToolResponseObject {
+	switch {
 	case known == judgedNothing:
 		// A ruling that names no definition, for a tool whose definition we
 		// hold. Refused rather than stored: an empty digest is how a ruling
@@ -93,15 +98,15 @@ func (s *Server) judgedRefusal(ctx context.Context, ruling domain.ToolClassifica
 		return openapi.ClassifyTool400ApplicationProblemPlusJSONResponse{
 			BadRequestApplicationProblemPlusJSONResponse: openapi.BadRequestApplicationProblemPlusJSONResponse(
 				invalid("this tool has a definition, so a ruling has to say which one it judged")),
-		}, nil
+		}
 	case known == judgedSomethingElse:
 		return openapi.ClassifyTool409ApplicationProblemPlusJSONResponse{
 			Title:  "The tool changed",
 			Detail: ptr("This tool's definition changed while you were reading it. Look again before ruling."),
 			Status: http.StatusConflict,
-		}, nil
+		}
 	}
-	return nil, nil
+	return nil
 }
 
 /*
@@ -128,40 +133,45 @@ const (
 	judgedNothing
 )
 
-func (s *Server) judged(ctx context.Context, ruling domain.ToolClassification) (judgement, error) {
+// judged also answers the catalogue's entry for the tool, nil when it holds
+// none, so what the ruling may have matched is read from the same listing.
+func (s *Server) judged(ctx context.Context, ruling domain.ToolClassification) (judgement, *domain.ToolEntry, error) {
 	if s.tools == nil {
-		return judgedTheCurrentDefinition, nil
+		return judgedTheCurrentDefinition, nil, nil
 	}
 	listed, err := s.tools.Tools(ctx)
 	if err != nil {
-		return judgedTheCurrentDefinition, err
+		return judgedTheCurrentDefinition, nil, err
 	}
-	for _, tool := range listed {
-		if tool.ID != ruling.Tool {
-			continue
+	for i, tool := range listed {
+		if tool.ID == ruling.Tool {
+			return judgedAgainst(tool, ruling), &listed[i], nil
 		}
-		if !offersAll(tool, ruling.AlsoJudged) {
-			return judgedSomethingElse, nil
-		}
-		switch {
-		case tool.Digest == "":
-			// Held with no digest of its own: published before this existed,
-			// and nothing to compare against is not a mismatch.
-			return judgedTheCurrentDefinition, nil
-		case ruling.Digest == "":
-			return judgedNothing, nil
-		case ruling.Digest != tool.Digest:
-			return judgedSomethingElse, nil
-		}
-		return judgedTheCurrentDefinition, nil
 	}
 	// Not in the catalogue at all. The Curator may rule ahead of a server
 	// connecting, which the catalogue's own Sync already allows — but not on
 	// other versions of something nobody has seen.
 	if len(ruling.AlsoJudged) > 0 {
-		return judgedSomethingElse, nil
+		return judgedSomethingElse, nil, nil
 	}
-	return judgedTheCurrentDefinition, nil
+	return judgedTheCurrentDefinition, nil, nil
+}
+
+func judgedAgainst(tool domain.ToolEntry, ruling domain.ToolClassification) judgement {
+	if !offersAll(tool, ruling.AlsoJudged) {
+		return judgedSomethingElse
+	}
+	switch {
+	case tool.Digest == "":
+		// Held with no digest of its own: published before this existed,
+		// and nothing to compare against is not a mismatch.
+		return judgedTheCurrentDefinition
+	case ruling.Digest == "":
+		return judgedNothing
+	case ruling.Digest != tool.Digest:
+		return judgedSomethingElse
+	}
+	return judgedTheCurrentDefinition
 }
 
 // offersAll is whether every definition named is one a running worker holds:
