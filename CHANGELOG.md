@@ -30,6 +30,16 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Fixed
+
+- Every list under **Integrations** follows the company or area the console is reading: MCP
+  servers, providers, connector instances, channels and egress policies show what that scope
+  reaches (its own, and what it inherits from its company and the installation) and never a
+  sibling area's. Before, they listed everything the reader reached, whatever was chosen.
+- Classifying a tool no longer records a ruling for a version the person did not choose for. An
+  effect chosen while the dialog showed one version, by hand or from a suggestion, is cleared
+  when the comparison reveals another, and chosen again for every version.
+
 ## [0.167.0] — 2026-12-20
 
 Classifying a tool can start from what its own MCP server says it does, named as the server's
