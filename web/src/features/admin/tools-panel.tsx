@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ServerWordLine } from "@/features/admin/server-word-line";
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { Wrench } from "lucide-react";
@@ -172,6 +173,7 @@ export function ToolsPanel() {
                       </div>
                     )}
                     <WithheldLine withheld={withheld.get(tool.toolId)} />
+                    <ServerWordLine tool={tool} />
                   </TableCell>
                   {/* The list is what this installation has ever offered and
                     never shrinks — two workers connected to different servers
