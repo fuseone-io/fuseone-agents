@@ -69,3 +69,20 @@ describe("a suggestion from the tool's own server (NT-024)", () => {
     expect(bodies).toEqual([]);
   });
 });
+
+it("lets the curator choose read independently after another version appeared", async () => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.scrollIntoView ??= () => {};
+  let answer: (said: Response) => void = () => {};
+  const bodies = open(new Promise<Response>((resolve) => { answer = resolve; }));
+  const user = userEvent.setup();
+  await user.click(await useIt());
+  answer(json({ offered: definition("a"), others: [definition("b")] }));
+  expect(await screen.findByText(/Apareceu outra versão/)).toBeInTheDocument();
+  expect(record()).toBeDisabled();
+  await user.click(screen.getByLabelText("O que esta ferramenta faz com o mundo"));
+  await user.click(screen.getByRole("option", { name: /^leitura/i }));
+  expect(record()).toBeEnabled();
+  await user.click(record());
+  expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["b"] });
+});

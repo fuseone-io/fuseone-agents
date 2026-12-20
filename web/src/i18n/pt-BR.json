@@ -199,7 +199,7 @@
     "untrusted": "Dado de fora",
     "serverDescribes": "O servidor descreve esta ferramenta como {{hint}}:",
     "serverWord": "É a palavra do próprio servidor, não da plataforma. Um servidor pode descrever como somente leitura uma ferramenta que altera dados: confira antes de registrar.",
-    "serverWordOtherVersion": "Apareceu outra versão desta ferramenta. A sugestão do servidor não vale para ela: escolha o efeito você mesmo.",
+    "serverWordOtherVersion": "Apareceu outra versão desta ferramenta, e a sugestão do servidor não vale para ela. O efeito que ela preencheu foi apagado: escolha você mesmo, para todas as versões.",
     "serverHint": {
       "readOnly": "somente leitura",
       "destructive": "destrutiva",

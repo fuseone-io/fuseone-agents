@@ -7,7 +7,7 @@ import type { RulingOffer } from "@/features/admin/classify-offer";
 const BLANK: Ruling = blankRuling();
 
 /** The answers being written in the classify dialog, and at which level. */
-export function useRulingForm(tool: Tool | null, offer: RulingOffer) {
+export function useRulingForm(tool: Tool | null, offer: RulingOffer, otherVersions = 0) {
   /*
     Reset per tool, and started from what the level being recorded says.
 
@@ -22,9 +22,9 @@ export function useRulingForm(tool: Tool | null, offer: RulingOffer) {
   const [ruling, setRuling] = useState<Ruling>(BLANK);
   const [judging, setJudging] = useState<string | null>(null);
   const [level, setLevel] = useState<RulingLevel>("platform");
-  // Whether the effect on the form is the server's word (NT-024). Cleared
-  // the moment the person picks an effect themselves.
-  const [fromServer, setFromServer] = useState(false);
+  // Whose word the effect on the form is (NT-024): the person's, the
+  // server's, or the server's taken back because another version appeared.
+  const [source, setSource] = useState<"person" | "server" | "withdrawn">("person");
   const identity = tool ? `${tool.toolId}@${tool.digest ?? ""}` : null;
 
   if (identity !== judging) {
@@ -32,23 +32,34 @@ export function useRulingForm(tool: Tool | null, offer: RulingOffer) {
     const starting = offer === "owner" ? "owner" : "platform";
     setLevel(starting);
     setRuling(tool ? startRulingFromTool(tool, starting) : BLANK);
-    setFromServer(false);
+    setSource("person");
+  }
+  /*
+    The server's word never rules on a version it may not describe. Once the
+    comparison shows another, the effect it filled is taken back rather than
+    held behind a disabled button: picking the same effect again would change
+    nothing on the form and stay refused. The person chooses anew, for every
+    version, and that choice is theirs.
+  */
+  if (source === "server" && otherVersions > 0) {
+    setSource("withdrawn");
+    setRuling({ ...ruling, effect: BLANK.effect });
   }
   // Each level starts from its own ruling, never the one just shown.
   const switchLevel = (next: RulingLevel) => {
     setLevel(next);
     if (tool) setRuling(startRulingFromTool(tool, next));
-    setFromServer(false);
+    setSource("person");
   };
   // An edit to the effect is the person's own answer, whatever filled it.
   const edit = (next: Ruling) => {
-    if (next.effect !== ruling.effect) setFromServer(false);
+    if (next.effect !== ruling.effect) setSource("person");
     setRuling(next);
   };
   const fill = (next: Ruling, server: boolean) => {
     setRuling(next);
-    setFromServer(server);
+    setSource(server ? "server" : "person");
   };
 
-  return { ruling, edit, fill, fromServer, level, switchLevel };
+  return { ruling, edit, fill, serverWithdrawn: source === "withdrawn", level, switchLevel };
 }

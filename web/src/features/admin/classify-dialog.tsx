@@ -48,11 +48,13 @@ export function ClassifyDialog({
   const { t } = useTranslation();
   const classify = useClassifyTool();
   const queryClient = useQueryClient();
-  const { ruling, edit, fill, fromServer, level, switchLevel } = useRulingForm(tool, offer);
   const change = useToolChange(tool);
   const otherVersions = change.definitions?.others?.length ?? 0;
-  // The server's word never rules on a version it may not describe (NT-024).
-  const serverBlocked = fromServer && otherVersions > 0;
+  const { ruling, edit, fill, serverWithdrawn, level, switchLevel } = useRulingForm(
+    tool,
+    offer,
+    otherVersions,
+  );
 
   if (!tool) return null;
 
@@ -62,7 +64,7 @@ export function ClassifyDialog({
   };
 
   async function submit() {
-    if (!tool || !change.settled || serverBlocked) return;
+    if (!tool || !change.settled) return;
     try {
       // The versions the comparison showed, not the ones the list held before.
       const shown = change.compares
@@ -106,7 +108,7 @@ export function ClassifyDialog({
             <RulingSuggestions
               tool={tool}
               otherVersions={otherVersions}
-              serverBlocked={serverBlocked}
+              serverWithdrawn={serverWithdrawn}
               onPlatform={() => fill(rulingFromSuggestion(tool, ruling), false)}
               onServer={() => fill(rulingFromServerSuggestion(tool, ruling), true)}
             />
@@ -134,7 +136,6 @@ export function ClassifyDialog({
               onClick={() => void submit()}
               disabled={
                 !change.settled ||
-                serverBlocked ||
                 classify.isPending ||
                 classificationInput(tool, ruling, level) === null
               }
