@@ -706,6 +706,11 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
+// ArgsDigest is the digest the trail records for a call's arguments, for a
+// reader that has to show those arguments only if they are still the ones
+// recorded.
+func ArgsDigest(b []byte) string { return digest(b) }
+
 func digest(b []byte) string {
 	sum := sha256.Sum256(b)
 	return "sha256:" + hex.EncodeToString(sum[:])[:16]

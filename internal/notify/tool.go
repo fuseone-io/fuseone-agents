@@ -139,6 +139,17 @@ func validText(text string) bool {
 	return strings.IndexFunc(text, func(r rune) bool { return r != '\n' && unicode.IsControl(r) }) < 0
 }
 
+// BoundRoom is the room a call's arguments name among the sealed ones: the
+// same reading the tool and the approval binding make, for whoever has to
+// show it to a person deciding.
+func BoundRoom(sealed []domain.NoticeDestination, rawArgs []byte) (domain.NoticeDestination, bool) {
+	a, err := parseArgs(rawArgs)
+	if err != nil {
+		return domain.NoticeDestination{}, false
+	}
+	return sealedRoom(sealed, a.Destination)
+}
+
 // sealedRoom is the one room the run was sealed with under exactly this name.
 // A name the list gives two rooms names neither.
 func sealedRoom(sealed []domain.NoticeDestination, name string) (domain.NoticeDestination, bool) {

@@ -58,6 +58,9 @@ func (s *Server) approvalEvidenceDetail(
 		return openapi.ApprovalEvidenceDetail{}, err
 	}
 	if !found {
+		if state.PendingApproval != nil && state.PendingApproval.Tool == domain.ToolNotify {
+			return s.noticeEvidence(ctx, state, steps, atSeq)
+		}
 		if state.PendingApproval != nil &&
 			connectortools.RequiresApprovalEvidence(state.PendingApproval.Tool) {
 			return openapi.ApprovalEvidenceDetail{}, errApprovalEvidenceUnavailable

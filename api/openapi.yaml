@@ -12741,11 +12741,26 @@ components:
       properties:
         kind:
           type: string
-          enum: [none, gravitee_subscription, ticket_answer]
+          enum: [none, gravitee_subscription, ticket_answer, notice]
         gravitee:
           $ref: '#/components/schemas/GraviteeApprovalEvidence'
         ticketAnswer:
           $ref: '#/components/schemas/TicketAnswerEvidence'
+        notice:
+          $ref: '#/components/schemas/NoticeApprovalEvidence'
+
+    NoticeApprovalEvidence:
+      type: object
+      required: [destination, connection, conversation]
+      description: >
+        The room an agent notice is bound to (NT-022): the name the agent
+        wrote, and the connection and conversation that name meant when the
+        run started. Delivery goes there and nowhere else, whatever the name
+        means by the time someone decides.
+      properties:
+        destination: { type: string }
+        connection: { type: string }
+        conversation: { type: string }
 
     TicketAnswerEvidence:
       type: object

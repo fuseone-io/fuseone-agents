@@ -8028,9 +8028,16 @@ export interface components {
         };
         ApprovalEvidenceDetail: {
             /** @enum {string} */
-            kind: "none" | "gravitee_subscription" | "ticket_answer";
+            kind: "none" | "gravitee_subscription" | "ticket_answer" | "notice";
             gravitee?: components["schemas"]["GraviteeApprovalEvidence"];
             ticketAnswer?: components["schemas"]["TicketAnswerEvidence"];
+            notice?: components["schemas"]["NoticeApprovalEvidence"];
+        };
+        /** @description The room an agent notice is bound to (NT-022): the name the agent wrote, and the connection and conversation that name meant when the run started. Delivery goes there and nowhere else, whatever the name means by the time someone decides. */
+        NoticeApprovalEvidence: {
+            destination: string;
+            connection: string;
+            conversation: string;
         };
         /** @description The answer this decision is about, as the agent wrote it and as it will be published if it is approved. Nothing is added to it afterwards: what is read here is what the person who asked will read. */
         TicketAnswerEvidence: {

@@ -111,11 +111,7 @@ room never releases a notice to another.
 */
 func (l *Layer) ApprovalBinding(call engine.Call) string {
 	if call.Tool == domain.ToolNotify {
-		args, err := parseArgs(call.Args)
-		if err != nil {
-			return ""
-		}
-		room, ok := sealedRoom(call.NoticeDestinations, args.Destination)
+		room, ok := BoundRoom(call.NoticeDestinations, call.Args)
 		if !ok {
 			return ""
 		}
