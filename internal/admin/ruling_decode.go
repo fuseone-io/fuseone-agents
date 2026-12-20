@@ -18,8 +18,9 @@ func decodeRuling(name string, raw []byte) (domain.ToolClassification, error) {
 			WindowSeconds int      `json:"window_seconds"`
 			ArgPaths      []string `json:"arg_paths"`
 		} `json:"dedupe"`
-		Digest     string   `json:"digest"`
-		AlsoJudged []string `json:"also_judged"`
+		Digest            string                  `json:"digest"`
+		AlsoJudged        []string                `json:"also_judged"`
+		MatchedSuggestion domain.SuggestionSource `json:"matched_suggestion"`
 	}
 	if err := json.Unmarshal(raw, &stored); err != nil {
 		return domain.ToolClassification{}, fmt.Errorf("admin: decode ruling for %s: %w", name, err)
@@ -44,5 +45,6 @@ func decodeRuling(name string, raw []byte) (domain.ToolClassification, error) {
 		Tool: domain.ToolID(name), Effect: effect, Untrusted: stored.Untrusted, Reason: stored.Reason,
 		CompensatedBy: domain.ToolID(stored.CompensatedBy), Dedupe: dedupe,
 		Digest: stored.Digest, AlsoJudged: stored.AlsoJudged,
+		MatchedSuggestion: stored.MatchedSuggestion,
 	}, nil
 }

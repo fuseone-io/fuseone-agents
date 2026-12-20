@@ -159,3 +159,48 @@ func TestClassifyTool_differentFromTheCatalogue_neverFallsBackToTheHints(t *test
 		t.Errorf("ruling %q, event %q, want nothing", stored, event)
 	}
 }
+
+func TestClassifyTool_ownerMatch_survivesReadingTheRuling(t *testing.T) {
+	w := newClassifyWorld(t)
+	const id = "cx-jira.search"
+	w.says(t, id, `{"readOnly": true}`)
+	req := classifyAt(openapi.RulingLevelOwner, id, openapi.EffectRead)
+	untrusted := true
+	req.Body.Untrusted = &untrusted
+	resp, err := w.api.ClassifyTool(grantedAt(domain.RoleCurator, cx), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := classifyStatus(t, resp); got != "204" {
+		t.Fatalf("ruling = %s, want 204", got)
+	}
+	if stored, event := w.trailOf(t, id); stored != "server_hints" || event != "server_hints" {
+		t.Fatalf("stored %q, event %q, want server_hints on both", stored, event)
+	}
+	// A later change to the hints must not change the match the ruling recorded.
+	w.says(t, id, `{"destructive": true}`)
+	rulings, err := w.curator.List(t.Context(), cx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rulings) != 1 || rulings[0].Tool != id || rulings[0].Scope != cx {
+		t.Fatalf("expected the owner's ruling on %s, got %+v", id, rulings)
+	}
+	if got := rulings[0].MatchedSuggestion; got != domain.SuggestionServerHints {
+		t.Errorf("reread match = %q, want server_hints", got)
+	}
+}
+
+func TestListTools_disagreementIsIndependentOfTheCatalogueSuggestion(t *testing.T) {
+	destructive := true
+	got := listedWith(t, domain.ToolEntry{
+		ID: "github.merge_pull_request", Server: "github", Effect: domain.EffectRead,
+		Hints: domain.ToolHints{Destructive: &destructive},
+	})[0]
+	if got.Suggested == nil || got.ServerSuggested != nil {
+		t.Fatal("the shipped catalogue must still be the only suggestion")
+	}
+	if got.ServerDisagrees == nil || got.ServerDisagrees.Effect != openapi.EffectDestructive {
+		t.Fatalf("expected a separate note about destructive hints, got %+v", got.ServerDisagrees)
+	}
+}
