@@ -27,6 +27,7 @@ export const designDocs = [
   ["NT-020-connector-reach-and-move.md", "Sharing connector tools with selected areas and moving connector instances between scopes."],
   ["NT-021-keycloak-clients.md", "Disabling and re-enabling managed Keycloak clients in one realm, under a person's decision."],
   ["NT-022-guarded-tools-and-notices.md", "Guarded platform writes, and agent notices to a Slack room the area chose."],
+  ["NT-023-tools-a-run-can-use.md", "Not offering tools awaiting classification, and keeping reads reachable after their step."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,

@@ -51,12 +51,17 @@ classified or its ruling is stale.
 - **The model.** `Runner.unavailableTools` already separates what the model
   is offered from the envelope. A tool waiting for a ruling joins that path,
   under its own list. The model is told: "Waiting for an administrator to
-  classify: X. These tools cannot be called in this run. If the task depends
-  on them, say so plainly." A person asking in Slack then hears why, in the
-  agent's answer.
+  classify: X. These tools cannot be called in this turn. If the task
+  depends on them, say so plainly." A person asking in Slack then hears why,
+  in the agent's answer.
+- **When a ruling arrives.** A worker reads classifications every 30 seconds
+  (`rulingRefresh`, `cmd/agentd/sweeps.go`). A tool classified during a run
+  is offered at the first planning after that worker has synced, as long as
+  the run can still reach it. The promise is that planning, not the next
+  turn.
 - **The request.** The model layer withholds these tools before it asks for
-  a schema, so a ruling made between the engine's check and request assembly
-  is not a "reappeared" abort. It simply takes effect on the next turn.
+  a schema, so a ruling that lands between the engine's check and request
+  assembly is not a "reappeared" abort.
 - **The Gate is unchanged.** `checkContract` still refuses an unclassified
   tool. A model that writes the name anyway gets the same refusal as today.
   Withholding saves the turn. It does not replace the check.
@@ -68,11 +73,13 @@ classified or its ruling is stale.
 ### What the operator sees
 
 The Curator's **Tools waiting** panel already lists unknown and stale tools
-(`web/src/features/admin/tools-panel.tsx`). Each line gains how many runs in
-the last 30 days were planned without it, and which agents those runs
-belong to. That count comes from `awaitingRuling` on `planned` steps, read
-through a partial index on those steps alone. The panel is ordered by the
-count, so the first tool to classify is the one holding work back.
+(`web/src/features/admin/tools-panel.tsx`). Each line gains how many
+distinct runs in the last 30 days were planned without it, and which agents those runs
+belong to, counting only runs in the scopes the reader may administer. The
+count says the tool was withheld from those runs. It does not claim every
+one of them needed it. It comes from `awaitingRuling` on `planned` steps,
+read through a partial index on those steps alone. The panel is ordered by
+the count, so the first tool to classify is the one most often withheld.
 
 Studio's hint for an agent holding such a tool changes from "still need a
 Curator ruling" to say that the model is not offered it until it is
@@ -87,11 +94,14 @@ A tool classified `read` that the agent places in any step is reachable for
 the rest of the run. Writes, destructive and financial tools keep the
 current rule: reachable in the step the run is at and the steps after it.
 
-NT-003 §8 made advancing monotonic so that "reply only after the summary
-exists" holds. That is a rule about effects, and it still holds: every tool
-that changes something stays behind the run once its step is passed. A read
-after the reply changes nothing that was sent. Refusing it made the order
-decorative for reads, and it broke real agents.
+NT-003 §8 made advancing monotonic. What that guarantees today is narrower
+than ordering: the envelope opens every later step's tools from the first
+turn, so a run can already call a later step's write early. The guarantee
+is that once a run has moved past a step, it cannot go back to the writes
+only that step reached. That guarantee is kept for every tool that changes
+something. It is dropped for reads, where going back changes nothing that
+was done and refusing it broke real agents. This note adds no new ordering
+restriction.
 
 - **Envelope.** `envelopeOf` becomes the tools of the current and later
   steps, plus the read tools of every earlier step. The effect comes from
@@ -102,16 +112,27 @@ decorative for reads, and it broke real agents.
 - **Advancing does not move back.** `StepAt` already moves a run only to a
   later step. Calling a read from an earlier step leaves the run where it
   is, so the step-scoped model and spend (`SpendAt`) do not change.
-- **An unclassified tool is not a read.** It is withheld, as in Decision 1,
-  wherever it is placed.
 - **The trail.** `closedTools` lists only what the run has truly put behind
-  it: the non-read tools of earlier steps.
+  it: the tools placed only in earlier steps that are not classified `read`.
 - **A clearer refusal.** When a tool is in the agent's pack but behind the
   run, `checkCapability` says so: "tool X belongs to step Y, which this run
   has passed". A tool outside the pack keeps today's reason. The model can
   tell an author's ordering from a missing grant.
 - **The rule version.** The capability check now sees a different envelope
   for agents with steps. Decisions record `builtin/v10`.
+
+Each tool in a run's pack lands in exactly one place. The first row that
+matches decides:
+
+| Situation | Where it goes |
+|---|---|
+| Placed only in earlier steps, and not classified `read` (a write, destructive, financial or unclassified tool) | `closedTools` |
+| Reachable, and its server was removed or disabled | `unavailableTools` |
+| Reachable, and unclassified | `awaitingRuling` |
+| Anything else: a read in any step, or a classified tool in the current or a later step | Offered |
+
+An earlier step's tool that is later classified `read` becomes reachable
+again. The Gate's order of checks does not change.
 
 Studio's step view and the manual explain that reads stay available after
 their step and writes do not.
@@ -129,9 +150,10 @@ their step and writes do not.
 
 No migration other than the partial index. No rollback floor.
 
-- **Mixed replicas during a rollout.** An older worker computes the older
-  envelope and refuses an earlier step's read under `capability`, as today.
-  It is stricter, never looser.
+- **Mixed replicas during a rollout.** An older worker offers an
+  unclassified tool, which the Gate refuses under `contract`, and computes
+  the older envelope, refusing an earlier step's read under `capability`.
+  Both are today's behaviour: stricter, never looser.
 - **Rollback.** The previous binary ignores `awaitingRuling` and offers
   unclassified tools again, which the Gate refuses as before. A run that
   went back to a read keeps the result. Its next such call is refused under
@@ -145,10 +167,12 @@ No migration other than the partial index. No rollback floor.
    Acceptance tests:
    - an unclassified tool is not in the request and is named in the note;
    - a stale ruling withholds the tool the same way;
-   - a ruling made mid-run offers the tool on the next turn;
+   - a ruling made mid-run offers the tool at the first planning after the
+     worker syncs;
    - a direct call to a withheld tool is still refused under `contract`;
    - a platform tool is never withheld;
-   - the panel counts runs per tool from the trail.
+   - the panel counts distinct runs per tool from the trail, only in the
+     reader's scopes.
 2. **Reads stay reachable.** Envelope, capability reason, `closedTools`,
    `builtin/v10`, the Studio step view and the manuals.
    Acceptance tests:
@@ -156,7 +180,9 @@ No migration other than the partial index. No rollback floor.
    - an earlier step's write is still refused, with the new reason;
    - calling an earlier read does not move the step;
    - a tool reclassified from read to write mid-run is refused;
-   - an unclassified tool in an earlier step stays withheld;
+   - an unclassified tool placed only in an earlier step is in
+     `closedTools`, not `awaitingRuling`;
+   - an earlier step's tool classified `read` mid-run becomes reachable;
    - an agent without steps is unchanged.
 
 Each delivery is one PR, reviewed before push. Release approval is separate.
