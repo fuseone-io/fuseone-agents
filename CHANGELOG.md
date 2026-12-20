@@ -30,6 +30,11 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.165.0] — 2026-12-19
+
+Agents can post a short notice to a Slack room an administrator opted in, with the new platform
+tool `$fuseone.notify` (NT-022). Migration 0133. No rollback floor.
+
 ### Upgrade notes
 
 - **Granting `$fuseone.notify` means real posts, even in Copilot.** A notice is a guarded write:
@@ -39,7 +44,8 @@ field" is a commit message.
 - **Gate decisions record `builtin/v9`.** The built-in rules changed meaning for the notice, so
   decisions taken from this version name the new rules.
 - **Migration 0133** adds the notice queue and its quotas. Rolling back to 0.164.0 leaves the
-  tables unread: queued notices are not posted, and nothing else changes.
+  tables unread: queued notices are not posted, and nothing else changes. A room with notices
+  ticked still loads on 0.164.0, but saving it there is refused until notices are unticked.
 
 ### Added
 
@@ -51,6 +57,12 @@ field" is a commit message.
   and it is retried for 24 hours if Slack refuses it. A conversation can take *Notices from
   agents*, or *Only agent notices*; Studio lists the rooms the tool reaches. Refusals and failures
   are counted in the channel figures under *notices queued* and *notices delivered*.
+- The run page has a *Notices* card saying what became of each notice the run sent: queued,
+  retrying, posted, or given up on.
+- When a policy asks for approval of a notice, the approver sees the room it is bound to beside
+  Approve, on the run page and on the overview, and cannot approve while that is unknown. The
+  Slack card for a notice offers only Refuse, with a link to approve on the run; the link uses the
+  worker's base URL, as approval links already do.
 
 ### Changed
 
