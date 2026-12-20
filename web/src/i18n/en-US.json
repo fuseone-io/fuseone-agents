@@ -199,7 +199,7 @@
     "untrusted": "Outside data",
     "serverDescribes": "The server describes this tool as {{hint}}:",
     "serverWord": "This is the server's own word, not the platform's. A server can describe a tool that changes data as read-only: check before recording.",
-    "serverWordOtherVersion": "Another version of this tool appeared, and the server's suggestion does not cover it. The effect it filled was cleared: choose one yourself, for every version.",
+    "otherVersionAppeared": "Another version of this tool appeared after the effect was chosen. The effect was cleared: choose it again, and it will hold for every version shown.",
     "serverHint": {
       "readOnly": "read-only",
       "destructive": "destructive",

@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClassifyDialog } from "@/features/admin/classify-dialog";
+import type { Tool } from "@/features/admin/api";
+import { json } from "@/test/revised-routes";
+
+/*
+  A ruling judges every version the dialog showed. An effect the person chose
+  while it showed one, by hand or from the platform's suggestion, is not
+  recorded for a version that appeared after: it is cleared, and chosen again
+  for both. Where the form starts is nobody's choice, and stays.
+*/
+
+beforeEach(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const definition = (digest: string) => ({
+  digest, description: digest, inputSchema: "{}", firstSeenAt: "2026-12-01T00:00:00Z",
+});
+
+const listed: Tool = {
+  toolId: "acme.lookup", server: "acme", effect: "unknown", untrusted: true, digest: "a", stale: true,
+  suggested: { effect: "read", untrusted: true, why: "Lists records." },
+  rulings: [{ level: "platform", scope: { company: "*", area: "" }, effect: "write", untrusted: true, inForce: true }],
+};
+
+/** Opens the dialog; the comparison answers when `reveal` is called. */
+function openPending() {
+  const bodies: unknown[] = [];
+  let answer: (said: Response) => void = () => {};
+  const comparison = new Promise<Response>((resolve) => { answer = resolve; });
+  vi.stubGlobal("fetch", async (input: Request) => {
+    if (input.method !== "GET") {
+      bodies.push(await input.clone().json().catch(() => null));
+      return new Response(null, { status: 204 });
+    }
+    return (await comparison).clone();
+  });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ClassifyDialog tool={listed} tools={[]} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const reveal = () => answer(json({ offered: definition("a"), others: [definition("b")] }));
+  return { bodies, reveal };
+}
+
+const record = () => screen.getByRole("button", { name: "Registrar classificação" });
+const effectField = () => screen.getByLabelText("O que esta ferramenta faz com o mundo");
+
+describe("an effect chosen before another version appeared", () => {
+  it("from the platform's suggestion, is cleared and not recorded", async () => {
+    const { bodies, reveal } = openPending();
+    await userEvent.click(await screen.findByRole("button", { name: "Usar a sugestão" }));
+    reveal();
+    expect(await screen.findByText(/Apareceu outra versão desta ferramenta/)).toBeInTheDocument();
+    expect(record()).toBeDisabled();
+    expect(bodies).toEqual([]);
+  });
+
+  it("by hand, is cleared, and chosen again it judges both versions", async () => {
+    const user = userEvent.setup();
+    const { bodies, reveal } = openPending();
+    await user.click(effectField());
+    await user.click(screen.getByRole("option", { name: /^leitura/i }));
+    reveal();
+    expect(await screen.findByText(/Apareceu outra versão desta ferramenta/)).toBeInTheDocument();
+    expect(record()).toBeDisabled();
+    await user.click(effectField());
+    await user.click(screen.getByRole("option", { name: /^leitura/i }));
+    await user.click(record());
+    expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["b"] });
+  });
+});
