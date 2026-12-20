@@ -35,10 +35,16 @@ field" is a commit message.
 - Every list under **Integrations** follows the company or area the console is reading: MCP
   servers, providers, connector instances, channels and egress policies show what that scope
   reaches (its own, and what it inherits from its company and the installation) and never a
-  sibling area's. Before, they listed everything the reader reached, whatever was chosen.
+  sibling area's, unless an instance is shared with the chosen area (NT-020). Inside a company's
+  channel, only the conversations the chosen scope reaches are listed and searched. Before, they
+  listed everything the reader reached, whatever was chosen. The editors still read every row,
+  so a policy or a SQL instance written for another area finds what is stored there.
+- `GET /admin/integrations/connectors/instances` names the areas each instance is shared with,
+  limited to those the caller configures.
 - Classifying a tool no longer records a ruling for a version the person did not choose for. An
-  effect chosen while the dialog showed one version, by hand or from a suggestion, is cleared
-  when the comparison reveals another, and chosen again for every version.
+  effect chosen by hand or from a suggestion is cleared when the comparison reveals a version
+  that was not shown when it was chosen, even one that replaced another, and is chosen again
+  for every version.
 
 ## [0.167.0] — 2026-12-20
 
