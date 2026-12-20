@@ -2,7 +2,7 @@ package notify
 
 import "github.com/fuseone/agents/internal/domain"
 
-const toolDescription = "Post a short plain-text notice to one of the rooms this run may notify, named exactly as listed. The platform adds a header naming the agent and the run. The notice is queued and posted shortly after."
+const toolDescription = "Post a short plain-text notice to one of the rooms this run may notify, named exactly as listed. The platform adds a header naming the agent and the run. The notice is queued: posting follows shortly and can still fail."
 
 func toolSchema() map[string]any {
 	return map[string]any{

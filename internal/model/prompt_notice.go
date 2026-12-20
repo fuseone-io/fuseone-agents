@@ -29,6 +29,6 @@ func noticeNote(in engine.PlanInput, schemas ToolSchemas, offered names) string 
 		quoted[i] = strconv.Quote(room.Name)
 	}
 	return fmt.Sprintf(
-		"Notices are available through `%s`. It posts a short plain-text notice to one of these rooms, named exactly as listed: %s. The platform adds a header naming this agent and run. Use it to tell people something they need to know; it is not a way to answer the person who asked. Never put secrets or credentials in a notice. A result saying the notice was queued means it will be posted, not that it already was.",
+		"Notices are available through `%s`. It posts a short plain-text notice to one of these rooms, named exactly as listed: %s. The platform adds a header naming this agent and run. Use it to tell people something they need to know; it is not a way to answer the person who asked. Never put secrets or credentials in a notice. A result saying the notice was queued means it was accepted for posting: it has not been posted yet, and posting can still fail.",
 		offered.wire[domain.ToolNotify], strings.Join(quoted, ", "))
 }
