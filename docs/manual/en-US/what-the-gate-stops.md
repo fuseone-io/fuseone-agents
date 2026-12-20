@@ -17,6 +17,17 @@ name.
 Somebody has to say. Until somebody does, the tool shows on the screen and does
 nothing.
 
+Until then, the agent is not offered the tool at all. The model does not see
+it, and when a task depends on it, the agent says that the tool is waiting for
+an administrator's classification. A classification reaches running agents
+within about 30 seconds.
+
+**Tools waiting** shows beside each tool how many runs in the last 30 days were
+planned without it, and which agents those runs belong to, with the most often
+withheld first. It counts only runs in the scopes where you classify tools.
+The count says the tool was withheld from those runs, not that every one of
+them needed it.
+
 This is what surprises people most at install time, and it is deliberate: the
 cost of waiting for a classification is an afternoon; the cost of guessing
 wrong once is a deletion nobody authorised.

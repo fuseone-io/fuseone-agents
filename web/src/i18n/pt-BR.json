@@ -421,7 +421,7 @@
     "guideSubtitle": "Um caminho guiado sobre o mesmo editor; nada é aplicado fora dos campos que você aprova.",
     "guideTitle": "Caminho do primeiro agente",
     "guideTools": "Pacote de capacidades",
-    "guideToolsClassifyHint": "{{count}} ferramenta(s) ainda precisam de classificação ou revisão do Curador.",
+    "guideToolsClassifyHint": "{{count}} ferramenta(s) ainda precisam de classificação ou revisão do Curador. Até lá, o modelo não as recebe.",
     "guideToolsHint": "Escolha as ferramentas que este agente pode sequer propor.",
     "guideToolsMissingHint": "{{count}} ferramenta(s) não aparecem mais no catálogo atual.",
     "guideToolsPersonalCredentialHint": "{{count}} servidor(es) exigem sua credencial pessoal antes de uma run sua chamar ferramentas.",

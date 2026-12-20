@@ -30,6 +30,24 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Migration 0134** adds a partial index on the planned steps that record withheld tools.
+  Rolling back to 0.165.0 leaves it unused: tools waiting for a classification are offered to
+  the model again and refused by the Gate, as before.
+
+### Changed
+
+- A tool nobody has classified, or whose classification went stale, is no longer offered to the
+  model (NT-023). The model is told it waits for an administrator's classification, so the agent
+  can say so instead of trying the tool and being refused on every run. The Gate still refuses a
+  call to it. A classification reaches running agents within about 30 seconds.
+- **Tools waiting** shows beside each tool how many runs in the last 30 days were planned
+  without it, and which agents those runs belong to, most withheld first, counting only runs in
+  the scopes where the reader classifies. `GET /admin/tools/withheld` answers the same.
+- A run's story names the tools held back from a planning turn while they waited for a
+  classification.
+
 ## [0.165.0] — 2026-12-19
 
 Agents can post a short notice to a Slack room an administrator opted in, with the new platform

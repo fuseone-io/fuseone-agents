@@ -421,7 +421,7 @@
     "guideSubtitle": "A guided path over the same editor; nothing is applied outside the fields you approve.",
     "guideTitle": "First agent path",
     "guideTools": "Capability pack",
-    "guideToolsClassifyHint": "{{count}} tool(s) still need a Curator ruling or review.",
+    "guideToolsClassifyHint": "{{count}} tool(s) still need a Curator ruling or review. Until then, the model is not offered them.",
     "guideToolsHint": "Choose the tools this agent can even propose.",
     "guideToolsMissingHint": "{{count}} tool(s) no longer appear in the current catalogue.",
     "guideToolsPersonalCredentialHint": "{{count}} server(s) require your personal credential before your run can call tools.",
