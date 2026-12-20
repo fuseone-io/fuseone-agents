@@ -161,12 +161,14 @@ something. It is dropped for reads, where going back changes nothing that
 was done and refusing it broke real agents. This note adds no new ordering
 restriction.</p>
 <ul>
-<li><strong>Envelope.</strong> <code dir="auto">envelopeOf</code> becomes the tools of the current and later
-steps, plus the read tools of every earlier step. The effect comes from
-the same source the Gate rules on (<code dir="auto">Runner.effectOf</code>), read when the
-envelope is computed for planning and again for the Gate. A tool
-reclassified from read to write between the two is refused under
-<code dir="auto">capability</code>, which fails closed.</li>
+<li><strong>Envelope.</strong> What planning offers is the tools of the current and later
+steps, plus the read tools of every earlier step, read from the source the
+Gate rules on (<code dir="auto">Runner.effectOf</code>). The Gate’s pack stays the current and
+later steps. A call to an earlier step’s tool reaches the Gate with the
+name of that step, and the Gate lets it through only when the effect it
+rules on is <code dir="auto">read</code>. A tool reclassified from read to write between
+planning and the call is refused under <code dir="auto">capability</code>, which fails closed:
+the Gate never relies on the effect planning saw.</li>
 <li><strong>Advancing does not move back.</strong> <code dir="auto">StepAt</code> already moves a run only to a
 later step. Calling a read from an earlier step leaves the run where it
 is, so the step-scoped model and spend (<code dir="auto">SpendAt</code>) do not change.</li>
