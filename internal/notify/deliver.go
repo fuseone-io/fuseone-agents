@@ -58,8 +58,9 @@ func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if expired > 0 {
-		errs = append(errs, channel.NewError(CodeExpired, fmt.Sprintf("%d notices expired unsent", expired)))
+	// One error each, so each notice given up on counts once.
+	for range expired {
+		errs = append(errs, channel.NewError(CodeExpired, "notify: a notice expired unsent"))
 	}
 	posted := 0
 	for range limit {

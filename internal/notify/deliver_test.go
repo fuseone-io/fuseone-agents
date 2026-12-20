@@ -339,6 +339,20 @@ func TestSweep_aSlowBatch_neverLetsAnotherWorkerClaimWhatItHolds(t *testing.T) {
 	}
 }
 
+// Every notice given up on counts once in the channel figures.
+func TestSweep_threeNoticesExpired_countThreeTimes(t *testing.T) {
+	t.Parallel()
+	f := newSweep(t, "done", notify.NewMemory())
+	mustQueue(t, f.queue, entry("run-2", "run-2/7"))
+	mustQueue(t, f.queue, entry("run-3", "run-3/7"))
+	f.clock.at = t0.Add(25 * time.Hour)
+
+	_, err := f.sweeper.Sweep(t.Context(), 20)
+	if codes := channel.FailureCodes(err); len(codes) != 3 || codes[0] != notify.CodeExpired {
+		t.Fatalf("codes = %v, want notice_expired three times", codes)
+	}
+}
+
 // stallingPoster takes ten minutes and then fails.
 type stallingPoster struct {
 	poster
