@@ -45,6 +45,10 @@ func envelopeOf(start Start, called []domain.ToolID) gate.Pack {
 
 func envelopeForState(start Start, state State) gate.Pack {
 	pack := withoutTool(envelopeOf(start, state.Called), domain.ToolMemorySuggest)
+	// The notice is never in the pack by placement alone: a step reaching it,
+	// or an agent with no steps, would offer it without a room or inside a
+	// ticket run. offersNotify below is the only way in.
+	pack = withoutTool(pack, domain.ToolNotify)
 	// A run opened from a ticket can always answer it. Answering is why that
 	// run exists, and leaving it to a step's declared reach made the tool
 	// something an author has to both grant and place: forgetting the second

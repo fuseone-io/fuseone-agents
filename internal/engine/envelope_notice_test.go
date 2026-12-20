@@ -48,6 +48,26 @@ func TestEnvelope_notify_offeredOnlyWhenDeclaredWithRoomsOutsideATicket(t *testi
 	}
 }
 
+// A step that places the tool, or an agent with no steps at all, puts it in
+// the run's pack directly; the offer still answers to the same three rules.
+func TestEnvelope_notifyPlacedByTheShape_stillNeedsRoomsOutsideATicket(t *testing.T) {
+	t.Parallel()
+	shapes := map[string][]Envelope{
+		"no steps":           nil,
+		"a step reaching it": {{Name: "agir", Reaches: []domain.ToolID{domain.ToolNotify}}},
+	}
+	ticketed := State{NoticeDestinations: []domain.NoticeDestination{noticeRoom}}
+	ticketed.Ticket = domain.TicketContext{Ref: domain.TicketRef{Key: "ticket-1", Revision: 1}}
+	for name, steps := range shapes {
+		start := Start{Pack: gate.NewPack(domain.ToolNotify), Steps: steps}
+		for label, state := range map[string]State{"without rooms": {}, "a ticket run": ticketed} {
+			if envelopeForState(start, state).Allows(domain.ToolNotify) {
+				t.Errorf("%s, %s: notify offered", name, label)
+			}
+		}
+	}
+}
+
 func TestFold_runStarted_sealsTheNoticeDestinations(t *testing.T) {
 	t.Parallel()
 	payload, err := json.Marshal(domain.RunStartedPayload{
