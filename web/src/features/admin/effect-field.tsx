@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,16 +24,32 @@ export function EffectField({
   onChange: (ruling: Ruling, chosen?: boolean) => void;
 }) {
   const { t } = useTranslation();
-  // Radix reports no change when the selected item is picked again, yet
-  // picking it is a choice: the form must know, or an effect it started with
-  // passes for one the person made over versions they had not seen (NT-024).
-  // Leaving the menu with Escape picks nothing, and says nothing.
-  const pickedAgain = (effect: Effect) => effect === ruling.effect && onChange(ruling, true);
+  const [open, setOpen] = useState(false);
+  const reselecting = useRef(false);
+
+  // Radix skips onValueChange for the current value. Count the activation
+  // only when Radix closes the menu in the same event. During a search,
+  // for example, Space extends the search and Escape can follow it.
+  const activating = (effect: Effect) => {
+    if (effect !== ruling.effect) return;
+    reselecting.current = true;
+    queueMicrotask(() => {
+      reselecting.current = false;
+    });
+  };
+
+  const changeOpen = (next: boolean) => {
+    if (!next && reselecting.current) onChange(ruling, true);
+    reselecting.current = false;
+    setOpen(next);
+  };
 
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="effect">{t("admin.whatItDoes")}</Label>
       <Select
+        open={open}
+        onOpenChange={changeOpen}
         value={ruling.effect}
         onValueChange={(v) => onChange({ ...ruling, effect: v as Effect })}
       >
@@ -45,9 +62,10 @@ export function EffectField({
             <SelectItem
               key={effect}
               value={effect}
-              onPointerUp={() => pickedAgain(effect)}
+              onPointerUp={() => activating(effect)}
+              onClick={() => activating(effect)}
               onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") pickedAgain(effect);
+                if (event.key === "Enter" || event.key === " ") activating(effect);
               }}
             >
               {t(`effect.${effect}`)} — {t(`admin.effectHint.${effect}`)}

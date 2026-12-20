@@ -107,3 +107,26 @@ it("lists a shared connector as read-only in the receiving area even if the read
   expect(card.getByRole("button", { name: "Editar" })).toBeEnabled();
   expect(card.queryByText("Compartilhado com sua área")).toBeNull();
 });
+
+it("keeps all origin actions through multiple changes of area and shows no actions on a shared card", async () => {
+  show({
+    name: "ops-logs", connector: "elasticsearch", enabled: true, scopeKind: "area",
+    company: "acme", area: "ops", hasToken: true, editable: true, sharedWith: ["finance"],
+  });
+  await screen.findByText("ops-logs");
+  const scope = (area: string) => act(() => useActiveScope.setState({ company: "acme", area }));
+  const card = () => within(screen.getByText("ops-logs").closest("article")!);
+  for (const area of ["ops", "", "ops"]) {
+    scope(area);
+    for (const name of ["Editar", "Áreas com acesso", "Mover para…", "Remover instância"]) {
+      expect(card().getByRole("button", { name })).toBeEnabled();
+    }
+    scope("finance");
+    expect(card().queryAllByRole("button")).toHaveLength(0);
+    expect(card().getByText("Compartilhado com sua área")).toBeInTheDocument();
+    scope("hr");
+    expect(screen.queryByText("ops-logs")).not.toBeInTheDocument();
+  }
+  act(() => useActiveScope.setState({ company: "other", area: "finance" }));
+  expect(screen.queryByText("ops-logs")).not.toBeInTheDocument();
+});

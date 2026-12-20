@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClassifyDialog } from "@/features/admin/classify-dialog";
@@ -140,17 +140,23 @@ it("preserves a chosen effect when versions reorder and disappear", async () => 
   expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["version-c"] });
 });
 
-it.each(["pointer", "keyboard"])("clears an explicit choice of the prefilled effect by %s", async (by) => {
+it.each(["pointer", "keyboard", "space", "touch", "click only"] as const)("clears an explicit choice of the prefilled effect by %s", async (by) => {
   const user = userEvent.setup();
   const { bodies, reveal } = openPending();
   await user.click(effectField());
   const selected = screen.getByRole("option", { name: /^escrita/i });
   expect(selected).toHaveAttribute("data-state", "checked");
-  if (by === "pointer") await user.click(selected);
-  else {
-    expect(selected).toHaveFocus();
-    await user.keyboard("{Enter}");
-  }
+  expect(selected).toHaveFocus();
+  const activate = {
+    pointer: () => user.click(selected),
+    keyboard: () => user.keyboard("{Enter}"),
+    space: () => user.keyboard(" "),
+    touch: () => user.pointer({ keys: "[TouchA]", target: selected }),
+    // A click can activate the item without preceding pointer or key events.
+    "click only": () => fireEvent.click(selected, { detail: 0 }),
+  };
+  await activate[by]();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   expect(record()).toBeDisabled();
   reveal();
   await screen.findByText(/2 versões diferentes/);
@@ -164,6 +170,21 @@ it("keeps the prefill if the person dismisses the effect menu without choosing",
   const user = userEvent.setup();
   const { bodies, reveal } = openPending();
   await user.click(effectField());
+  await user.keyboard("{Escape}");
+  reveal();
+  await screen.findByText(/2 versões diferentes/);
+  await user.click(record());
+  expect(bodies[0]).toMatchObject({ effect: "write", alsoJudged: ["b"] });
+});
+
+it("keeps the prefill when typeahead uses Space as part of a search before Escape", async () => {
+  const user = userEvent.setup();
+  const { bodies, reveal } = openPending();
+  await user.click(effectField());
+  const selected = screen.getByRole("option", { name: /^escrita/i });
+  expect(selected).toHaveFocus();
+  await user.keyboard("escrita ");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
   await user.keyboard("{Escape}");
   reveal();
   await screen.findByText(/2 versões diferentes/);
