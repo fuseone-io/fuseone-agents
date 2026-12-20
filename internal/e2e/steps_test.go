@@ -8,30 +8,39 @@ import (
 	"github.com/fuseone/agents/internal/gate"
 )
 
-// The guarantee steps exist to make: a run that has replied cannot look the
-// customer up again. It holds without anything judging whether a stage is
-// over — the proposal itself moved the run forward.
+// The guarantee steps exist to make: a run that has replied cannot act on the
+// customer again. It holds without anything judging whether a stage is over —
+// the proposal itself moved the run forward. Looking again is not acting
+// again, so a passed step's reads stay reachable (NT-023); its writes do not.
 
-func TestStart_afterALaterStep_theEarlierToolsAreOutOfReach(t *testing.T) {
+func TestStart_afterALaterStep_theEarlierWritesAreOutOfReach(t *testing.T) {
 	t.Parallel()
 
 	start := engine.Start{
-		Pack: gate.NewPack("crm.lookup", "kb.search", "crm.reply"),
+		Pack: gate.NewPack("crm.lookup", "crm.tag", "kb.search", "crm.reply"),
 		Steps: []engine.Envelope{
-			{Name: "Identificar", Reaches: []domain.ToolID{"crm.lookup"}},
+			{Name: "Identificar", Reaches: []domain.ToolID{"crm.lookup", "crm.tag"}},
 			{Name: "Pesquisar", Reaches: []domain.ToolID{"kb.search"}},
 			{Name: "Responder", Reaches: []domain.ToolID{"crm.reply"}},
 		},
 	}
+	effects := map[domain.ToolID]domain.Effect{
+		"crm.lookup": domain.EffectRead, "kb.search": domain.EffectRead,
+		"crm.tag": domain.EffectWrite, "crm.reply": domain.EffectWrite,
+	}
+	effectOf := func(tool domain.ToolID) domain.Effect { return effects[tool] }
 
-	before := engine.EnvelopeFor(start, nil)
-	after := engine.EnvelopeFor(start, []domain.ToolID{"crm.reply"})
+	before := engine.OfferedFor(start, nil, effectOf)
+	after := engine.OfferedFor(start, []domain.ToolID{"crm.reply"}, effectOf)
 
-	if !before.Allows("crm.lookup") {
+	if !before.Allows("crm.lookup") || !before.Allows("crm.tag") {
 		t.Error("a fresh run should reach the first step")
 	}
-	if after.Allows("crm.lookup") || after.Allows("kb.search") {
-		t.Error("a run that replied must not go back")
+	if after.Allows("crm.tag") {
+		t.Error("a run that replied must not act on an earlier step again")
+	}
+	if !after.Allows("crm.lookup") || !after.Allows("kb.search") {
+		t.Error("a run that replied may still look again")
 	}
 	if !after.Allows("crm.reply") {
 		t.Error("the step it is in stays reachable")

@@ -131,7 +131,7 @@ func (r *Runner) Advance(ctx context.Context, start Start) (Status, error) {
 					Price:            pricePayload(spent.Price),
 					Prompt:           promptInputPayload(spent.Prompt),
 					UnavailableTools: toolStrings(spent.Unavailable),
-					ClosedTools:      toolStrings(closedTools(start, state)),
+					ClosedTools:      toolStrings(spent.Closed),
 					AwaitingRuling:   toolStrings(spent.AwaitingRuling),
 				}),
 			}); aerr != nil {
@@ -155,7 +155,7 @@ func (r *Runner) Advance(ctx context.Context, start Start) (Status, error) {
 		UnavailableTools: toolStrings(proposal.Unavailable),
 		// What forward movement put behind the run, so a narrowed envelope
 		// never reads as an outage (#152).
-		ClosedTools: toolStrings(closedTools(start, state)),
+		ClosedTools: toolStrings(proposal.Closed),
 		// What nobody has classified yet, held back from the model (NT-023).
 		AwaitingRuling: toolStrings(proposal.AwaitingRuling),
 	}
@@ -320,7 +320,11 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 	// all, and offering it spent a turn on a refusal the design promised
 	// could not happen.
 	at := StepAt(start, state.Called)
-	offered := envelopeForState(start, state).Tools()
+	// A passed step's reads are offered too (NT-023): the Gate still rules
+	// on each call with the effect it holds then.
+	surface := offeredFor(start, state, r.effectOf)
+	offered := surface.Tools()
+	closed := closedTools(start, state, surface)
 	unavailable, err := r.unavailableTools(ctx, offered)
 	if err != nil {
 		return Proposal{}, err
@@ -346,11 +350,11 @@ func (r *Runner) plan(ctx context.Context, state State, start Start) (Proposal, 
 		// and that prompt went out without the same tools.
 		var spent *SpentPlanError
 		if errors.As(err, &spent) {
-			spent.Unavailable, spent.AwaitingRuling = unavailable, awaiting
+			spent.Unavailable, spent.AwaitingRuling, spent.Closed = unavailable, awaiting, closed
 		}
 		return Proposal{}, fmt.Errorf("engine: plan: %w", err)
 	}
-	p.Unavailable, p.AwaitingRuling = unavailable, awaiting
+	p.Unavailable, p.AwaitingRuling, p.Closed = unavailable, awaiting, closed
 	return p, nil
 }
 
