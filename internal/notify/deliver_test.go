@@ -3,6 +3,7 @@ package notify_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -290,5 +291,76 @@ func TestSweep_aMarkerCallsOnlyWhoTheRoomAllowedAtQueueingAndAtSend(t *testing.T
 				t.Fatalf("the renderer may call %v, want %d people", got, tc.want)
 			}
 		})
+	}
+}
+
+// slowPoster takes 9.5 seconds a post and, during the fourteenth, lets a
+// second worker sweep the same queue.
+type slowPoster struct {
+	clock  *clock
+	second *notify.Sweeper
+	posts  int
+}
+
+func (p *slowPoster) Post(ctx context.Context, _ channel.Conversation, _ channel.Message) (string, error) {
+	p.posts++
+	if p.posts == 14 {
+		if _, err := p.second.Sweep(ctx, 1); err != nil {
+			return "", err
+		}
+	}
+	p.clock.at = p.clock.at.Add(9500 * time.Millisecond)
+	return "ok", nil
+}
+
+// Each claim is held from when it is taken, not from when the sweep began: a
+// long sweep must not hand a notice it has not posted yet to another worker
+// whose clock says the hold already ended.
+func TestSweep_aSlowBatch_neverLetsAnotherWorkerClaimWhatItHolds(t *testing.T) {
+	t.Parallel()
+	q, content, rooms, clk := notify.NewMemory(), engine.NewMemoryContent(), &liveRooms{open: true}, &clock{at: t0}
+	for i := 1; i <= 14; i++ {
+		run := domain.RunID(fmt.Sprintf("run-%02d", i))
+		e := entry(run, string(run)+"/7")
+		ref, err := content.Put(t.Context(), run, 7, []byte(run))
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.TextRef, e.TextDigest = ref, notify.Digest([]byte(run))
+		mustQueue(t, q, e)
+	}
+	other := &poster{}
+	first := &slowPoster{clock: clk, second: notify.NewSweeper(q, rooms, content, other, clk, "")}
+	if n, err := notify.NewSweeper(q, rooms, content, first, clk, "").Sweep(t.Context(), 20); err != nil || n != 14 {
+		t.Fatalf("Sweep = %d, %v; want all fourteen", n, err)
+	}
+	if other.count() != 0 {
+		t.Fatalf("the second worker posted %d notices the first one held", other.count())
+	}
+}
+
+// stallingPoster takes ten minutes and then fails.
+type stallingPoster struct {
+	poster
+	clock *clock
+}
+
+func (p *stallingPoster) Post(ctx context.Context, c channel.Conversation, m channel.Message) (string, error) {
+	p.clock.at = p.clock.at.Add(10 * time.Minute)
+	return "", channel.NewError(channel.CodeDeliveryFailed, "slack is away")
+}
+
+// A failure is recorded when it happened, so the first retry waits its minute
+// from the failure, not from when the sweep began.
+func TestSweep_aSlowFailure_waitsTheRetryFromWhenItFailed(t *testing.T) {
+	t.Parallel()
+	f := newSweep(t, "done", notify.NewMemory())
+	slow := &stallingPoster{clock: f.clock}
+	if _, err := notify.NewSweeper(f.queue, f.rooms, f.content, slow, f.clock, "").Sweep(t.Context(), 1); err == nil {
+		t.Fatal("the failed post was not reported")
+	}
+	f.clock.at = f.clock.at.Add(59 * time.Second)
+	if n, _ := f.sweeper.Sweep(t.Context(), 1); n != 0 || f.poster.count() != 0 {
+		t.Fatal("the notice was tried again before a minute had passed since it failed")
 	}
 }

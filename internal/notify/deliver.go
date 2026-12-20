@@ -53,9 +53,8 @@ could not post as one joined error carrying that notice's code, so the sweep
 loop counts each in the channel metrics without reading a word of it.
 */
 func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
-	now := s.clock.Now()
 	var errs []error
-	expired, err := s.queue.Expire(ctx, now)
+	expired, err := s.queue.Expire(ctx, s.clock.Now())
 	if err != nil {
 		return 0, err
 	}
@@ -64,7 +63,10 @@ func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
 	}
 	posted := 0
 	for range limit {
-		p, ok, err := s.queue.Claim(ctx, now, Lease)
+		// The clock is read at each claim, never once per sweep: a hold
+		// measured from a time already past would end while this sweep is
+		// still posting, and another worker would post the notice again.
+		p, ok, err := s.queue.Claim(ctx, s.clock.Now(), Lease)
 		if err != nil {
 			errs = append(errs, err)
 			break
@@ -72,7 +74,7 @@ func (s *Sweeper) Sweep(ctx context.Context, limit int) (int, error) {
 		if !ok {
 			break
 		}
-		if err := s.deliver(ctx, p, now); err != nil {
+		if err := s.deliver(ctx, p); err != nil {
 			errs = append(errs, err)
 			continue
 		}
@@ -92,20 +94,20 @@ stored are never posted. Recording the post can fail after Slack took it; the
 claim then lapses and the notice is posted again, which the contract accepts
 rather than risk a notice nobody receives.
 */
-func (s *Sweeper) deliver(ctx context.Context, p Pending, now time.Time) error {
+func (s *Sweeper) deliver(ctx context.Context, p Pending) error {
 	room, open, err := s.rooms.NoticeRoom(ctx, p.Scope, p.Agent, p.Room)
 	if err != nil {
-		return s.retry(ctx, p, channel.WrapError(channel.CodeConfigurationReadFailed, err), now)
+		return s.retry(ctx, p, channel.WrapError(channel.CodeConfigurationReadFailed, err))
 	}
 	if !open {
-		return s.stop(ctx, p, CodeRoomRevoked, now)
+		return s.stop(ctx, p, CodeRoomRevoked)
 	}
 	words, err := s.content.Get(ctx, p.TextRef)
 	if errors.Is(err, domain.ErrContentErased) || (err == nil && Digest(words) != p.TextDigest) {
-		return s.stop(ctx, p, CodeContentUnverified, now)
+		return s.stop(ctx, p, CodeContentUnverified)
 	}
 	if err != nil {
-		return s.retry(ctx, p, channel.WrapError(channel.CodeDeliveryFailed, err), now)
+		return s.retry(ctx, p, channel.WrapError(channel.CodeDeliveryFailed, err))
 	}
 	room.AllowedMentions = slices.DeleteFunc(slices.Clone(room.AllowedMentions), func(m channel.AllowedMention) bool {
 		return !slices.Contains(p.Mentions, m.ID)
@@ -115,7 +117,7 @@ func (s *Sweeper) deliver(ctx context.Context, p Pending, now time.Time) error {
 		Link: s.baseURL + "/runs/" + string(p.Run), NoticeText: string(words),
 	})
 	if err != nil {
-		return s.retry(ctx, p, err, now)
+		return s.retry(ctx, p, err)
 	}
 	if err := s.queue.Posted(ctx, p.Run, p.Key, ref, s.clock.Now()); err != nil {
 		return channel.WrapError(channel.CodeDeliveryFailed, fmt.Errorf("notify: record the post: %w", err))
@@ -123,16 +125,18 @@ func (s *Sweeper) deliver(ctx context.Context, p Pending, now time.Time) error {
 	return nil
 }
 
-func (s *Sweeper) retry(ctx context.Context, p Pending, cause error, now time.Time) error {
+// retry records a failed post at the time it failed, which the schedule's
+// next attempt is measured from.
+func (s *Sweeper) retry(ctx context.Context, p Pending, cause error) error {
 	code := channel.FailureCodes(cause)[0]
-	if err := s.queue.Failed(ctx, p.Run, p.Key, code, now); err != nil {
+	if err := s.queue.Failed(ctx, p.Run, p.Key, code, s.clock.Now()); err != nil {
 		return errors.Join(cause, err)
 	}
 	return cause
 }
 
-func (s *Sweeper) stop(ctx context.Context, p Pending, code string, now time.Time) error {
-	if err := s.queue.Stopped(ctx, p.Run, p.Key, code, now); err != nil {
+func (s *Sweeper) stop(ctx context.Context, p Pending, code string) error {
+	if err := s.queue.Stopped(ctx, p.Run, p.Key, code, s.clock.Now()); err != nil {
 		return err
 	}
 	return channel.NewError(code, "notify: notice ended unsent")
