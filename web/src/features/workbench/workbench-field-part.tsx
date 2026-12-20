@@ -1,5 +1,6 @@
 import { AgentBasicsSection } from "@/features/agents/agent-basics-section";
 import { AgentToolsSection } from "@/features/agents/agent-tools-section";
+import { NoticeDestinationsNote } from "@/features/agents/notice-destinations-note";
 import { TabGovernance } from "@/features/agents/tab-governance";
 import { TabSteps } from "@/features/agents/tab-steps";
 import { agentTarget } from "@/features/agents/agent-target";
@@ -35,12 +36,18 @@ export function WorkbenchFieldPart({
   }
   if (part === "tools") {
     return (
-      <AgentToolsSection
-        catalogue={tools.data?.items ?? []}
-        policies={policies.data?.items ?? []}
-        granted={local.tools ?? []}
-        patch={patch}
-      />
+      <div className="flex min-h-0 flex-1 flex-col">
+        <NoticeDestinationsNote
+          scope={{ company: local.company, area: local.area ?? "", agent: agentId }}
+          granted={local.tools ?? []}
+        />
+        <AgentToolsSection
+          catalogue={tools.data?.items ?? []}
+          policies={policies.data?.items ?? []}
+          granted={local.tools ?? []}
+          patch={patch}
+        />
+      </div>
     );
   }
   if (part === "steps") {
