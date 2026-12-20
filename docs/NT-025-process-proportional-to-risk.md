@@ -41,7 +41,7 @@ only if the part that ships first works safely on its own.
 
 ### Tier A — guarantees
 
-Use Tier A whenever a change could affect a guarantee. This includes
+Use Tier A whenever a change could affect a guarantee. This includes:
 
 - the Gate, its checks and verdicts, approvals and standing mandates
   (`internal/gate`, `internal/standing`, `internal/policy`,
@@ -58,10 +58,10 @@ Use Tier A whenever a change could affect a guarantee. This includes
   classification, `internal/connectortools` writes, `internal/egress`,
   `internal/netguard`);
 - compatibility across versions, including rollback floors and data an older
-  binary reads.
+  binary reads;
 - what a person authorises in the console, including the versions covered
-  by a tool classification and the actions covered by a batch approval.
-- disclosure, retention and erasure of data, including logs and exports.
+  by a tool classification and the actions covered by a batch approval;
+- disclosure, retention and erasure of data, including logs and exports;
 - the controls that protect these guarantees, including required checks,
   review rules, build and release permissions, signing and deployment.
 
