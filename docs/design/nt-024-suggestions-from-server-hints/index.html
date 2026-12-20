@@ -219,15 +219,15 @@ is.</li>
 <li><strong>A ruled tool whose hints now suggest something stricter</strong> than its ruling
 (ruled <code dir="auto">read</code>, the server now says destructive) carries a note on the tool:
 “The server’s hints disagree with this classification”. Only with one
-definition on offer, as for the suggestion. It changes nothing: no stale
-ruling, no refusal, no notice to a room.</li>
+definition on offer, even when the shipped catalogue supplies the suggestion.
+The note leaves the ruling in force and triggers no refusal or room notice.</li>
 </ul>
 <div class="sl-heading-wrapper level-h3"><h3 id="the-trail">The trail</h3><a class="sl-anchor-link" href="#the-trail"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The trail”</span></a></div>
 <p>A ruling records which suggestion it matched, derived by the server at the
 moment of the ruling, never claimed by the client. If the ruling’s effect and
 untrusted flag equal the suggestion in force for that tool, the ruling and its
-<code dir="auto">tool.classified</code> event carry <code dir="auto">matchedSuggestion: "known"</code> or
-<code dir="auto">matchedSuggestion: "server_hints"</code>. Otherwise the field is absent. The field
+<code dir="auto">tool.classified</code> event carry <code dir="auto">matched_suggestion: "known"</code> or
+<code dir="auto">matched_suggestion: "server_hints"</code>. Otherwise the field is absent. The field
 is an enumeration, never free text.</p>
 <p>It records a coincidence, not an acceptance. A person who decided on their
 own and chose the same effect is recorded the same way, and a hint that
@@ -258,7 +258,7 @@ as today.</li>
 <li><strong>Rollback.</strong> The older binary decodes rulings and tool rows with a plain
 <code dir="auto">json.Unmarshal</code> (<code dir="auto">internal/admin/curator.go</code>) and ignores the new keys.
 Hint-based suggestions disappear from the console. Rulings made from them
-stay, and their <code dir="auto">matchedSuggestion</code> field stays in the trail.</li>
+stay, and their <code dir="auto">matched_suggestion</code> field stays in the trail.</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="deliveries-and-acceptance">Deliveries and acceptance</h2><a class="sl-anchor-link" href="#deliveries-and-acceptance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deliveries and acceptance”</span></a></div>
 <ol>
@@ -286,7 +286,7 @@ tool in it was classified, and lists its <code dir="auto">read</code> and <code 
 <li>a batch of platform suggestions alone behaves as today.</li>
 </ul>
 </li>
-<li><strong>The trail and the disagreement note.</strong> The derived <code dir="auto">matchedSuggestion</code>
+<li><strong>The trail and the disagreement note.</strong> The derived <code dir="auto">matched_suggestion</code>
 on the ruling and its event, single and bulk; the note on a ruled tool
 whose hints now suggest something stricter.
 Acceptance tests:
