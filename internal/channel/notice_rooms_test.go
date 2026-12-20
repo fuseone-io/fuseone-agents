@@ -71,6 +71,25 @@ func TestNoticeDestinations_onlyRoomsThatQualify(t *testing.T) {
 	}
 }
 
+// A room that only takes notices starts nothing, yet keeps the agent it is
+// bound to: that binding is the one limit on who may post there, and saving
+// the room must not lift it.
+func TestNoticeDestinations_aNoticeOnlyRoomBoundToAnAgent_staysThatAgents(t *testing.T) {
+	store, channels := configuredChannels(t)
+	putConnection(t, channels, "acme-slack", "slack", true)
+	notices := []string{"notice"}
+	putRoom(t, channels, "acme-slack", admin.Conversation{ID: "C70", Label: "billing only", Enabled: true, Scope: opsArea, Wants: notices, Agent: "billing"})
+	putRoom(t, channels, "acme-slack", admin.Conversation{ID: "C71", Label: "triage only", Enabled: true, Scope: opsArea, Wants: notices, Agent: "triage"})
+
+	got, err := store.NoticeDestinations(t.Context(), opsArea, "triage")
+	if err != nil {
+		t.Fatalf("NoticeDestinations: %v", err)
+	}
+	if want := []string{"triage only"}; !slices.Equal(noticeNames(got), want) {
+		t.Fatalf("destinations = %v, want %v", noticeNames(got), want)
+	}
+}
+
 // A room nobody labelled is named by its conversation, and two rooms that
 // share a label are told apart by connection and conversation: the model can
 // only pick names, so a name must never mean two rooms.

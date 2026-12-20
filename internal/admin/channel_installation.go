@@ -98,11 +98,18 @@ binding left behind is a field nothing reads until somebody sets the room back
 to taking mentions and it silently comes into force.
 
 What survives is what the room is for — the events it hears, and whether it also
-tells the people who may decide, which is the whole reason to have one.
+tells the people who may decide, which is the whole reason to have one. A room
+at an ordinary scope that takes agent notices (NT-022) also keeps its agent:
+there the binding is read, as the one limit on who may post, so it is not a
+field left behind, and stripping it would open the room to every agent in
+the scope on the next save.
 */
 func announcesOnly(conv Conversation) (Conversation, string) {
 	conv.Mode = channel.ConversationAnnounce
-	conv.Agent, conv.RunAs, conv.ThreadContext = "", "", false
+	if conv.Scope.IsInstallation() || !slices.Contains(conv.Wants, string(channel.EventNotice)) {
+		conv.Agent = ""
+	}
+	conv.RunAs, conv.ThreadContext = "", false
 	conv.Sources = nil
 	return conv, conv.Mode
 }
