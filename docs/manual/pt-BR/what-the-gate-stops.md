@@ -76,6 +76,23 @@ Marcas de empresa e área são mais rígidas que taint comum: elas são barreira
 de dados. A execução precisa viver em um escopo que pode carregar aquele dado.
 Veja [Labels e barreiras de dados](data-barriers.md).
 
+## Os passos fecham escritas para trás, não leituras
+
+Um agente com passos alcança, a cada momento, as ferramentas do passo em que
+está e dos passos seguintes. Depois que a execução passa de um passo, as
+ferramentas de escrita, destrutivas e financeiras que só aquele passo alcançava
+ficam fechadas: uma execução que já respondeu não volta para agir de novo. O
+Gate recusa essa chamada e diz de qual passo a execução já passou.
+
+As leituras são a exceção. Uma ferramenta classificada como **Ler** continua
+disponível até o fim da execução, seja qual for o passo em que foi colocada,
+porque olhar de novo não muda nada. O Gate decide isso pela classificação em
+vigor no momento da chamada: uma ferramenta reclassificada de leitura para
+escrita no meio da execução fica fechada para trás como qualquer outra escrita.
+
+Uma ferramenta que ainda espera classificação também fica fechada depois que o
+seu passo passou.
+
 ## Aprovar libera uma ação, não a ferramenta
 
 Quando uma execução para, a tela mostra **os argumentos exatos** que serão
