@@ -156,3 +156,35 @@ func (p *Postgres) Expire(ctx context.Context, now time.Time) (int, error) {
 	}
 	return int(tag.RowsAffected()), nil
 }
+
+// ForRun reads what became of a run's notices. A stopped notice reports why
+// it stopped; one still owed reports its last failure, if it had one.
+func (p *Postgres) ForRun(ctx context.Context, run domain.RunID) ([]Delivery, error) {
+	rows, err := p.pool.Query(ctx, `
+		select call_key, room_name, failures, queued_at,
+		       posted_at is not null, stopped_at is not null,
+		       case when stopped_at is not null then stopped_code
+		            when posted_at is null then last_code else '' end,
+		       coalesce(posted_at, stopped_at)
+		from notices where run_id = $1
+		order by queued_at, call_key`, run)
+	if err != nil {
+		return nil, fmt.Errorf("notify: deliveries of %s: %w", run, err)
+	}
+	defer rows.Close()
+	var out []Delivery
+	for rows.Next() {
+		var d Delivery
+		var posted, stopped bool
+		var settled *time.Time
+		if err := rows.Scan(&d.Key, &d.Destination, &d.Failures, &d.QueuedAt, &posted, &stopped, &d.Code, &settled); err != nil {
+			return nil, fmt.Errorf("notify: deliveries of %s: %w", run, err)
+		}
+		d.State = deliveryState(posted, stopped, d.Failures)
+		if settled != nil {
+			d.SettledAt = *settled
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}

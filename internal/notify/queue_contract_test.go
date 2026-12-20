@@ -273,3 +273,81 @@ func TestClaim_returnsTheMentionsFixedAtQueueing(t *testing.T) {
 		}
 	})
 }
+
+// What became of each notice a run queued is readable by the run, oldest
+// first: still queued, failing and to be tried again, posted, or given up on
+// with the reason (NT-022). Another run's notices are not in its answer.
+func TestForRun_answersEachNoticesDeliveryState(t *testing.T) {
+	t.Parallel()
+	eachQueue().run(t, func(t *testing.T, q notify.Queue) {
+		for i, key := range []string{"call-1", "call-2", "call-3", "call-4", "call-5"} {
+			e := entry("run-1", key)
+			e.QueuedAt = t0.Add(time.Duration(i) * time.Second)
+			if _, err := q.Enqueue(t.Context(), e); err != nil {
+				t.Fatalf("Enqueue %s: %v", key, err)
+			}
+		}
+		if _, err := q.Enqueue(t.Context(), entry("run-2", "call-1")); err != nil {
+			t.Fatalf("Enqueue run-2: %v", err)
+		}
+		ctx, at := t.Context(), t0.Add(time.Minute)
+		settle(t, q.Posted(ctx, "run-1", "call-2", "slack-ts", at))
+		settle(t, q.Failed(ctx, "run-1", "call-3", "delivery_failed", at))
+		settle(t, q.Stopped(ctx, "run-1", "call-4", notify.CodeRoomRevoked, at))
+		if _, err := q.Expire(ctx, t0.Add(notify.Window+5*time.Second)); err != nil {
+			t.Fatalf("Expire: %v", err)
+		}
+
+		got, err := q.(notify.Deliveries).ForRun(ctx, "run-1")
+		if err != nil {
+			t.Fatalf("ForRun: %v", err)
+		}
+		want := []notify.Delivery{
+			{Key: "call-1", Destination: ops.Name, State: notify.DeliveryStopped, Code: notify.CodeExpired},
+			{Key: "call-2", Destination: ops.Name, State: notify.DeliveryPosted},
+			{Key: "call-3", Destination: ops.Name, State: notify.DeliveryStopped, Code: notify.CodeExpired, Failures: 1},
+			{Key: "call-4", Destination: ops.Name, State: notify.DeliveryStopped, Code: notify.CodeRoomRevoked},
+			{Key: "call-5", Destination: ops.Name, State: notify.DeliveryStopped, Code: notify.CodeExpired},
+		}
+		if !slices.EqualFunc(got, want, sameDelivery) {
+			t.Fatalf("deliveries = %+v\nwant %+v", got, want)
+		}
+	})
+}
+
+// A notice still owed reads as queued until it fails, and as retrying after.
+func TestForRun_aNoticeStillOwed_isQueuedThenRetrying(t *testing.T) {
+	t.Parallel()
+	eachQueue().run(t, func(t *testing.T, q notify.Queue) {
+		ctx := t.Context()
+		if _, err := q.Enqueue(ctx, entry("run-1", "call-1")); err != nil {
+			t.Fatalf("Enqueue: %v", err)
+		}
+		state := func() notify.Delivery {
+			got, err := q.(notify.Deliveries).ForRun(ctx, "run-1")
+			if err != nil || len(got) != 1 {
+				t.Fatalf("ForRun = %+v, %v", got, err)
+			}
+			return got[0]
+		}
+		if got := state(); got.State != notify.DeliveryQueued || got.Code != "" {
+			t.Fatalf("before any attempt: %+v, want queued", got)
+		}
+		settle(t, q.Failed(ctx, "run-1", "call-1", "delivery_failed", t0.Add(time.Minute)))
+		if got := state(); got.State != notify.DeliveryRetrying || got.Code != "delivery_failed" || got.Failures != 1 {
+			t.Fatalf("after a failure: %+v, want retrying with its reason", got)
+		}
+	})
+}
+
+func settle(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("settle: %v", err)
+	}
+}
+
+func sameDelivery(a, b notify.Delivery) bool {
+	return a.Key == b.Key && a.Destination == b.Destination && a.State == b.State &&
+		a.Code == b.Code && a.Failures == b.Failures
+}
