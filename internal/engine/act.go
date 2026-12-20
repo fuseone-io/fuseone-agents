@@ -113,7 +113,7 @@ func (r *Runner) act(ctx context.Context, state State, start Start, p Proposal) 
 	p.contractDigest = approvalBinding(r.deps.Tools, Call{
 		RunID: start.RunID, Scope: start.Scope, AgentID: start.AgentID,
 		Tool: p.Tool, Args: p.Args, OnBehalfOf: start.OnBehalfOf,
-		Ticket: state.Ticket,
+		Ticket: state.Ticket, NoticeDestinations: state.NoticeDestinations,
 	})
 	effect := r.effectOf(p.Tool)
 	p = r.placed(p)
@@ -319,6 +319,7 @@ func (r *Runner) refused(
 			AgentID: start.AgentID, Tool: p.Tool, Args: p.Args,
 			ContractDigest: p.contractDigest, OnBehalfOf: start.OnBehalfOf,
 			Ticket: state.Ticket, At: r.deps.Clock.Now(), Labels: state.Labels.Clone(),
+			NoticeDestinations: state.NoticeDestinations,
 		})
 		if err != nil {
 			return Status{}, err
