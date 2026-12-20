@@ -108,6 +108,9 @@ type Entry struct {
 	*/
 	OnSurface bool
 	Suggested *Suggestion
+	// Hints are what the server says about the tool, as last listed. They
+	// suggest; they never classify (NT-024).
+	Hints domain.ToolHints
 	// Untrusted marks a source whose output may be attacker-authored. It is
 	// the default for anything registered from outside, and it is what makes
 	// taint propagate into the run (PRD DE-14, SE-05).
@@ -274,8 +277,8 @@ func (c *Catalog) entriesLocked() []domain.ToolEntry {
 			ID: e.ID, Server: e.Server, Description: e.Description,
 			Effect: e.Effect, Untrusted: e.Untrusted,
 			CompensatedBy: e.CompensatedBy, Dedupe: e.Dedupe.Clone(),
-			Suggested: suggestionOf(e.Suggested),
-			Digest:    e.Digest, InputSchema: e.InputSchema,
+			Suggested: suggestionOf(e.Suggested), Hints: e.Hints,
+			Digest: e.Digest, InputSchema: e.InputSchema,
 			Stale: e.Stale, OnSurface: e.OnSurface,
 		})
 	}
