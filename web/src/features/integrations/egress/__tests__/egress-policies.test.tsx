@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EgressPoliciesPanel } from "@/features/integrations/egress/egress-policies-panel";
 import { pathOf, scopeListsRoute } from "@/test/scope-lists-routes";
+import { useActiveScope } from "@/features/scope/active-scope";
 
 // Where a company's or an area's MCP servers may send requests (NT-019): one
 // list of exact origins per scope, written by the platform alone.
@@ -189,5 +190,23 @@ describe("the MCP egress policies", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(/mudou desde que você a abriu/);
       expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
     });
+  });
+});
+
+describe("the MCP egress policies under an area", () => {
+  afterEach(() => useActiveScope.setState({ company: "", area: "" }));
+
+  // An area is held to its own list, or else its company's: those are the two shown.
+  it("lists the area's policy and its company's, not a sibling area's", async () => {
+    useActiveScope.setState({ company: "acme", area: "finance" });
+    mount([
+      ...stored,
+      { company: "acme", origins: [], etag: '"e-acme"' },
+      { company: "acme", area: "ops", origins: [], etag: '"e-ops"' },
+    ]);
+    expect(await screen.findByText("acme/finance")).toBeInTheDocument();
+    expect(screen.getByText("acme")).toBeInTheDocument();
+    expect(screen.queryByText("acme/ops")).not.toBeInTheDocument();
+    expect(screen.queryByText("example")).not.toBeInTheDocument();
   });
 });
