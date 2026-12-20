@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ServerWordLine } from "@/features/admin/server-word-line";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -117,11 +118,7 @@ function ToolRow({
             {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })}
           </p>
         )}
-        {tool.effect === "unknown" && !tool.suggested && tool.serverSuggested && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("mcp.serverSays", { hint: t(`admin.serverHint.${tool.serverSuggested.hint}`) })}
-          </p>
-        )}
+        <div className="mt-1"><ServerWordLine tool={tool} /></div>
         {leaving && (
           <p className="mt-1 text-xs text-danger">
             {t("mcp.leavingAffects", {

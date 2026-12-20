@@ -38,6 +38,14 @@ definition has more than one version on offer. Accepting server suggestions in
 bulk asks first, listing each tool with the effect it would get and flagging
 the ones that would pass without a block.
 
+The trail records whether a ruling equals the suggestion that was on offer,
+the platform's or the server's. That is a coincidence, not proof that someone
+accepted it, and it lets a later review look first at the tools ruled exactly
+as a server described itself. When a server later describes a classified tool
+as something stricter than its ruling (ruled read, now said destructive), the
+tool carries a note saying so. The note changes nothing: the ruling stands
+until somebody reviews it.
+
 This is what surprises people most at install time, and it is deliberate: the
 cost of waiting for a classification is an afternoon; the cost of guessing
 wrong once is a deletion nobody authorised.

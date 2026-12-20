@@ -147,16 +147,16 @@ offer, and when the server stated nothing the mapping uses.
 - **A ruled tool whose hints now suggest something stricter** than its ruling
   (ruled `read`, the server now says destructive) carries a note on the tool:
   "The server's hints disagree with this classification". Only with one
-  definition on offer, as for the suggestion. It changes nothing: no stale
-  ruling, no refusal, no notice to a room.
+  definition on offer, even when the shipped catalogue supplies the suggestion.
+  The note leaves the ruling in force and triggers no refusal or room notice.
 
 ### The trail
 
 A ruling records which suggestion it matched, derived by the server at the
 moment of the ruling, never claimed by the client. If the ruling's effect and
 untrusted flag equal the suggestion in force for that tool, the ruling and its
-`tool.classified` event carry `matchedSuggestion: "known"` or
-`matchedSuggestion: "server_hints"`. Otherwise the field is absent. The field
+`tool.classified` event carry `matched_suggestion: "known"` or
+`matched_suggestion: "server_hints"`. Otherwise the field is absent. The field
 is an enumeration, never free text.
 
 It records a coincidence, not an acceptance. A person who decided on their
@@ -190,7 +190,7 @@ values. No rollback floor.
 - **Rollback.** The older binary decodes rulings and tool rows with a plain
   `json.Unmarshal` (`internal/admin/curator.go`) and ignores the new keys.
   Hint-based suggestions disappear from the console. Rulings made from them
-  stay, and their `matchedSuggestion` field stays in the trail.
+  stay, and their `matched_suggestion` field stays in the trail.
 
 ## Deliveries and acceptance
 
@@ -215,7 +215,7 @@ values. No rollback floor.
    - a batch holding a hint suggestion asks for confirmation even when no
      tool in it was classified, and lists its `read` and `write` tools;
    - a batch of platform suggestions alone behaves as today.
-2. **The trail and the disagreement note.** The derived `matchedSuggestion`
+2. **The trail and the disagreement note.** The derived `matched_suggestion`
    on the ruling and its event, single and bulk; the note on a ruled tool
    whose hints now suggest something stricter.
    Acceptance tests:

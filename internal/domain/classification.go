@@ -67,6 +67,12 @@ type ToolClassification struct {
 	// point where write access enters the system, so it is never anonymous.
 	By     UserID
 	Reason string
+
+	// MatchedSuggestion is the suggestion in force this ruling equals, if any
+	// (NT-024). Derived by the server when the ruling is made, never taken
+	// from the client. A coincidence, not an acceptance: a person who chose
+	// the same effect on their own is recorded the same way.
+	MatchedSuggestion SuggestionSource
 }
 
 // MaxAlsoJudged bounds the definitions one ruling remembers beside its own. A

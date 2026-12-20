@@ -86,3 +86,12 @@ it("lets the curator choose read independently after another version appeared", 
   await user.click(record());
   expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["b"] });
 });
+
+it("removes the server hint from the ruling summary when a second definition appears", async () => {
+  open(Promise.resolve(json({
+    judged: definition("previous"), offered: definition("a"), others: [definition("b")],
+  })));
+  await screen.findByText(/2 versões diferentes/);
+  expect(screen.queryByText(/O servidor diz que é somente leitura/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Usar a sugestão" })).toBeNull();
+});

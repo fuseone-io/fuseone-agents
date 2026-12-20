@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Mono } from "@/components/shared/mono";
 import { EffectBadge } from "@/features/admin/effect-badge";
 import { WithdrawCeiling } from "@/features/admin/withdraw-ceiling";
+import { ServerWordLine } from "@/features/admin/server-word-line";
 import type { Tool, ToolRuling } from "@/features/admin/api";
 
 /**
@@ -30,6 +31,7 @@ export function ToolRulings({
           <RulingRow key={ruling.level} ruling={ruling} />
         ))}
       </ul>
+      <ServerWordLine tool={tool} showSuggestion={false} />
       {canWithdraw && ceiling && <WithdrawCeiling toolId={tool.toolId} />}
     </section>
   );

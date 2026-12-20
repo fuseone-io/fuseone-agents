@@ -28,3 +28,20 @@ func serverSuggestionFor(e domain.ToolEntry) *openapi.ServerSuggestion {
 		Hint: openapi.ServerHint(hint),
 	}
 }
+
+// serverDisagreementFor is the server's word on a ruled tool when it is
+// stricter than the ruling (NT-024): a note for whoever reviews the tool, and
+// nothing else. Under the same conditions as the suggestion itself.
+func serverDisagreementFor(e domain.ToolEntry) *openapi.ServerSuggestion {
+	if !e.Effect.Valid() {
+		return nil
+	}
+	word := serverSuggestionFor(e)
+	if word == nil {
+		return nil
+	}
+	if said, err := domain.ParseEffect(string(word.Effect)); err != nil || !said.AtLeast(e.Effect) || said == e.Effect {
+		return nil
+	}
+	return word
+}

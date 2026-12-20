@@ -197,6 +197,7 @@
     "undoColumn": "Undone by",
     "undoTakesTheResult": "The undo is called with what this tool returned. Leave it empty if an act by this tool cannot be taken back by machine — abandoning a run will say so rather than hide it.",
     "untrusted": "Outside data",
+    "serverDisagrees": "The server's hints disagree with this classification: it describes the tool as {{hint}}.",
     "serverDescribes": "The server describes this tool as {{hint}}:",
     "serverWord": "This is the server's own word, not the platform's. A server can describe a tool that changes data as read-only: check before recording.",
     "otherVersionAppeared": "Another version of this tool appeared after the effect was chosen. The effect was cleared: choose it again, and it will hold for every version shown.",

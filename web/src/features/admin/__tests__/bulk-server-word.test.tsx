@@ -138,3 +138,16 @@ describe("a catalogue refreshed during confirmation", () => {
     expect(sent.map((ruling: { toolId: string }) => ruling.toolId)).toEqual([lookup.toolId, update.toolId]);
   });
 });
+
+it("shows the suggestion a ruled tool still contributes to an accept-suggestions batch", async () => {
+  const user = userEvent.setup();
+  const tool: Tool = {
+    ...lookup, effect: "write",
+    rulings: [{ level: "platform", scope: { company: "*", area: "" }, effect: "write", untrusted: true, inForce: true }],
+  };
+  render(<BulkClassifyDialog open onClose={vi.fn()} tools={[tool]} offerOf={platform} />);
+  await user.click(screen.getByRole("switch", { name: "Só as que aguardam classificação" }));
+  await user.click(screen.getByRole("checkbox", { name: /selecionar todas as mostradas/i }));
+  expect(screen.getByRole("button", { name: /Aceitar as sugestões/ })).toBeEnabled();
+  expect(screen.queryByText(/O servidor diz que é somente leitura/)).toBeInTheDocument();
+});
