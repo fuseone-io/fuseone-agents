@@ -60,6 +60,11 @@ export function BulkToolList({
                     {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })} · {tool.suggested.why}
                   </span>
                 )}
+                {!tool.suggested && tool.serverSuggested && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {t("mcp.serverSays", { hint: t(`admin.serverHint.${tool.serverSuggested.hint}`) })}
+                  </span>
+                )}
               </Label>
               <EffectBadge effect={tool.effect} stale={tool.stale} />
             </li>

@@ -62,7 +62,9 @@ func (c *Catalog) Rediscover(ctx context.Context, name string, surface *[]string
 	for _, t := range listed.Tools {
 		entry := c.newEntry(name, t, surface, definitions[t.Name], c.provenance[name])
 		if before, kept := had[entry.ID]; kept && before.Digest == entry.Digest {
-			before.OnSurface = entry.OnSurface
+			// The ruling survives an unchanged definition; the server's
+			// word about the tool is whatever it says now (NT-024).
+			before.OnSurface, before.Hints = entry.OnSurface, entry.Hints
 			entry = before
 		}
 		c.entries[entry.ID] = entry
@@ -112,6 +114,7 @@ func (c *Catalog) newEntry(
 		Effect:      domain.EffectUnknown,
 		Untrusted:   true,
 		Suggested:   c.suggestion(server, t.Name),
+		Hints:       hintsOf(t),
 		Provenance:  provenance,
 	}
 }

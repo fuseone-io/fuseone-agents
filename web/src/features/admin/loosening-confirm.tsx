@@ -45,7 +45,14 @@ export function LooseningConfirm({
         </ul>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("admin.bulk.loosensBack")}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{t("admin.bulk.loosensConfirm")}</AlertDialogAction>
+          <AlertDialogAction
+            onClick={(event) => {
+              // Closing is the batch's to decide: Radix would close the dialog
+              // and call onBack, wiping the next confirmation this one leads to.
+              event.preventDefault();
+              onConfirm();
+            }}
+          >{t("admin.bulk.loosensConfirm")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

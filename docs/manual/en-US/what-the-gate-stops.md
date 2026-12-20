@@ -28,6 +28,16 @@ withheld first. It counts only runs in the scopes where you classify tools.
 The count says the tool was withheld from those runs, not that every one of
 them needed it.
 
+Some MCP servers describe their own tools: a tool can say it only reads, or
+whether it is destructive. When a tool says so and the platform knows nothing
+better about it, the classification screen offers that as a suggestion and
+says whose word it is — **the server's, not the platform's**. A server's word
+is never a classification: somebody still rules, the suggestion is always marked
+as untrusted, never financial, and it is not offered while the tool's
+definition has more than one version on offer. Accepting server suggestions in
+bulk asks first, listing each tool with the effect it would get and flagging
+the ones that would pass without a block.
+
 This is what surprises people most at install time, and it is deliberate: the
 cost of waiting for a classification is an afternoon; the cost of guessing
 wrong once is a deletion nobody authorised.

@@ -61,8 +61,29 @@ export function batchFor(tools: Tool[], ruling: ChosenRuling, offerOf: OfferOf):
 export function suggestionBatch(tools: Tool[], offerOf: OfferOf): BatchRuling[] {
   return tools.flatMap((tool) => {
     const s = tool.suggested;
-    if (!s) return [];
-    return [one(tool, { effect: s.effect, untrusted: s.untrusted ?? true, compensatedBy: s.compensatedBy }, offerOf)];
+    if (s) return [one(tool, { effect: s.effect, untrusted: s.untrusted ?? true, compensatedBy: s.compensatedBy }, offerOf)];
+    // The server's own word (NT-024): always untrusted, never an undo.
+    const word = tool.serverSuggested;
+    return word ? [one(tool, { effect: word.effect, untrusted: true }, offerOf)] : [];
+  });
+}
+
+/** A ruling a batch would make on a server's own word, and whether it would let calls through. */
+export type ServerWorded = { toolId: string; effect: Effect; passes: boolean };
+
+/**
+ * The rulings of an accepted-suggestions batch that rest on a server's word
+ * alone (NT-024). `read` and `write` are the effects the Gate lets through
+ * without a block: a wrong `read` runs a write without approval, and a wrong
+ * `write` makes a call denied by default one a person can approve.
+ */
+export function serverWorded(tools: Tool[], rulings: BatchRuling[]): ServerWorded[] {
+  const byId = new Map(tools.map((tool) => [tool.toolId, tool]));
+  return rulings.flatMap((ruling) => {
+    const tool = byId.get(ruling.toolId);
+    if (!tool || tool.suggested || !tool.serverSuggested) return [];
+    const effect = ruling.effect;
+    return [{ toolId: ruling.toolId, effect, passes: effect === "read" || effect === "write" }];
   });
 }
 

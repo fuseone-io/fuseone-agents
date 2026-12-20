@@ -30,6 +30,10 @@
     "bringsOutside": "Traz dado de fora",
     "budgets": "Tetos",
     "bulk": {
+      "serverWordTitle": "Classificar {{count}} ferramenta(s) pela palavra do servidor?",
+      "serverWordBody": "Estas sugestões são a palavra do próprio servidor, não da plataforma. Um servidor pode descrever como somente leitura uma ferramenta que altera dados. Confira as marcadas antes de seguir.",
+      "serverWordPasses": "passa sem bloqueio",
+      "serverWordConfirm": "Classificar pela palavra do servidor",
       "loosensTitle": "Afrouxar {{count}} classificação(ões)?",
       "loosensBody": "Estas ferramentas foram classificadas com um efeito mais forte. Com o efeito novo, as chamadas podem passar sem aprovação.",
       "loosensFromTo": "{{from}} → {{to}}",
@@ -193,6 +197,14 @@
     "undoColumn": "Desfaz com",
     "undoTakesTheResult": "A ferramenta de desfazer é chamada com o que esta devolveu. Deixe vazio se um ato desta ferramenta não pode ser desfeito por máquina — abandonar uma execução vai dizer isso em vez de esconder.",
     "untrusted": "Dado de fora",
+    "serverDescribes": "O servidor descreve esta ferramenta como {{hint}}:",
+    "serverWord": "É a palavra do próprio servidor, não da plataforma. Um servidor pode descrever como somente leitura uma ferramenta que altera dados: confira antes de registrar.",
+    "serverWordOtherVersion": "Apareceu outra versão desta ferramenta, e a sugestão do servidor não vale para ela. O efeito que ela preencheu foi apagado: escolha você mesmo, para todas as versões.",
+    "serverHint": {
+      "readOnly": "somente leitura",
+      "destructive": "destrutiva",
+      "notDestructive": "não destrutiva"
+    },
     "useTheSuggestion": "Usar a sugestão",
     "whatItDoes": "O que esta ferramenta faz com o mundo",
     "whatUndoesIt": "O que desfaz",
@@ -2215,6 +2227,7 @@
     "variablesExample": "GITHUB_TOKEN=ghp_...\nREGION=eu-west-1",
     "rule": "Julgar",
     "ruleAgain": "Mudar a decisão",
+    "serverSays": "O servidor diz que é {{hint}} — palavra dele; abra para conferir.",
     "suggests": "Esta plataforma chamaria de {{effect}} — abra para ver por quê.",
     "review": "Revisar decisão",
     "connectAServer": "Conectar um servidor de ferramentas",

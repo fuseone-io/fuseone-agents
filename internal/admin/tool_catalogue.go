@@ -189,7 +189,10 @@ func encodeTool(e domain.ToolEntry, unmanaged bool) ([]byte, error) {
 		// Written under a lease. A row marked unmanaged without it comes from
 		// a worker from before leases, which gets a grace (LegacyToolGrace).
 		Leased bool `json:"leased,omitempty"`
-	}{e.Server, e.Description, e.Digest, e.OnSurface, unmanaged, unmanaged})
+		// What the server says about the tool, a source of suggestions
+		// only (NT-024).
+		Hints *storedHints `json:"hints,omitempty"`
+	}{e.Server, e.Description, e.Digest, e.OnSurface, unmanaged, unmanaged, hintsToStore(e.Hints)})
 	if err != nil {
 		return nil, fmt.Errorf("admin: encode tool %s: %w", e.ID, err)
 	}

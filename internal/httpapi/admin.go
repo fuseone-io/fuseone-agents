@@ -153,6 +153,8 @@ func (s *Server) ListTools(ctx context.Context, req openapi.ListToolsRequestObje
 		// the table it came from.
 		if found := s.suggestionFor(e.ID); found != nil {
 			tool.Suggested = found
+		} else {
+			tool.ServerSuggested = serverSuggestionFor(e)
 		}
 		// No observations at all means nothing can be said, and everything
 		// reads as offered. With observations, silence about a server is the

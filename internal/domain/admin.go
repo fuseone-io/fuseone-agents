@@ -53,6 +53,10 @@ type ToolEntry struct {
 	// the Curator confirms instead of inventing. Nil for a server nobody
 	// catalogued and for a tool an entry never heard of.
 	Suggested *ToolSuggestion
+	// Hints are what the tool's server says about it (NT-024), as last
+	// listed: a source of suggestions, never of a ruling. The zero value
+	// states nothing.
+	Hints ToolHints
 	// Digest names the definition on offer right now. It travels to the screen
 	// so a ruling made there can say which definition it judged, the way an
 	// approval says which step it approved.

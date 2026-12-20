@@ -7268,6 +7268,33 @@ components:
         compensatedBy: { type: string }
         why: { type: string }
 
+    ServerSuggestion:
+      type: object
+      description: |
+        What the tool's own server says about it, turned into a suggestion
+        (NT-024). It is the server's word, not the platform's: a server can
+        describe a tool that deletes data as read-only. A person decides, as
+        with any suggestion.
+
+        Its own field, never `suggested`, so a console that knows only the
+        platform's suggestions never presents this one as the platform's.
+        Absent when the platform has a suggestion for the tool, when more
+        than one definition of it is on offer, and when the server stated
+        nothing the suggestion can be drawn from. Always untrusted, and it
+        never names an undo.
+      required: [effect, untrusted, hint]
+      properties:
+        effect: { $ref: '#/components/schemas/Effect' }
+        untrusted:
+          type: boolean
+          description: Always true. Relaxing taint on a server's own word is what the mark exists to prevent.
+        hint: { $ref: '#/components/schemas/ServerHint' }
+
+    ServerHint:
+      type: string
+      description: The annotation the server stated that the suggestion comes from.
+      enum: [readOnly, destructive, notDestructive]
+
     BatchRuling:
       type: object
       description: |
@@ -8581,6 +8608,8 @@ components:
           $ref: '#/components/schemas/ToolDedupe'
         suggested:
           $ref: '#/components/schemas/ToolSuggestion'
+        serverSuggested:
+          $ref: '#/components/schemas/ServerSuggestion'
         digest:
           type: string
           description: |

@@ -13,6 +13,7 @@ import {
 import { ClassifyFields } from "@/features/admin/classify-fields";
 import {
   classificationInput,
+  rulingFromServerSuggestion,
   rulingFromSuggestion,
 } from "@/features/admin/classify-dialog-model";
 import type { RulingOffer } from "@/features/admin/classify-offer";
@@ -21,12 +22,8 @@ import { ToolDefinitionChange } from "@/features/admin/tool-definition-change";
 import { useRulingForm } from "@/features/admin/use-ruling-form";
 import { firstOfSeveral, useToolChange } from "@/features/admin/use-tool-change";
 import { ToolRulings } from "@/features/admin/tool-rulings";
-import {
-  adminKeys,
-  useClassifyTool,
-  type Tool,
-} from "@/features/admin/api";
-import { SuggestedRuling } from "@/features/admin/suggested-ruling";
+import { adminKeys, useClassifyTool, type Tool } from "@/features/admin/api";
+import { RulingSuggestions } from "@/features/admin/ruling-suggestions";
 import { problemMessage } from "@/lib/api/problem-message";
 
 /**
@@ -51,8 +48,13 @@ export function ClassifyDialog({
   const { t } = useTranslation();
   const classify = useClassifyTool();
   const queryClient = useQueryClient();
-  const { ruling, setRuling, level, switchLevel } = useRulingForm(tool, offer);
   const change = useToolChange(tool);
+  const otherVersions = change.definitions?.others?.length ?? 0;
+  const { ruling, edit, fill, serverWithdrawn, level, switchLevel } = useRulingForm(
+    tool,
+    offer,
+    otherVersions,
+  );
 
   if (!tool) return null;
 
@@ -103,18 +105,19 @@ export function ClassifyDialog({
           <>
             <ToolRulings tool={tool} canWithdraw={offer !== "owner" && change.settled} />
 
-            {tool.suggested && (
-              <SuggestedRuling
-                suggested={tool.suggested}
-                onAccept={() => setRuling(rulingFromSuggestion(tool, ruling))}
-              />
-            )}
+            <RulingSuggestions
+              tool={tool}
+              otherVersions={otherVersions}
+              serverWithdrawn={serverWithdrawn}
+              onPlatform={() => fill(rulingFromSuggestion(tool, ruling), false)}
+              onServer={() => fill(rulingFromServerSuggestion(tool, ruling), true)}
+            />
 
             <RulingLevelField offer={offer} level={level} onChange={switchLevel} />
 
             <ClassifyFields
               ruling={ruling}
-              onChange={setRuling}
+              onChange={edit}
               tools={tools}
               self={tool.toolId}
             />
