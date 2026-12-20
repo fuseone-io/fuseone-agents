@@ -30,6 +30,16 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- A ruling, single or in bulk, records which suggestion it equals, derived by the server when it
+  is made and never taken from the client (NT-024): `matched_suggestion` is `known` for the
+  shipped catalogue or `server_hints` for the server's own word, on the stored ruling and its
+  `tool.classified` event. A coincidence, not an acceptance.
+- A classified tool whose server now describes it as something stricter than its ruling carries
+  a note, `serverDisagrees` in `GET /admin/tools`, shown on the tools list, the server's page and
+  the classify dialog. It changes nothing else. No migration. No rollback floor.
+
 ### Fixed
 
 - Every list under **Integrations** follows the company or area the console is reading: MCP

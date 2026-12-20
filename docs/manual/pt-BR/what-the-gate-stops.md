@@ -39,6 +39,15 @@ Aceitar sugestões do servidor em lote pede confirmação antes, listando cada
 ferramenta com o efeito que receberia e destacando as que passariam sem
 bloqueio.
 
+A trilha registra se uma classificação é igual à sugestão que estava em
+oferta, da plataforma ou do servidor. Isso é uma coincidência, não prova de que
+alguém aceitou a sugestão, e permite que uma revisão posterior olhe primeiro as
+ferramentas classificadas exatamente como o servidor se descreveu. Quando um
+servidor passa a descrever uma ferramenta já classificada como algo mais
+restritivo que a classificação (classificada como leitura, agora dita
+destrutiva), a ferramenta ganha uma nota dizendo isso. A nota não muda nada: a
+classificação vale até alguém revisá-la.
+
 Isso é a coisa que mais surpreende quem instala, e é deliberada: o custo de
 esperar uma classificação é uma tarde; o custo de adivinhar errado uma vez é um
 apagamento que ninguém autorizou.
