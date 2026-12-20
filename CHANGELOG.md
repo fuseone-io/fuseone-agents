@@ -30,6 +30,17 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.168.0] — 2026-12-20
+
+A ruling records the suggestion it matched, and a ruled tool shows where its server now calls it
+stricter (NT-024). Every list under Integrations follows the scope the console is reading, and
+classifying a tool judges only the versions shown. No migration. No rollback floor.
+
+### Upgrade notes
+
+- **`matched_suggestion` is stored with the ruling.** Rolling back to 0.167.0 ignores it, and
+  the console stops showing where a server disagrees; no ruling changes.
+
 ### Added
 
 - A ruling, single or in bulk, records which suggestion it equals, derived by the server when it
@@ -38,7 +49,7 @@ field" is a commit message.
   `tool.classified` event. A coincidence, not an acceptance.
 - A classified tool whose server now describes it as something stricter than its ruling carries
   a note, `serverDisagrees` in `GET /admin/tools`, shown on the tools list, the server's page and
-  the classify dialog. It changes nothing else. No migration. No rollback floor.
+  the classify dialog. It changes nothing else.
 
 ### Fixed
 
