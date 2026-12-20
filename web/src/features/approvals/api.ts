@@ -5,7 +5,8 @@ import { usePagedQuery } from "@/features/runs/use-paged";
 
 export const approvalKeys = {
   all: ["approvals"] as const,
-  inbox: (scope: string) => [...approvalKeys.all, "inbox", scope] as const,
+  inboxes: ["approvals", "inbox"] as const,
+  inbox: (scope: string) => [...approvalKeys.inboxes, scope] as const,
   evidence: (runId: string, atSeq: number) =>
     [...approvalKeys.all, "evidence", runId, atSeq] as const,
 };
