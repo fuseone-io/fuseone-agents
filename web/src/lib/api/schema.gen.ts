@@ -1724,6 +1724,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/runs/{runId}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What became of each notice the run queued
+         * @description Each agent notice the run queued (NT-022), by the room name it was
+         *     sealed with: still queued, failing and to be tried again, posted, or
+         *     given up on with the reason. The words are not here. A refusal is
+         *     the call's result in the trail; this is what happened after the
+         *     queue accepted one, which the trail does not record because it is a
+         *     fact about Slack, not about the agent. Answered like the trail: a
+         *     run the caller cannot read does not exist.
+         */
+        get: operations["listRunNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runs/{runId}/verify": {
         parameters: {
             query?: never;
@@ -8033,6 +8059,22 @@ export interface components {
             ticketAnswer?: components["schemas"]["TicketAnswerEvidence"];
             notice?: components["schemas"]["NoticeApprovalEvidence"];
         };
+        RunNotices: {
+            items: components["schemas"]["RunNotice"][];
+        };
+        RunNotice: {
+            /** @description The room's name as the run was sealed with it. */
+            destination: string;
+            /** @enum {string} */
+            state: "queued" | "retrying" | "posted" | "stopped";
+            /** @description The last failure while retrying, or why it was given up on when stopped. */
+            code?: string;
+            failures: number;
+            /** Format: date-time */
+            queuedAt: string;
+            /** Format: date-time */
+            settledAt?: string | null;
+        };
         /** @description The room an agent notice is bound to (NT-022): the name the agent wrote, and the connection and conversation that name meant when the run started. Delivery goes there and nowhere else, whatever the name means by the time someone decides. */
         NoticeApprovalEvidence: {
             destination: string;
@@ -10638,6 +10680,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepContent"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRunNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run's notices, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunNotices"];
                 };
             };
             404: components["responses"]["NotFound"];
