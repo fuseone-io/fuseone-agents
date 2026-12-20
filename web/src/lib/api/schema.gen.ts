@@ -4330,12 +4330,14 @@ export interface components {
          *     describe a tool that deletes data as read-only. A person decides, as
          *     with any suggestion.
          *
-         *     Its own field, never `suggested`, so a console that knows only the
-         *     platform's suggestions never presents this one as the platform's.
-         *     Absent when the platform has a suggestion for the tool, when more
-         *     than one definition of it is on offer, and when the server stated
-         *     nothing the suggestion can be drawn from. Always untrusted, and it
-         *     never names an undo.
+         *     Both serverSuggested and serverDisagrees require a single definition
+         *     on offer and an explicit hint. The result is always untrusted and
+         *     carries no undo.
+         *
+         *     The shipped catalogue takes precedence for suggestions. Its entry
+         *     appears in suggested and suppresses serverSuggested. The separate
+         *     serverDisagrees note compares the hints with the ruling in force and
+         *     can appear alongside suggested.
          */
         ServerSuggestion: {
             effect: components["schemas"]["Effect"];
