@@ -351,3 +351,24 @@ func sameDelivery(a, b notify.Delivery) bool {
 	return a.Key == b.Key && a.Destination == b.Destination && a.State == b.State &&
 		a.Code == b.Code && a.Failures == b.Failures
 }
+
+// A notice posted after failing reads as posted with no failure standing,
+// though how often it failed before is kept.
+func TestForRun_aNoticePostedAfterAFailure_hasNoStandingCode(t *testing.T) {
+	t.Parallel()
+	eachQueue().run(t, func(t *testing.T, q notify.Queue) {
+		ctx := t.Context()
+		if _, err := q.Enqueue(ctx, entry("run-1", "call-1")); err != nil {
+			t.Fatalf("Enqueue: %v", err)
+		}
+		settle(t, q.Failed(ctx, "run-1", "call-1", "delivery_failed", t0.Add(time.Minute)))
+		settle(t, q.Posted(ctx, "run-1", "call-1", "ts", t0.Add(3*time.Minute)))
+		got, err := q.(notify.Deliveries).ForRun(ctx, "run-1")
+		if err != nil || len(got) != 1 {
+			t.Fatalf("ForRun = %+v, %v", got, err)
+		}
+		if got[0].State != notify.DeliveryPosted || got[0].Code != "" || got[0].Failures != 1 {
+			t.Fatalf("delivery = %+v, want posted, no code, one past failure", got[0])
+		}
+	})
+}

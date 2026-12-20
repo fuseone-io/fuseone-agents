@@ -84,7 +84,8 @@ func (e *memoryEntry) due(now time.Time) bool {
 }
 
 func (m *Memory) Posted(_ context.Context, run domain.RunID, key, _ string, at time.Time) error {
-	return m.settle(run, key, func(e *memoryEntry) { e.done, e.posted, e.settledAt = true, true, at })
+	// Posted, a past failure is history: no code stands, as Postgres reads it.
+	return m.settle(run, key, func(e *memoryEntry) { e.done, e.posted, e.settledAt, e.code = true, true, at, "" })
 }
 
 func (m *Memory) Failed(_ context.Context, run domain.RunID, key, code string, at time.Time) error {
