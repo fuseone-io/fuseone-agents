@@ -184,6 +184,23 @@ describe("conversation configuration", () => {
     expect(saved(requests)).toMatchObject({ directApprovals: false });
   });
 
+  /*
+   * A room for agent notices only is one step (NT-022): it starts nothing and
+   * hears about no run, so the shortcut sets both and saves exactly that.
+   */
+  it("makes a room that only takes agent notices in one step", async () => {
+    const requests: { method: string; url: string; body?: unknown }[] = [];
+    stubApi({ requests });
+    const user = userEvent.setup();
+    renderForm({ ...mentionsConversation, wants: ["parked", "failed"] });
+
+    await user.click(await screen.findByRole("button", { name: "Só avisos de agentes" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(saved(requests)).toBeDefined());
+    expect(saved(requests)).toMatchObject({ mode: "announce", wants: ["notice"] });
+  });
+
   it("sends the private approval choice when a conversation is saved", async () => {
     const requests: { method: string; url: string; body?: unknown }[] = [];
     stubApi({ requests });

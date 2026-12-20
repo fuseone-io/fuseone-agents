@@ -112,7 +112,7 @@ export interface ConversationInput {
     addressFrom: string;
     patterns: string[];
   };
-  wants?: ("parked" | "failed" | "finished" | "drifted")[];
+  wants?: ("parked" | "failed" | "finished" | "drifted" | "notice")[];
 }
 
 export function useSaveConversation() {

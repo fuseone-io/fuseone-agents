@@ -12,6 +12,7 @@ import {
   EVENTS,
   type ConversationValues,
 } from "@/features/channels/conversation-form-model";
+import { ConversationNoticeShortcut } from "@/features/channels/conversation-notice-shortcut";
 
 /**
  * What this conversation is told about, and who else hears it.
@@ -58,6 +59,7 @@ export function ConversationWantsField({
           </FormItem>
         )}
       />
+      <ConversationNoticeShortcut form={form} />
       {form.watch("wants").includes("finished") && (
         <FormField
           control={form.control}
