@@ -3,12 +3,17 @@ import { TriangleAlert } from "lucide-react";
 import type { Tool } from "@/features/admin/api";
 
 /**
- * What a tool's own server says about it, in one line (NT-024). On a ruled
- * tool, only when it now says something stricter than the ruling: a note for
- * whoever reviews it, which changes nothing. On a tool still waiting, what it
- * says, unless the platform's own suggestion is there.
+ * A disagreement is always visible. The bulk list also shows every server
+ * suggestion the batch can accept. In the dialog, RulingSuggestions handles
+ * suggestions because it knows which definitions the comparison found.
  */
-export function ServerWordLine({ tool }: { tool: Tool }) {
+export function ServerWordLine({
+  tool,
+  showSuggestion = tool.effect === "unknown" || tool.stale === true,
+}: {
+  tool: Tool;
+  showSuggestion?: boolean;
+}) {
   const { t } = useTranslation();
   if (tool.serverDisagrees) {
     return (
@@ -18,8 +23,7 @@ export function ServerWordLine({ tool }: { tool: Tool }) {
       </span>
     );
   }
-  const waiting = tool.effect === "unknown" || tool.stale === true;
-  if (!waiting || tool.suggested || !tool.serverSuggested) return null;
+  if (!showSuggestion || tool.suggested || !tool.serverSuggested) return null;
   return (
     <span className="block text-xs font-normal text-muted-foreground">
       {t("mcp.serverSays", { hint: t(`admin.serverHint.${tool.serverSuggested.hint}`) })}

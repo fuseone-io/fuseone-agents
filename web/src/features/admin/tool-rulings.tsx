@@ -31,7 +31,7 @@ export function ToolRulings({
           <RulingRow key={ruling.level} ruling={ruling} />
         ))}
       </ul>
-      <ServerWordLine tool={tool} />
+      <ServerWordLine tool={tool} showSuggestion={false} />
       {canWithdraw && ceiling && <WithdrawCeiling toolId={tool.toolId} />}
     </section>
   );

@@ -61,7 +61,7 @@ export function BulkToolList({
                     {t("mcp.suggests", { effect: t(`effect.${tool.suggested.effect}`) })} · {tool.suggested.why}
                   </span>
                 )}
-                <ServerWordLine tool={tool} />
+                <ServerWordLine tool={tool} showSuggestion />
               </Label>
               <EffectBadge effect={tool.effect} stale={tool.stale} />
             </li>
