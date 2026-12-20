@@ -134,6 +134,10 @@ export function detailOf(step: Step): Line {
       // not offer part of the pack is the fact the reader is looking for.
       const unavailable = unavailableLine(payload);
       if (unavailable) return unavailable;
+      // Then the tools held back until an administrator classifies them:
+      // the absence a reader can actually fix (NT-023).
+      const awaiting = awaitingRulingLine(payload);
+      if (awaiting) return awaiting;
       // Then the envelope narrowed by forward movement — deliberate, but
       // indistinguishable from an outage unless the trail says so (#152).
       const closed = closedToolsLine(payload);
@@ -439,6 +443,16 @@ function closedToolsLine(payload: Record<string, unknown>): Line | undefined {
       tools: tools.join(", "),
     },
   };
+}
+
+function awaitingRulingLine(
+  payload: Record<string, unknown>,
+): Line | undefined {
+  const raw = payload.awaitingRuling;
+  if (!Array.isArray(raw)) return undefined;
+  const tools = raw.filter((tool): tool is string => typeof tool === "string");
+  if (tools.length === 0) return undefined;
+  return { key: "runs.storyAwaitingRuling", values: { tools: tools.join(", ") } };
 }
 
 function unavailableLine(payload: Record<string, unknown>): Line | undefined {
