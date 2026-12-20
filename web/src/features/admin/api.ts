@@ -23,7 +23,9 @@ export const adminKeys = {
   all: ["admin"] as const,
   tools: (scope?: string) => [...adminKeys.all, "tools", scope ?? ""] as const,
   classifiable: () => [...adminKeys.all, "tools", "classifiable"] as const,
-  withheld: () => [...adminKeys.all, "tools", "withheld"] as const,
+  // Not under "tools": a company may be called "withheld", and its
+  // catalogue's key would be this one.
+  withheld: () => [...adminKeys.all, "withheld-tools"] as const,
   events: (target?: string) =>
     [...adminKeys.all, "events", target ?? ""] as const,
   budgets: () => [...adminKeys.all, "budgets"] as const,
