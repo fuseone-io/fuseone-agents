@@ -305,9 +305,10 @@ opted in.
 **Opting a room in.** Under **Integrations → Channels**, edit the conversation
 and tick **Notices from agents** under what to announce. It is never on by
 default. **Only agent notices** does it in one step for a room that should
-start nothing and hear about no run. The room's scope decides who may use it:
-agents whose area is inside that scope, and only the agent the conversation is
-bound to, if it is bound to one. A room at a company receives notices from
+start nothing and hear about no run, and keeps the agent the room is bound to.
+The room's scope decides who may use it: agents whose area is inside that
+scope, and only the agent the conversation is bound to, if it is bound to one.
+Before you save, the form names the agents that may post there. A room at a company receives notices from
 every area of it.
 
 **Granting the tool.** In Studio, give the agent `$fuseone.notify`. The tools
@@ -336,15 +337,17 @@ write in the same run still stops for approval.
 linking its run, then the agent's words as a quote. Nothing in the words acts
 as Slack markup: a raw mention, `@channel` or link is shown, not followed, and
 link previews are off. The only way to call somebody is
-`{{mention:ID}}` for a person or group in the room's allowed mentions, read
-when the notice is posted.
+`{{mention:ID}}` for a person or group in the room's allowed mentions, and
+only one the room allowed both when the notice was queued and when it is
+posted: a person added in between is not called.
 
 **Delivery.** The agent is told the notice was *queued*; it is posted within
 seconds. A failed post is retried from one minute, doubling to two hours, for
 24 hours. Revoking the room stops anything still waiting. If Slack accepts a
-post and the answer is lost, the retry can post it twice. Refusals and failures
-appear in the run and in the channel figures under *notices queued* and
-*notices delivered*.
+post and the answer is lost, the retry can post it twice. A refusal appears in
+the run, as the call's result. What happens after the notice is queued does
+not: a failed or abandoned post appears only in the channel figures, under
+*notices delivered*, with the reason.
 
 **What it cannot promise.** The words come from a run that may have read
 untrusted content: a notice can carry a false claim or a misleading link, and
