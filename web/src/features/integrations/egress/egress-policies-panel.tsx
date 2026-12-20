@@ -25,8 +25,11 @@ export function EgressPoliciesPanel() {
   const [removing, setRemoving] = useState<EgressPolicy | null>(null);
   // A policy is stored at a company, or at an area when it names one: the
   // scope the console is reading shows its own and the one it falls back to.
+  // The dialog reads every policy, though: one written for another scope must
+  // reopen the stored one, not be created over it.
+  const stored = data?.policies ?? [];
   const policies = useInActiveScope(
-    (data?.policies ?? []).map((policy) => ({
+    stored.map((policy) => ({
       ...policy,
       scopeKind: policy.area ? ("area" as const) : ("company" as const),
     })),
@@ -65,7 +68,7 @@ export function EgressPoliciesPanel() {
         </ul>
       )}
       {editing !== undefined && (
-        <EgressPolicyDialog key={editing ? scopeLabel(editing) : "new"} policy={editing} policies={policies} onClose={() => setEditing(undefined)} />
+        <EgressPolicyDialog key={editing ? scopeLabel(editing) : "new"} policy={editing} policies={stored} onClose={() => setEditing(undefined)} />
       )}
       <ConfirmRemove
         policy={removing}

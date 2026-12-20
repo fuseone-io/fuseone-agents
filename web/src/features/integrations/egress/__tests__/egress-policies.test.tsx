@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EgressPoliciesPanel } from "@/features/integrations/egress/egress-policies-panel";
@@ -208,5 +208,31 @@ describe("the MCP egress policies under an area", () => {
     expect(screen.getByText("acme")).toBeInTheDocument();
     expect(screen.queryByText("acme/ops")).not.toBeInTheDocument();
     expect(screen.queryByText("example")).not.toBeInTheDocument();
+  });
+});
+
+describe("the policy editor with an active scope", () => {
+  afterEach(() => { act(() => useActiveScope.setState({ company: "", area: "" })); });
+
+  it("reopens an existing policy when its area is selected in the dialog", async () => {
+    useActiveScope.setState({ company: "acme", area: "finance" });
+    const sent = mount([
+      ...stored,
+      { company: "acme", area: "ops", origins: ["https://ops.example.com"], etag: '"e-ops"' },
+    ]);
+    const user = userEvent.setup();
+    await screen.findByText("acme/finance");
+    expect(screen.queryByText("acme/ops")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Nova política" }));
+    await user.click(await screen.findByRole("combobox", { name: "Empresa" }));
+    await user.click(screen.getByRole("option", { name: "Acme" }));
+    await user.click(screen.getByRole("combobox", { name: "Área" }));
+    await user.click(screen.getByRole("option", { name: "Operações" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      ifMatch: '"e-ops"', ifNoneMatch: null,
+      body: { company: "acme", area: "ops", origins: ["https://ops.example.com"] },
+    });
   });
 });
