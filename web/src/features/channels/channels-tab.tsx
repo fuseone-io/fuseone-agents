@@ -7,6 +7,7 @@ import {
   LoadingRows,
 } from "@/components/shared/states";
 import { useChannels } from "@/features/channels/api";
+import { useInActiveScope } from "@/features/scope/in-active-scope";
 import { ChannelCard } from "@/features/channels/channel-card";
 import { ChannelEditor } from "@/features/channels/channel-editor";
 import { ConversationForm } from "@/features/channels/conversation-form";
@@ -41,7 +42,8 @@ export function ChannelsTab({ canAdd = true }: { canAdd?: boolean }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ChannelView>("all");
 
-  const channels = data?.items ?? [];
+  // The connections of the scope the console is reading, and what it inherits.
+  const channels = useInActiveScope(data?.items ?? []);
   const shownChannels = visibleChannels(channels, query, view);
 
   if (isLoading) return <LoadingRows rows={3} />;
