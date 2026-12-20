@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { api, unwrap, type Phase } from "@/lib/api/client";
 import { useScopeFilter } from "@/features/scope/use-scope-filter";
 import { usePagedQuery } from "@/features/runs/use-paged";
+import { approvalKeys } from "@/features/approvals/api";
 import { useSettled } from "@/hooks/use-settled";
 
 // Query keys are centralised per feature so an invalidation cannot miss a
@@ -206,9 +207,10 @@ export function useDecideApproval(runId: string) {
       ),
     onSuccess: () => {
       // The decision appends a step, so the trail and every list that counts
-      // pending approvals are both stale.
+      // pending approvals are both stale. Evidence is not: it is fixed for the
+      // step, and reading it again would only race the approver's view.
       void queryClient.invalidateQueries({ queryKey: runKeys.all });
-      void queryClient.invalidateQueries({ queryKey: ["approvals"] });
+      void queryClient.invalidateQueries({ queryKey: approvalKeys.inboxes });
     },
   });
 }

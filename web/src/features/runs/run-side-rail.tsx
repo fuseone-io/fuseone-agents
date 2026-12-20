@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { Mono } from "@/components/shared/mono";
+import { RunNotices } from "@/features/runs/run-notices";
 import { toolsOf } from "@/features/runs/run-tools";
 import { formatTime, shortHash } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,14 @@ export function RunSideRail({ run, steps }: { run: Run; steps: Step[] }) {
           {wrote ? t("runs.changedState") : t("runs.noWrites")}
         </p>
       </Card>
+
+      {/* Only a run that sent one: asking every run would be a request for
+          an answer that is always empty. */}
+      {tools.some((tool) => tool.name === "$fuseone.notify") && (
+        <Card title={t("runs.notices")}>
+          <RunNotices runId={run.runId} />
+        </Card>
+      )}
 
       <Card title={t("runs.integrity")}>
         <p className="flex items-center gap-2 text-sm">

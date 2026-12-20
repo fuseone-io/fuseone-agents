@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fuseone/agents/internal/channel"
+	"github.com/fuseone/agents/internal/domain"
 )
 
 /*
@@ -95,14 +96,27 @@ func blocks(m channel.Message, decidable bool) []any {
 	// tells the reader the same thing twice while the facts between them go
 	// unread. The facts themselves stay: a closed card that collapsed to a
 	// sentence would take the record out of the room it was announced in.
-	if m.Outcome == "" &&
-		decidable && m.AwaitingDecision && m.Event == channel.EventParked && m.AtSeq > 0 {
+	pending := m.Outcome == "" &&
+		decidable && m.AwaitingDecision && m.Event == channel.EventParked && m.AtSeq > 0
+	if pending {
 		out = append(out, decide(m))
 	}
 	if m.Link != "" {
-		out = append(out, context_(fmt.Sprintf("<%s|Open the run>", m.Link)))
+		label := "Open the run"
+		if pending && approvedOnTheRun(m) {
+			label = "Approve on the run"
+		}
+		out = append(out, context_(fmt.Sprintf("<%s|%s>", m.Link, label)))
 	}
 	return out
+}
+
+// approvedOnTheRun is a call whose approval needs what the run shows and the
+// card does not: an agent notice is approved beside the connection and
+// conversation it is bound to (NT-022). Refusing it needs nothing more, so
+// refusing stays here.
+func approvedOnTheRun(m channel.Message) bool {
+	return m.Tool == string(domain.ToolNotify)
 }
 
 // decide is the pair of buttons, each carrying what it answers and about which
@@ -110,13 +124,14 @@ func blocks(m channel.Message, decidable bool) []any {
 // danger: refusing an agent is the ordinary, safe answer, and dressing it in
 // red would make the cautious choice look like the destructive one.
 func decide(m channel.Message) any {
-	return map[string]any{
-		"type": "actions",
-		"elements": []any{
-			button("Approve", Decision(m.RunID, m.AtSeq, true), "primary"),
-			button("Refuse", Decision(m.RunID, m.AtSeq, false), ""),
-		},
+	elements := []any{
+		button("Approve", Decision(m.RunID, m.AtSeq, true), "primary"),
+		button("Refuse", Decision(m.RunID, m.AtSeq, false), ""),
 	}
+	if approvedOnTheRun(m) {
+		elements = elements[1:]
+	}
+	return map[string]any{"type": "actions", "elements": elements}
 }
 
 func button(text, value, style string) any {

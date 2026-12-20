@@ -1855,6 +1855,32 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /notice-destinations:
+    get:
+      tags: [agents]
+      operationId: listNoticeDestinations
+      summary: Rooms an agent in a scope may notify
+      description: |
+        The rooms a run of this agent would be offered through
+        `$fuseone.notify` if it started now (NT-022): Slack conversations that
+        opted in to agent notices, whose scope contains this one, carried by
+        an enabled Slack connection, and not bound to another agent. Studio
+        shows them beside the tool and explains an empty list.
+
+        Names only, as the model would see them. A scope the caller cannot
+        read answers an empty list, like a scope with no rooms.
+      parameters:
+        - { name: company, in: query, required: true, schema: { type: string } }
+        - { name: area, in: query, required: true, schema: { type: string } }
+        - { name: agent, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: The rooms, sorted by name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoticeDestinations' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /agents/{agentId}/trust:
     get:
       tags: [agents]
@@ -2599,6 +2625,29 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/StepContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /runs/{runId}/notices:
+    get:
+      tags: [runs]
+      operationId: listRunNotices
+      summary: What became of each notice the run queued
+      description: |
+        Each agent notice the run queued (NT-022), by the room name it was
+        sealed with: still queued, failing and to be tried again, posted, or
+        given up on with the reason. The words are not here. A refusal is
+        the call's result in the trail; this is what happened after the
+        queue accepted one, which the trail does not record because it is a
+        fact about Slack, not about the agent. Answered like the trail: a
+        run the caller cannot read does not exist.
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: The run's notices, oldest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RunNotices' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /runs/{runId}/verify:
@@ -5746,8 +5795,11 @@ paths:
                     stopped working is the one notice nobody thinks to ask for.
                     Sending the field is choosing: the console always does, so a
                     conversation configured there hears what was ticked and
-                    nothing else.
-                  items: { type: string, enum: [parked, failed, finished, drifted] }
+                    nothing else. notice is a room that receives what agents
+                    choose to tell it with $fuseone.notify (NT-022); it is never
+                    a default, and a room that wants only notice hears about no
+                    run.
+                  items: { type: string, enum: [parked, failed, finished, drifted, notice] }
                 enabled: { type: boolean, default: true }
       responses:
         '204': { description: The conversation is configured. }
@@ -10985,6 +11037,17 @@ components:
         regression nor a fix.
       enum: [held, broke, absent, not_comparable]
 
+    NoticeDestinations:
+      type: object
+      required: [destinations]
+      properties:
+        destinations:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
     AgentTrust:
       type: object
       description: >
@@ -12701,11 +12764,49 @@ components:
       properties:
         kind:
           type: string
-          enum: [none, gravitee_subscription, ticket_answer]
+          enum: [none, gravitee_subscription, ticket_answer, notice]
         gravitee:
           $ref: '#/components/schemas/GraviteeApprovalEvidence'
         ticketAnswer:
           $ref: '#/components/schemas/TicketAnswerEvidence'
+        notice:
+          $ref: '#/components/schemas/NoticeApprovalEvidence'
+
+    RunNotices:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RunNotice' }
+
+    RunNotice:
+      type: object
+      required: [destination, state, failures, queuedAt]
+      properties:
+        destination: { type: string, description: The room's name as the run was sealed with it. }
+        state:
+          type: string
+          enum: [queued, retrying, posted, stopped]
+        code:
+          type: string
+          description: The last failure while retrying, or why it was given up on when stopped.
+        failures: { type: integer }
+        queuedAt: { type: string, format: date-time }
+        settledAt: { type: string, format: date-time, nullable: true }
+
+    NoticeApprovalEvidence:
+      type: object
+      required: [destination, connection, conversation]
+      description: >
+        The room an agent notice is bound to (NT-022): the name the agent
+        wrote, and the connection and conversation that name meant when the
+        run started. Delivery goes there and nowhere else, whatever the name
+        means by the time someone decides.
+      properties:
+        destination: { type: string }
+        connection: { type: string }
+        conversation: { type: string }
 
     TicketAnswerEvidence:
       type: object

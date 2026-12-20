@@ -33,8 +33,8 @@ export function writtenAllowedMentions(stored: AllowedMention[] | undefined): st
   return (stored ?? []).map((one) => [one.id, one.label].filter(Boolean).join(" ")).join("\n");
 }
 
-/** Whether an agent's answer reaches the conversation, as the server decides it. */
+/** Whether an agent's words reach the conversation, as the server decides it. */
 export function saysAnswers(values: Pick<ConversationValues, "scope" | "mode" | "wants">): boolean {
-  if (values.wants.includes("finished")) return true;
+  if (values.wants.includes("finished") || values.wants.includes("notice")) return true;
   return values.scope !== INSTALLATION_SCOPE && (startsFromMentions(values.mode) || startsFromWatch(values.mode));
 }

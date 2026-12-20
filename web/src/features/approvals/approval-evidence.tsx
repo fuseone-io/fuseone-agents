@@ -57,6 +57,9 @@ export function ApprovalEvidenceView({
       </section>
     );
   }
+  if (evidence.kind === "notice") {
+    return evidence.notice ? <NoticeEvidence notice={evidence.notice} /> : null;
+  }
   if (!evidence.gravitee) return null;
 
   const item = evidence.gravitee;
@@ -82,6 +85,23 @@ export function ApprovalEvidenceView({
           label={t("approvals.inspectedAt")}
           value={formatInstant(item.remoteUpdatedAt)}
         />
+      </dl>
+    </section>
+  );
+}
+
+/** The room a notice is bound to: where approving it posts, and nowhere else. */
+function NoticeEvidence({ notice }: { notice: NonNullable<ApprovalEvidenceDetail["notice"]> }) {
+  const { t } = useTranslation();
+  return (
+    <section className="border-t border-border-subtle pt-3">
+      <h3 className="text-2xs uppercase tracking-label text-muted-foreground">
+        {t("approvals.noticeRoom")}
+      </h3>
+      <dl className="mt-2 grid gap-2 text-sm">
+        <EvidenceRow label={t("approvals.noticeDestination")} value={notice.destination} />
+        <EvidenceRow label={t("approvals.noticeConnection")} value={notice.connection} />
+        <EvidenceRow label={t("approvals.noticeConversation")} value={notice.conversation} />
       </dl>
     </section>
   );

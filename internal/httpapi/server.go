@@ -13,6 +13,7 @@ import (
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 	memstore "github.com/fuseone/agents/internal/memory"
+	"github.com/fuseone/agents/internal/notify"
 	"github.com/fuseone/agents/internal/trigger"
 )
 
@@ -130,6 +131,10 @@ type Server struct {
 	composition Composition
 	stages      trigger.Stages
 	promotions  Promotions
+	// noticeRooms are the rooms a run may notify (NT-022). Optional.
+	noticeRooms NoticeRooms
+	// notices is what became of each notice a run queued (NT-022). Optional.
+	notices notify.Deliveries
 	// cases is where an uploaded simulation set is filed. Optional, like the
 	// rest of the authoring area.
 	cases Cases

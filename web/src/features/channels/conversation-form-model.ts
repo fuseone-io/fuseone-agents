@@ -17,7 +17,9 @@ JSX around them.
 //
 // The stored set is wider by one: a conversation for the whole installation is
 // stored as `announce`, chosen by its scope rather than picked from a list.
-export const EVENTS = ["parked", "failed", "finished", "drifted"] as const;
+// Notice is an agent speaking in the room through $fuseone.notify (NT-022),
+// never a default: a room takes one only when somebody asked for it.
+export const EVENTS = ["parked", "failed", "finished", "drifted", "notice"] as const;
 export const EVENTS_BY_DEFAULT = ["parked", "failed", "drifted"] as const;
 
 // The scope above every company, written the way the API writes it. A

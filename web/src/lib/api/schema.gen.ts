@@ -1183,6 +1183,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notice-destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rooms an agent in a scope may notify
+         * @description The rooms a run of this agent would be offered through
+         *     `$fuseone.notify` if it started now (NT-022): Slack conversations that
+         *     opted in to agent notices, whose scope contains this one, carried by
+         *     an enabled Slack connection, and not bound to another agent. Studio
+         *     shows them beside the tool and explains an empty list.
+         *
+         *     Names only, as the model would see them. A scope the caller cannot
+         *     read answers an empty list, like a scope with no rooms.
+         */
+        get: operations["listNoticeDestinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/{agentId}/trust": {
         parameters: {
             query?: never;
@@ -1689,6 +1716,32 @@ export interface paths {
          *     digest lets the caller prove the bytes are the ones the chain sealed.
          */
         get: operations["getStepContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runs/{runId}/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What became of each notice the run queued
+         * @description Each agent notice the run queued (NT-022), by the room name it was
+         *     sealed with: still queued, failing and to be tried again, posted, or
+         *     given up on with the reason. The words are not here. A refusal is
+         *     the call's result in the trail; this is what happened after the
+         *     queue accepted one, which the trail does not record because it is a
+         *     fact about Slack, not about the agent. Answered like the trail: a
+         *     run the caller cannot read does not exist.
+         */
+        get: operations["listRunNotices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6662,6 +6715,11 @@ export interface components {
          * @enum {string}
          */
         Standing: "held" | "broke" | "absent" | "not_comparable";
+        NoticeDestinations: {
+            destinations: {
+                name: string;
+            }[];
+        };
         /** @description Promotion evidence for one published agent version. Every judgement comes from structured ledger facts and stable codes, never from instruction prose. */
         AgentTrust: {
             versionId: string;
@@ -7996,9 +8054,32 @@ export interface components {
         };
         ApprovalEvidenceDetail: {
             /** @enum {string} */
-            kind: "none" | "gravitee_subscription" | "ticket_answer";
+            kind: "none" | "gravitee_subscription" | "ticket_answer" | "notice";
             gravitee?: components["schemas"]["GraviteeApprovalEvidence"];
             ticketAnswer?: components["schemas"]["TicketAnswerEvidence"];
+            notice?: components["schemas"]["NoticeApprovalEvidence"];
+        };
+        RunNotices: {
+            items: components["schemas"]["RunNotice"][];
+        };
+        RunNotice: {
+            /** @description The room's name as the run was sealed with it. */
+            destination: string;
+            /** @enum {string} */
+            state: "queued" | "retrying" | "posted" | "stopped";
+            /** @description The last failure while retrying, or why it was given up on when stopped. */
+            code?: string;
+            failures: number;
+            /** Format: date-time */
+            queuedAt: string;
+            /** Format: date-time */
+            settledAt?: string | null;
+        };
+        /** @description The room an agent notice is bound to (NT-022): the name the agent wrote, and the connection and conversation that name meant when the run started. Delivery goes there and nowhere else, whatever the name means by the time someone decides. */
+        NoticeApprovalEvidence: {
+            destination: string;
+            connection: string;
+            conversation: string;
         };
         /** @description The answer this decision is about, as the agent wrote it and as it will be published if it is approved. Nothing is added to it afterwards: what is read here is what the person who asked will read. */
         TicketAnswerEvidence: {
@@ -9948,6 +10029,31 @@ export interface operations {
             };
         };
     };
+    listNoticeDestinations: {
+        parameters: {
+            query: {
+                company: string;
+                area: string;
+                agent?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rooms, sorted by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeDestinations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     getAgentTrust: {
         parameters: {
             query?: {
@@ -10574,6 +10680,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepContent"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRunNotices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run's notices, oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunNotices"];
                 };
             };
             404: components["responses"]["NotFound"];
@@ -13507,8 +13636,8 @@ export interface operations {
                      */
                     allowedMentions?: components["schemas"]["AllowedMention"][];
                     ticket?: components["schemas"]["TicketRule"];
-                    /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. */
-                    wants?: ("parked" | "failed" | "finished" | "drifted")[];
+                    /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. notice is a room that receives what agents choose to tell it with $fuseone.notify (NT-022); it is never a default, and a room that wants only notice hears about no run. */
+                    wants?: ("parked" | "failed" | "finished" | "drifted" | "notice")[];
                     /** @default true */
                     enabled?: boolean;
                 };

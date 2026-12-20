@@ -45,6 +45,10 @@ func envelopeOf(start Start, called []domain.ToolID) gate.Pack {
 
 func envelopeForState(start Start, state State) gate.Pack {
 	pack := withoutTool(envelopeOf(start, state.Called), domain.ToolMemorySuggest)
+	// The notice is never in the pack by placement alone: a step reaching it,
+	// or an agent with no steps, would offer it without a room or inside a
+	// ticket run. offersNotify below is the only way in.
+	pack = withoutTool(pack, domain.ToolNotify)
 	// A run opened from a ticket can always answer it. Answering is why that
 	// run exists, and leaving it to a step's declared reach made the tool
 	// something an author has to both grant and place: forgetting the second
@@ -63,6 +67,9 @@ func envelopeForState(start Start, state State) gate.Pack {
 			pack = gate.NewPack(append(pack.Tools(), tool)...)
 		}
 	}
+	if offersNotify(start, state) {
+		pack = gate.NewPack(append(pack.Tools(), domain.ToolNotify)...)
+	}
 	if start.MemoryLearning.Enabled() {
 		pack = gate.NewPack(append(pack.Tools(), domain.ToolMemoryFind, domain.ToolMemorySuggest)...)
 	}
@@ -70,6 +77,15 @@ func envelopeForState(start Start, state State) gate.Pack {
 		return pack
 	}
 	return gate.NewPack(append(pack.Tools(), domain.ToolContextRead)...)
+}
+
+// offersNotify is whether this run may be offered $fuseone.notify (NT-022):
+// declared in the frozen pack, sealed with a room to notify, and not a
+// governed ticket run, whose one way out is answering its ticket.
+func offersNotify(start Start, state State) bool {
+	return start.Pack.Allows(domain.ToolNotify) &&
+		len(state.NoticeDestinations) > 0 &&
+		!state.Ticket.Ref.Valid()
 }
 
 func withoutTool(pack gate.Pack, remove domain.ToolID) gate.Pack {

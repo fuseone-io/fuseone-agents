@@ -294,6 +294,70 @@ Begin with **"what to announce"**. The default is *parked*, *failed* and
 drift in every company — such a room's volume is the sum of all the others.
 Narrow it before saving.
 
+## Agent notices
+
+An agent can post a short notice to a Slack room on its own, with
+`$fuseone.notify`: "two IPs blocked, see the run" to #sec-ops, from a run
+somebody started in another thread or from a schedule. It is the platform's own
+tool, not the Slack MCP server's, and it reaches only rooms an administrator
+opted in.
+
+**Opting a room in.** Under **Integrations → Channels**, edit the conversation
+and tick **Notices from agents** under what to announce. It is never on by
+default. **Only agent notices** does it in one step for a room that should
+start nothing and hear about no run, and keeps the agent the room is bound to.
+The room's scope decides who may use it: agents whose area is inside that
+scope, and only the agent the conversation is bound to, if it is bound to one.
+The agent can be any agent published in the scope, a scheduled one included,
+and binding it also limits the room's other announcements to that agent's
+runs. Before you save, the form names the agents that may post there. A room
+at a company receives notices from every area of it.
+
+**Granting the tool.** In Studio, give the agent `$fuseone.notify`. The tools
+panel then lists, by name, the rooms a run would be offered now, or says why
+there are none. A run is given that list when it starts and can pick only from
+it: the agent names a room, never a Slack id, a thread or a person.
+
+**It posts without asking anyone, even in Copilot.** A notice is a guarded
+write: the approval that untrusted input and Copilot ask for is waived,
+because the tool itself refuses anything outside these limits, and no approval
+can release a refused notice:
+
+- a room from the run's list that still takes notices when it is queued and
+  again when it is posted;
+- 1 to 3,000 characters of plain text, newlines allowed;
+- no run that read something marked `secret`, and no text that is certainly a
+  credential;
+- not in a governed ticket run, which answers its ticket instead;
+- at most 5 notices per run and 200 per room per UTC day, across agents.
+
+Policies still govern it: a policy that denies `$fuseone.notify` blocks it, and
+one that escalates sends it to a person like any other write, who sees the
+connection and conversation the notice is bound to. A later ordinary
+write in the same run still stops for approval.
+
+**What the room sees.** A header the platform writes, naming the agent and
+linking its run, then the agent's words as a quote. Nothing in the words acts
+as Slack markup: a raw mention, `@channel` or link is shown, not followed, and
+link previews are off. The only way to call somebody is
+`{{mention:ID}}` for a person or group in the room's allowed mentions, and
+only one the room allowed both when the notice was queued and when it is
+posted: a person added in between is not called.
+
+**Delivery.** The agent is told the notice was *queued*; it is posted within
+seconds. A failed post is retried from one minute, doubling to two hours, for
+24 hours. Revoking the room stops anything still waiting. If Slack accepts a
+post and the answer is lost, the retry can post it twice. A refusal appears in
+the run's trail, as the call's result. What happens after the notice is queued
+appears beside the trail, under **Notices**: queued, retrying, posted, or not
+posted with the reason. Each failure is also counted in the channel figures,
+under *notices delivered*.
+
+**What it cannot promise.** The words come from a run that may have read
+untrusted content: a notice can carry a false claim or a misleading link, and
+whoever reads it reads it at once. The room and the header limit who sees it and
+say who wrote it; they do not make it true.
+
 ## Telling the people who may decide, privately
 
 A conversation that is told about parked runs can also send the same request as

@@ -287,7 +287,8 @@ func (s *Server) PutConversation(
 	// administration strips one on the way in. Checking it here would send
 	// somebody to publish an agent into a scope nothing can be published to.
 	if agent != "" && !scope.IsInstallation() {
-		reason, err := s.refuseConversationAgent(ctx, agent, scope)
+		starts := channel.StartsFromMentions(mode) || channel.StartsFromWatch(mode) || channel.StartsTickets(mode)
+		reason, err := s.refuseConversationAgent(ctx, agent, scope, starts)
 		if err != nil {
 			return nil, err
 		}
@@ -357,7 +358,7 @@ func badConversation(reason string) openapi.PutConversation400ApplicationProblem
 }
 
 func (s *Server) refuseConversationAgent(
-	ctx context.Context, agent domain.AgentID, scope domain.Scope,
+	ctx context.Context, agent domain.AgentID, scope domain.Scope, starts bool,
 ) (string, error) {
 	if s.agents == nil {
 		return "", nil
@@ -376,6 +377,11 @@ func (s *Server) refuseConversationAgent(
 	for _, one := range published {
 		if one.ID != agent {
 			continue
+		}
+		// A room that starts nothing binds its agent only to limit who may
+		// post there (NT-022), so a scheduled reporter qualifies.
+		if !starts {
+			return "", nil
 		}
 		for _, trigger := range one.Triggers {
 			if trigger.Type == spec.TriggerChannel {

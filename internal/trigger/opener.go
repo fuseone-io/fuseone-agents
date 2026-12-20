@@ -99,6 +99,8 @@ type Opener struct {
 	candidates Candidates
 	// threads resolves a rehearsal's conversation (open_rehearsal.go).
 	threads Threads
+	// notices lists the rooms a run may notify (open_notice.go).
+	notices NoticeRooms
 }
 
 func NewOpener(ledger Ledger, registry Registry, clock Clock) *Opener {

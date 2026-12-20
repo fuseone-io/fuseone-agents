@@ -89,6 +89,9 @@ nothing but this call ever learns it.
 func (p *Poster) PostPlaced(
 	ctx context.Context, c channel.Conversation, m channel.Message,
 ) (channel.Placement, error) {
+	if m.Event == channel.EventNotice {
+		return p.call(ctx, "/chat.postMessage", noticePost(c, m))
+	}
 	if m.Answer != "" {
 		// The run's own words, not a card about them. Unfurls stay off for
 		// the same reason SayOutcome keeps them off: content from a run must

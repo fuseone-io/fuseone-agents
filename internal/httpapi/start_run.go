@@ -93,6 +93,9 @@ func (s *Server) opener() *trigger.Opener {
 		// way of starting a run open would be a stop somebody trusts once.
 		opener = opener.WithStops(s.stops)
 	}
+	if s.noticeRooms != nil {
+		opener = opener.WithNoticeRooms(s.noticeRooms)
+	}
 	if s.pauses != nil {
 		// Including the button. If a person could run a paused agent by
 		// pressing something, "paused" would mean "does not run by itself",

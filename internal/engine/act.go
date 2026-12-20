@@ -113,7 +113,7 @@ func (r *Runner) act(ctx context.Context, state State, start Start, p Proposal) 
 	p.contractDigest = approvalBinding(r.deps.Tools, Call{
 		RunID: start.RunID, Scope: start.Scope, AgentID: start.AgentID,
 		Tool: p.Tool, Args: p.Args, OnBehalfOf: start.OnBehalfOf,
-		Ticket: state.Ticket,
+		Ticket: state.Ticket, NoticeDestinations: state.NoticeDestinations,
 	})
 	effect := r.effectOf(p.Tool)
 	p = r.placed(p)
@@ -319,6 +319,7 @@ func (r *Runner) refused(
 			AgentID: start.AgentID, Tool: p.Tool, Args: p.Args,
 			ContractDigest: p.contractDigest, OnBehalfOf: start.OnBehalfOf,
 			Ticket: state.Ticket, At: r.deps.Clock.Now(), Labels: state.Labels.Clone(),
+			NoticeDestinations: state.NoticeDestinations,
 		})
 		if err != nil {
 			return Status{}, err
@@ -554,18 +555,19 @@ func (r *Runner) invoke(
 		Scope:   start.Scope,
 		AgentID: start.AgentID,
 		Tool:    p.Tool, Args: p.Args,
-		ContractDigest:   p.contractDigest,
-		ApprovalEvidence: p.approvalEvidence,
-		ApprovalAtSeq:    p.approvalAtSeq,
-		DecidedBy:        p.decidedBy,
-		OnBehalfOf:       start.OnBehalfOf,
-		IdemKey:          idemKey,
-		ContextArtifacts: state.ContextArtifacts,
-		Ticket:           state.Ticket,
-		At:               r.deps.Clock.Now(),
-		Labels:           state.Labels.Clone(),
-		MemoryLearning:   start.MemoryLearning.Normalize(),
-		Rehearsal:        start.Rehearsal,
+		ContractDigest:     p.contractDigest,
+		ApprovalEvidence:   p.approvalEvidence,
+		ApprovalAtSeq:      p.approvalAtSeq,
+		DecidedBy:          p.decidedBy,
+		OnBehalfOf:         start.OnBehalfOf,
+		IdemKey:            idemKey,
+		ContextArtifacts:   state.ContextArtifacts,
+		NoticeDestinations: state.NoticeDestinations,
+		Ticket:             state.Ticket,
+		At:                 r.deps.Clock.Now(),
+		Labels:             state.Labels.Clone(),
+		MemoryLearning:     start.MemoryLearning.Normalize(),
+		Rehearsal:          start.Rehearsal,
 	}
 	// A rehearsal's call, or a replayed case's, asks no tool layer to get ready: nothing
 	// will reach one.
@@ -703,6 +705,11 @@ func firstNonEmpty(values ...string) string {
 	}
 	return ""
 }
+
+// ArgsDigest is the digest the trail records for a call's arguments, for a
+// reader that has to show those arguments only if they are still the ones
+// recorded.
+func ArgsDigest(b []byte) string { return digest(b) }
 
 func digest(b []byte) string {
 	sum := sha256.Sum256(b)

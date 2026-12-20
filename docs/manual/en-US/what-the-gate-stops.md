@@ -54,6 +54,13 @@ where the text came from.
 The mark is not lost along the way. If a marked run triggers another, the
 second is born marked. Composing two steps does not launder the origin.
 
+A few of the platform's own writes are exempt, because the tool bounds the
+worst thing a convinced agent could do with them: claiming a card, linking the
+run's own pull request, suggesting a memory for review, and posting an agent
+notice to a room that opted in. The trail records which one let a write
+through. An exempt write does not clear the mark: the next ordinary write in
+the run still stops.
+
 Company and area marks are stricter than ordinary taint: they are data
 barriers. The run must live in a scope allowed to carry that data. See
 [Data labels and barriers](data-barriers.md).

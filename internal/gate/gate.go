@@ -41,10 +41,11 @@ const (
 // change, even when the rule names stay the same.
 //
 // v7 adds checkScope (NT-019). v8 judges it by the tool's reach: its origin,
-// or an area it is shared with (NT-020). The version reaches every decision as
+// or an area it is shared with (NT-020). v9 waives taint, the write rule and
+// Copilot for $fuseone.notify, a guarded write (NT-022). The version reaches every decision as
 // Decision.Builtin, on its own: the policy hash names the authored set and
 // WithPolicies replaces the built-in one with it.
-const policyVersion = "builtin/v8"
+const policyVersion = "builtin/v9"
 
 // result is a check's answer: a verdict plus why.
 type result struct {

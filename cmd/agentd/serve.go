@@ -34,6 +34,7 @@ import (
 	"github.com/fuseone/agents/internal/known"
 	"github.com/fuseone/agents/internal/ledger"
 	"github.com/fuseone/agents/internal/memory"
+	"github.com/fuseone/agents/internal/notify"
 	"github.com/fuseone/agents/internal/policy"
 	"github.com/fuseone/agents/internal/regression"
 	"github.com/fuseone/agents/internal/scope"
@@ -156,7 +157,7 @@ func serve(args []string) error {
 			WithChannelListing(drivers).
 			WithCompanies(admin.NewCompanies(identity.pool)).
 			WithAdministration(curator,
-				workitem.NewToolList(memory.NewToolList(connectortools.NewToolList(curator, connectorSettings))),
+				notify.NewToolList(workitem.NewToolList(memory.NewToolList(connectortools.NewToolList(curator, connectorSettings)))),
 				integrations).
 			// What a ruling judged, for the second look at a tool its server
 			// changed since.
@@ -165,6 +166,11 @@ func serve(args []string) error {
 			// back at this installation's address.
 			WithMCPSignIn(mcpSignIn(integrations, *baseURL)).
 			WithConnectorInstances(connectorInstances).
+			// The rooms a run started from the console may notify (NT-022).
+			WithNoticeRooms(channel.NewConfigured(store)).
+			// What became of each notice a run queued, from the queue the
+			// worker posts from (NT-022).
+			WithNotices(notify.NewPostgres(identity.pool)).
 			WithAgents(spec.NewRegistry(identity.pool)).
 			// The stages a version declares, read one version at a time.
 			WithDefinitions(spec.NewRegistry(identity.pool)).

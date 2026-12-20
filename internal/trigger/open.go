@@ -93,6 +93,11 @@ func (o *Opener) Open(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
+	notices, err := o.noticeDestinationsFor(ctx, req, published)
+	if err != nil {
+		return Result{}, err
+	}
+
 	runID := newRunID(published.ID, o.clock.Now(), req.IdemKey)
 
 	started := func(inputRef string) domain.Step {
@@ -110,15 +115,16 @@ func (o *Opener) Open(ctx context.Context, req Request) (Result, error) {
 				Trigger: req.Trigger, InputRef: inputRef,
 				Simulated: req.Simulation != "", Simulation: req.Simulation,
 				Case: req.Case, DatasetVersion: req.DatasetVersion, Origin: req.Origin, Ticket: ticket,
-				ContextArtifacts: cloneContextArtifacts(req.ContextArtifacts),
-				SourceRun:        req.SourceRun,
-				Chain:            req.Chain,
-				WorkItem:         workItem,
-				Experiment:       req.Experiment,
-				ExperimentConfig: experimentConfig,
-				SealID:           req.SealID,
-				Rehearsal:        req.Rehearsal,
-				AuthoringThread:  thread,
+				ContextArtifacts:   cloneContextArtifacts(req.ContextArtifacts),
+				NoticeDestinations: notices,
+				SourceRun:          req.SourceRun,
+				Chain:              req.Chain,
+				WorkItem:           workItem,
+				Experiment:         req.Experiment,
+				ExperimentConfig:   experimentConfig,
+				SealID:             req.SealID,
+				Rehearsal:          req.Rehearsal,
+				AuthoringThread:    thread,
 
 				ExperimentRepetitions: req.ExperimentRepetitions,
 			}),

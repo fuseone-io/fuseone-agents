@@ -293,6 +293,73 @@ combinado*, e nesse escopo isso significa toda parada, toda falha e todo drift
 de toda empresa — o volume de uma sala dessas é a soma de todas as outras.
 Estreite antes de salvar.
 
+## Avisos de agentes
+
+Um agente pode postar um aviso curto numa sala do Slack por conta própria, com
+`$fuseone.notify`: "dois IPs bloqueados, veja o run" no #sec-ops, a partir de um
+run que alguém pediu em outra thread ou de um agendamento. É uma ferramenta da
+própria plataforma, não do servidor MCP do Slack, e só alcança salas que um
+administrador habilitou.
+
+**Habilitar uma sala.** Em **Integrações → Canais**, edite a conversa e marque
+**Avisos de agentes** em o que anunciar. Nunca vem ligado. **Só avisos de
+agentes** faz isso num passo, para uma sala que não deve iniciar nada nem ouvir
+sobre run nenhum, e mantém o agente ao qual a sala está vinculada. O escopo da
+sala decide quem pode usá-la: agentes cuja área está dentro desse escopo e, se
+a conversa estiver vinculada a um agente, só ele. Antes de salvar, o formulário
+mostra quais agentes podem postar ali. O agente pode ser qualquer um publicado
+no escopo, inclusive um agendado, e vinculá-lo também limita os outros anúncios
+da sala aos runs desse agente. Uma sala configurada numa empresa recebe
+avisos de todas as áreas dela.
+
+**Conceder a ferramenta.** No Studio, dê ao agente `$fuseone.notify`. O painel
+de ferramentas passa a listar, pelo nome, as salas que um run receberia agora,
+ou diz por que não há nenhuma. O run recebe essa lista quando começa e só pode
+escolher dela: o agente nomeia uma sala, nunca um id do Slack, uma thread ou uma
+pessoa.
+
+**Posta sem pedir a ninguém, mesmo em Copiloto.** Um aviso é uma escrita
+protegida: a aprovação que conteúdo não confiável e o Copiloto pedem é
+dispensada, porque a própria ferramenta recusa tudo fora destes limites, e
+nenhuma aprovação libera um aviso recusado:
+
+- uma sala da lista do run que ainda aceite avisos quando ele entra na fila e
+  de novo quando é postado;
+- de 1 a 3.000 caracteres de texto simples, com quebras de linha;
+- nenhum run que tenha lido algo marcado `secret`, e nenhum texto que seja com
+  certeza uma credencial;
+- nada em run de chamado governado, que responde ao próprio chamado;
+- no máximo 5 avisos por run e 200 por sala por dia UTC, somando os agentes.
+
+As políticas continuam valendo: uma política que nega `$fuseone.notify`
+bloqueia o aviso, e uma que escala manda para uma pessoa como qualquer outra
+escrita, e essa pessoa vê a conexão e a conversa às quais o aviso está
+vinculado. Uma escrita comum depois, no mesmo run, continua parando para
+aprovação.
+
+**O que a sala vê.** Um cabeçalho escrito pela plataforma, com o agente e o
+link do run, e depois as palavras do agente como citação. Nada nas palavras age
+como marcação do Slack: uma menção crua, `@channel` ou link aparece como texto,
+e a prévia de links fica desligada. O único jeito de chamar alguém é
+`{{mention:ID}}` para uma pessoa ou grupo das menções permitidas da sala, e
+só quem a sala permitia tanto quando o aviso entrou na fila quanto quando é
+postado: alguém incluído no meio do caminho não é chamado.
+
+**Entrega.** O agente fica sabendo que o aviso entrou na *fila*; ele é postado
+em segundos. Uma postagem que falha é tentada de novo a partir de um minuto,
+dobrando até duas horas, por 24 horas. Desabilitar a sala interrompe o que
+ainda estiver esperando. Se o Slack aceitar a postagem e a resposta se perder,
+a nova tentativa pode postar duas vezes. Uma recusa aparece na trilha do run,
+como resultado da chamada. O que acontece depois que o aviso entra na fila
+aparece ao lado da trilha, em **Avisos**: na fila, tentando de novo, postado,
+ou não postado com o motivo. Cada falha também entra nos números do canal, em
+*notices delivered*.
+
+**O que não dá para prometer.** As palavras vêm de um run que pode ter lido
+conteúdo não confiável: um aviso pode trazer uma afirmação falsa ou um link
+enganoso, e quem lê, lê na hora. A sala e o cabeçalho limitam quem vê e dizem
+quem escreveu; não tornam o texto verdadeiro.
+
 ## Avisar em particular quem pode decidir
 
 Uma conversa avisada sobre runs parados pode, além do card no canal, mandar o

@@ -3,6 +3,8 @@ import { PropertiesSheetBody } from "@/components/shared/properties-sheet";
 import { saysAnswers } from "@/features/channels/allowed-mentions";
 import { ConversationAllowedMentionsField } from "@/features/channels/conversation-allowed-mentions-field";
 import { ConversationAgentField } from "@/features/channels/conversation-agent-field";
+import { ConversationNoticeAgentField } from "@/features/channels/conversation-notice-agent-field";
+import { ConversationNoticeReach } from "@/features/channels/conversation-notice-reach";
 import {
   startsFromMentions,
   startsTickets,
@@ -44,6 +46,12 @@ export function ConversationFormFields({
       {!reportsOnly && <ConversationModeField form={form} mode={mode} />}
       {!startsNothing && (
         <ConversationAgentField form={form} mode={mode} scope={scope} />
+      )}
+      {startsNothing && !reportsOnly && form.watch("wants").includes("notice") && (
+        <ConversationNoticeAgentField form={form} scope={scope} />
+      )}
+      {form.watch("wants").includes("notice") && (
+        <ConversationNoticeReach form={form} scope={scope} />
       )}
       {!reportsOnly && startsFromMentions(mode) && (
         <ConversationThreadContextField form={form} />

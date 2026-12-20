@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ApprovalEvidenceView } from "@/features/approvals/approval-evidence";
+import { useApprovalEvidence } from "@/features/approvals/api";
 import { ConfirmAction } from "@/features/runs/confirm-action";
 import { useDecideApproval } from "@/features/runs/api";
 import type { PendingApproval } from "@/lib/api/client";
@@ -23,6 +25,9 @@ export function TraceActions({
 }) {
   const { t } = useTranslation();
   const decide = useDecideApproval(runId);
+  // Approved here as in the inbox: beside its evidence, and not before it is
+  // read. Refusing needs none.
+  const evidence = useApprovalEvidence(runId, approval.atSeq);
 
   const submit = (approved: boolean) =>
     decide.mutate(
@@ -38,22 +43,30 @@ export function TraceActions({
     );
 
   return (
-    <div className="flex gap-2">
-      <ConfirmAction
-        label={t("runs.approve")}
-        title={t("runs.approveThis")}
-        description={t("approvals.willRunNamed", { tool: approval.tool })}
-        disabled={decide.isPending}
-        onConfirm={() => submit(true)}
+    <div className="grid gap-2">
+      <ApprovalEvidenceView
+        evidence={evidence.data}
+        loading={evidence.isLoading}
+        failed={evidence.isError}
+        onRetry={() => void evidence.refetch()}
       />
-      <Button
-        variant="outline"
-        className="h-[34px] flex-1"
-        disabled={decide.isPending}
-        onClick={() => submit(false)}
-      >
-        {t("runs.refuse")}
-      </Button>
+      <div className="flex gap-2">
+        <ConfirmAction
+          label={t("runs.approve")}
+          title={t("runs.approveThis")}
+          description={t("approvals.willRunNamed", { tool: approval.tool })}
+          disabled={decide.isPending || evidence.isLoading || evidence.isError}
+          onConfirm={() => submit(true)}
+        />
+        <Button
+          variant="outline"
+          className="h-[34px] flex-1"
+          disabled={decide.isPending}
+          onClick={() => submit(false)}
+        >
+          {t("runs.refuse")}
+        </Button>
+      </div>
     </div>
   );
 }

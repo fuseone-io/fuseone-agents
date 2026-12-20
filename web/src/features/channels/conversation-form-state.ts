@@ -77,6 +77,10 @@ export function conversationInput(
   const reportsOnly = values.scope === INSTALLATION_SCOPE;
   const mode = reportsOnly ? "announce" : values.mode;
   const startsNothing = reportsOnly || mode === "announce";
+  // A notice room keeps its agent though it starts nothing: the binding is
+  // the one limit on who may post there (NT-022). Not on the installation,
+  // whose agent ids would belong to no company.
+  const keepsAgent = !startsNothing || (!reportsOnly && values.wants.includes("notice"));
   return {
     channel,
     conversation: values.conversation.trim(),
@@ -98,7 +102,7 @@ export function conversationInput(
         ? values.attachments
         : false,
     sources: startsFromWatch(mode) ? splitSources(values.sources) : undefined,
-    agent: startsNothing ? undefined : values.agent.trim() || undefined,
+    agent: keepsAgent ? values.agent.trim() || undefined : undefined,
     ticket: startsTickets(mode)
       ? {
           openFrom: values.ticketOpenFrom,

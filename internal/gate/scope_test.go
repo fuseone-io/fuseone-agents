@@ -95,7 +95,7 @@ func TestEvaluate_namesTheBuiltinChecks_onEveryVerdictAndWhateverThePolicySet(t 
 // is a change somebody makes on purpose, here, and not by accident.
 func TestBuiltinVersion_isPinned(t *testing.T) {
 	t.Parallel()
-	const pinned = "sha256:a64b39b2e0ef99a9"
+	const pinned = "sha256:08d5ffd8f1cc2c9f"
 	if got := BuiltinVersion(); got != pinned {
 		t.Errorf("BuiltinVersion = %q; update the pin with a policyVersion bump when the checks change", got)
 	}

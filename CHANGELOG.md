@@ -30,6 +30,28 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Granting `$fuseone.notify` means real posts, even in Copilot.** A notice is a guarded write:
+  it skips the approval untrusted input and Copilot ask for, and the tool's own limits bound it
+  (NT-022). No room takes notices until an administrator ticks *Notices from agents* on it, and
+  no agent has the tool until an author grants it. Policies that deny or escalate it still apply.
+- **Gate decisions record `builtin/v9`.** The built-in rules changed meaning for the notice, so
+  decisions taken from this version name the new rules.
+- **Migration 0133** adds the notice queue and its quotas. Rolling back to 0.164.0 leaves the
+  tables unread: queued notices are not posted, and nothing else changes.
+
+### Added
+
+- Agent notices (NT-022). An agent granted `$fuseone.notify` can post a short notice to a Slack
+  room an administrator opted in: the room is chosen by name from a list sealed when the run
+  starts, the platform writes a header naming the agent and its run, and the words are quoted
+  with no markup acting and previews off. At most 5 per run and 200 per room per UTC day. A
+  notice is refused in a ticket run, after a `secret` read, or when it is certainly a credential,
+  and it is retried for 24 hours if Slack refuses it. A conversation can take *Notices from
+  agents*, or *Only agent notices*; Studio lists the rooms the tool reaches. Refusals and failures
+  are counted in the channel figures under *notices queued* and *notices delivered*.
+
 ### Changed
 
 - A gate decision that lets one of the platform's own guarded writes through after untrusted

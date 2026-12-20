@@ -11,8 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/engine"
+	"github.com/fuseone/agents/internal/settings"
 	"github.com/fuseone/agents/internal/spec"
 	"github.com/fuseone/agents/internal/trigger"
 )
@@ -52,14 +54,7 @@ func startCmd(args []string) error {
 	}
 	defer pool.Close()
 
-	// The version is resolved from the registry rather than accepted as an
-	// argument: a run pinned to a version nobody published is a run nobody
-	// can reproduce.
-	opener := trigger.NewOpener(store, spec.NewRegistry(pool), engine.SystemClock{}).
-		WithPauses(spec.NewState(pool)).
-		// Including the command line. A stop honoured everywhere except the
-		// terminal is one somebody works around without meaning to.
-		WithStops(admin.NewStops(pool))
+	opener := cliOpener(store, pool)
 
 	key := *runID
 	if key == "" {
@@ -80,4 +75,20 @@ func startCmd(args []string) error {
 
 	fmt.Printf("%s  agent=%s created=%v\n", opened.RunID, *agent, opened.Created)
 	return nil
+}
+
+// cliOpener is how the command line opens a run, built here so a journey test
+// opens one the same way.
+//
+// The version is resolved from the registry rather than accepted as an
+// argument: a run pinned to a version nobody published is a run nobody can
+// reproduce.
+func cliOpener(store Store, pool *pgxpool.Pool) *trigger.Opener {
+	return trigger.NewOpener(store, spec.NewRegistry(pool), engine.SystemClock{}).
+		WithPauses(spec.NewState(pool)).
+		// Including the command line. A stop honoured everywhere except the
+		// terminal is one somebody works around without meaning to.
+		WithStops(admin.NewStops(pool)).
+		// The rooms a run may notify, as every other way a run starts (NT-022).
+		WithNoticeRooms(channel.NewConfigured(settings.NewStore(pool, nil)))
 }

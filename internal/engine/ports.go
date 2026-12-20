@@ -210,6 +210,9 @@ type Call struct {
 	// ContextArtifacts is the event-supplied contract this run may retrieve
 	// through the platform-owned context reader.
 	ContextArtifacts []domain.ContextArtifact
+	// NoticeDestinations are the rooms sealed when the run started, the only
+	// names $fuseone.notify resolves (NT-022).
+	NoticeDestinations []domain.NoticeDestination
 	// Ticket is the platform-sealed support request revision this effect may
 	// advance. It is a value so a tool cannot mutate the runner's folded state.
 	Ticket domain.TicketContext

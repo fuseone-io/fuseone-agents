@@ -6,8 +6,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
+	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/engine"
 	"github.com/fuseone/agents/internal/httpapi"
+	"github.com/fuseone/agents/internal/settings"
 	"github.com/fuseone/agents/internal/spec"
 	"github.com/fuseone/agents/internal/trigger"
 	"github.com/fuseone/agents/internal/vault"
@@ -38,7 +40,10 @@ func webhookDoor(pool *pgxpool.Pool, store Store, v *vault.Vault) *httpapi.Hooks
 			// too. One honoured by the console and not by an inbound hook
 			// is a stop that quietens the half nobody is watching.
 			WithStops(admin.NewStops(pool)).
-			WithStages(spec.NewState(pool)),
+			WithStages(spec.NewState(pool)).
+			// The rooms a run may notify (NT-022). Conversations hold no
+			// credential, so reading them needs no vault.
+			WithNoticeRooms(channel.NewConfigured(settings.NewStore(pool, v))),
 		slog.Default(),
 	)
 }

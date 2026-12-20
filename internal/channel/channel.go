@@ -46,6 +46,10 @@ const (
 	// about the world moving rather than about work in progress, and it is
 	// the reason anybody keeps a corpus in an installation nobody watches.
 	EventDrifted Event = "drifted"
+	// EventNotice is a room that receives what an agent chose to tell it
+	// with $fuseone.notify (NT-022). Not a run's state: the agent says it,
+	// and only to a room that asked by name. Never a default.
+	EventNotice Event = "notice"
 )
 
 /*
@@ -61,7 +65,7 @@ fan-out does not offer.
 */
 func KnownEvent(e Event) bool {
 	switch e {
-	case EventParked, EventFailed, EventFinished, EventDrifted:
+	case EventParked, EventFailed, EventFinished, EventDrifted, EventNotice:
 		return true
 	}
 	return false
@@ -235,6 +239,10 @@ type Message struct {
 	// level and the answer as a reply in its thread; the agent formatted,
 	// and where it posts stays the channel layer's decision (#165).
 	Headline string
+	// NoticeText is an agent's notice, as the model wrote it (NT-022). Only
+	// EventNotice carries it, and the driver renders it as a quote under the
+	// platform's own header, never as markup.
+	NoticeText string
 }
 
 /*

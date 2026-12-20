@@ -77,6 +77,11 @@ type RunStartedPayload struct {
 	// $fuseone.context.read; it is not content and not an invitation to fetch
 	// arbitrary source-run bytes.
 	ContextArtifacts []ContextArtifact `json:"context_artifacts,omitempty"`
+	// NoticeDestinations are the rooms this run may notify through
+	// $fuseone.notify, as they stood when it started (NT-022). The list decides
+	// what the model is offered; every notice is still checked against the
+	// room's current configuration when it is queued and before it is sent.
+	NoticeDestinations []NoticeDestination `json:"notice_destinations,omitempty"`
 	// SourceRun names the recorded run whose input seeded this one, when an
 	// operator opened it from that run (#16). By id only: the source's
 	// approvals, reservations and outcome are its own, and nothing of them

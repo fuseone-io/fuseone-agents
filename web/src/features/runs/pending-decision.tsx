@@ -11,6 +11,8 @@ import {
 } from "@/features/runs/decision-arguments";
 import { DecisionFacts } from "@/features/runs/decision-facts";
 import { useDecideApproval, useStepContent } from "@/features/runs/api";
+import { ApprovalEvidenceView } from "@/features/approvals/approval-evidence";
+import { useApprovalEvidence } from "@/features/approvals/api";
 import { formatRelative } from "@/lib/format";
 import { explainRule } from "@/lib/gate-rules";
 import type { PendingApproval, Step } from "@/lib/api/client";
@@ -49,6 +51,9 @@ export function PendingDecision({
   const { t } = useTranslation();
   const decide = useDecideApproval(runId);
   const content = useStepContent(runId, approval.atSeq);
+  // What the inbox shows before a decision, shown here too: a notice's room,
+  // an inspected subscription. Approving waits for it; refusing never does.
+  const evidence = useApprovalEvidence(runId, approval.atSeq);
 
   const submit = (approved: boolean) => {
     decide.mutate(
@@ -116,6 +121,12 @@ export function PendingDecision({
             <DecisionArguments body={content.data?.content} />
           )}
           <DecisionProvenance labels={labelsOf(step)} />
+          <ApprovalEvidenceView
+            evidence={evidence.data}
+            loading={evidence.isLoading}
+            failed={evidence.isError}
+            onRetry={() => void evidence.refetch()}
+          />
         </div>
 
         <div className="flex flex-col gap-2.5 p-4">
@@ -125,7 +136,7 @@ export function PendingDecision({
               label={t("runs.approve")}
               title={t("runs.approveThis")}
               description={t("approvals.willRunNamed", { tool: approval.tool })}
-              disabled={decide.isPending}
+              disabled={decide.isPending || evidence.isLoading || evidence.isError}
               onConfirm={() => submit(true)}
             />
             <Button

@@ -12,13 +12,13 @@ import (
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/connectortools"
-	"github.com/fuseone/agents/internal/contextshare"
 	effectdedupe "github.com/fuseone/agents/internal/dedupe"
 	"github.com/fuseone/agents/internal/egress"
 	"github.com/fuseone/agents/internal/engine"
 	"github.com/fuseone/agents/internal/known"
 	"github.com/fuseone/agents/internal/ledger"
 	"github.com/fuseone/agents/internal/memory"
+	"github.com/fuseone/agents/internal/notify"
 	"github.com/fuseone/agents/internal/policy"
 	"github.com/fuseone/agents/internal/settings"
 	"github.com/fuseone/agents/internal/spec"
@@ -229,11 +229,7 @@ func (p *workerParts) deps(gate engine.Gate, metrics *worker.MetricsRegistry) en
 		tools = p.native
 		catalog = p.native
 	}
-	contextTools := contextshare.New(tools, catalog, p.content)
-	memoryTools := memory.NewLayer(contextTools, contextTools, p.content, p.memory).WithMetrics(metrics)
-	// Outermost, so no layer below — and no server — is ever asked to run
-	// the claim the engine executes itself.
-	claimTools := workitem.NewLayer(memoryTools, memoryTools)
+	claimTools := p.platformLayers(tools, catalog, metrics)
 	deps := engine.Deps{
 		Ledger:  p.store,
 		Gate:    gate,
@@ -273,5 +269,6 @@ func (p *workerParts) toolSchemas() toolSchemas {
 	if p.native != nil {
 		schemas = p.native
 	}
-	return workitem.NewLayer(nil, memory.NewLayer(nil, schemaCatalog{schemas: schemas}, p.content, p.memory))
+	memorySchemas := memory.NewLayer(nil, schemaCatalog{schemas: schemas}, p.content, p.memory)
+	return workitem.NewLayer(nil, notify.NewLayer(nil, memorySchemas, nil, nil, nil))
 }

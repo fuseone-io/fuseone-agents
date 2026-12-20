@@ -39,7 +39,7 @@ func (t ToolID) PlatformOwned() bool {
 func PlatformTools() []ToolID {
 	return []ToolID{
 		ToolContextRead, ToolTicketAnswer, ToolMemoryFind, ToolMemorySuggest,
-		ToolWorkItemClaim, ToolWorkItemLink,
+		ToolWorkItemClaim, ToolWorkItemLink, ToolNotify,
 	}
 }
 

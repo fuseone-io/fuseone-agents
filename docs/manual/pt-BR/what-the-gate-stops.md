@@ -54,6 +54,13 @@ pode até ser convencido. A escrita para do mesmo jeito, porque o que decide nã
 A marca não se perde no caminho. Se uma execução marcada dispara outra, a
 segunda nasce marcada. Compor dois passos não lava a origem.
 
+Algumas escritas da própria plataforma ficam de fora, porque a ferramenta
+limita o pior que um agente convencido conseguiria fazer com elas: reservar um
+card, vincular o pull request do próprio run, sugerir uma memória para revisão
+e postar um aviso de agente numa sala habilitada. A trilha registra qual delas
+deixou a escrita passar. Uma escrita dessas não apaga a marca: a próxima
+escrita comum do run continua parando.
+
 Marcas de empresa e área são mais rígidas que taint comum: elas são barreiras
 de dados. A execução precisa viver em um escopo que pode carregar aquele dado.
 Veja [Labels e barreiras de dados](data-barriers.md).

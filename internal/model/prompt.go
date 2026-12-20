@@ -216,6 +216,9 @@ func prefixStablePlanningNote(in engine.PlanInput, locale string, schemas ToolSc
 	if note := memoryToolsNote(in, schemas, offered); note != "" {
 		notes = append(notes, note)
 	}
+	if note := noticeNote(in, schemas, offered); note != "" {
+		notes = append(notes, note)
+	}
 	if in.Ceiling.Micros > 0 {
 		// The agent's ceiling, not the run's limit: a scope may bind lower,
 		// and only that figure, which moves every call, is the real one.
