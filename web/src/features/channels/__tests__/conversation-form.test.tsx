@@ -201,6 +201,51 @@ describe("conversation configuration", () => {
     expect(saved(requests)).toMatchObject({ mode: "announce", wants: ["notice"] });
   });
 
+  /*
+   * Turning a room to notices only keeps what limits them: the agent it is
+   * bound to, the one agent that may post there, and the people a notice may
+   * call. Dropping either on save would widen the room without saying so.
+   */
+  it("keeps the bound agent and allowed mentions when a room turns to notices only", async () => {
+    const requests: { method: string; url: string; body?: unknown }[] = [];
+    stubApi({ requests });
+    const user = userEvent.setup();
+    renderForm({ ...mentionsConversation, agent: "troubleshooting-sre", allowedMentions: [{ id: "U0123ABCD", label: "Ana" }] });
+
+    await user.click(await screen.findByRole("button", { name: "Só avisos de agentes" }));
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(saved(requests)).toBeDefined());
+    expect(saved(requests)).toMatchObject({
+      mode: "announce", wants: ["notice"], agent: "troubleshooting-sre",
+      allowedMentions: [{ id: "U0123ABCD", label: "Ana" }],
+    });
+  });
+
+  /*
+   * Before saving, a notice room says who may post in it: its agent when it is
+   * bound to one, otherwise every agent in the scope granted the notice tool.
+   */
+  it("names the agents that may post in a notice room before it is saved", async () => {
+    stubApi({ agents: [
+      { agentId: "fraud-sentinel", name: "Fraud Sentinel", tools: ["$fuseone.notify"] },
+      { agentId: "kb-writer", name: "KB Writer", tools: ["kb.search"] },
+    ] });
+    renderForm({ ...mentionsConversation, mode: "announce", wants: ["notice"] });
+
+    expect(await screen.findByText("Podem postar aqui: Fraud Sentinel.")).toBeInTheDocument();
+  });
+
+  it("names only the bound agent when a notice room is bound to one", async () => {
+    stubApi({ agents: [
+      { agentId: "fraud-sentinel", name: "Fraud Sentinel", tools: ["$fuseone.notify"] },
+      { agentId: "patch-bot", name: "Patch Bot", tools: ["$fuseone.notify"] },
+    ] });
+    renderForm({ ...mentionsConversation, mode: "announce", wants: ["notice"], agent: "patch-bot" });
+
+    expect(await screen.findByText("Podem postar aqui: Patch Bot.")).toBeInTheDocument();
+  });
+
   it("sends the private approval choice when a conversation is saved", async () => {
     const requests: { method: string; url: string; body?: unknown }[] = [];
     stubApi({ requests });
