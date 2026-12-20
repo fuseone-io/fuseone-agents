@@ -30,6 +30,16 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.167.0] — 2026-12-20
+
+Classifying a tool can start from what its own MCP server says it does, named as the server's
+word (NT-024). No migration. No rollback floor.
+
+### Upgrade notes
+
+- **Hints travel in the published catalogue.** Rolling back to 0.166.0 ignores them: the
+  console stops offering the server's word, and no ruling changes.
+
 ### Added
 
 - When an MCP server states what a tool does (`readOnlyHint`, `destructiveHint`) and the
@@ -37,9 +47,9 @@ field" is a commit message.
   suggestion, named as the server's (NT-024): read for read-only, write for not destructive,
   destructive for destructive. It is always untrusted, never financial, has no undo, and is not
   offered while the tool has more than one definition on offer; when the dialog's comparison
-  shows another version, an effect it filled is cleared for the person to choose. `GET /admin/tools` carries it as `serverSuggested`, apart from
-  `suggested`. Hints stay out of the definition digest; rediscovery refreshes them and keeps the
-  ruling. No migration. No rollback floor.
+  shows another version, an effect it filled is cleared for the person to choose.
+  `GET /admin/tools` carries it as `serverSuggested`, apart from `suggested`. Hints stay out of
+  the definition digest; rediscovery refreshes them and keeps the ruling.
 - Accepting suggestions in bulk asks for confirmation whenever the batch holds a server's word,
   listing each tool with its effect and flagging those that would pass without a block.
 
