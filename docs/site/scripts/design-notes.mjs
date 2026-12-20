@@ -28,6 +28,7 @@ export const designDocs = [
   ["NT-021-keycloak-clients.md", "Disabling and re-enabling managed Keycloak clients in one realm, under a person's decision."],
   ["NT-022-guarded-tools-and-notices.md", "Guarded platform writes, and agent notices to a Slack room the area chose."],
   ["NT-023-tools-a-run-can-use.md", "Not offering tools awaiting classification, and keeping reads reachable after their step."],
+  ["NT-024-suggestions-from-server-hints.md", "Suggesting a classification from the hints an MCP server gives its own tools."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,
