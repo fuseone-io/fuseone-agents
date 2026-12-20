@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
+	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
@@ -318,5 +319,47 @@ func TestPutConnectorInstance_unsettledAttempts_answers409CountingThem(t *testin
 	}
 	if conflict.Type == nil || *conflict.Type != string(CodeUnsettledAttempts) || deref(conflict.Attempts) != 2 {
 		t.Errorf("conflict = %+v, want %s counting 2", conflict, CodeUnsettledAttempts)
+	}
+}
+
+// The listing says which areas an instance is shared with, so the console can
+// show it under an area it reaches through sharing (NT-020) — but only the
+// areas the reader configures: a curator of one area learns nothing of the
+// siblings it is also shared with.
+func TestListConnectorInstances_sharedWith_onlyTheAreasTheReaderConfigures(t *testing.T) {
+	t.Parallel()
+	spy := &connectorInstanceSpy{items: []connectortools.ConfiguredInstance{{
+		Instance: connectortools.Instance{
+			Name: "logs", Connector: "elasticsearch", Enabled: true,
+			Scope: domain.Scope{Company: "acme", Area: "cx"}, SharedWith: []domain.AreaID{"fin", "ops"},
+		},
+		ScopeKind: settings.ScopeArea,
+	}}}
+	server := NewServer(ledger.NewMemory(), "test").WithConnectorInstances(spy)
+	curatorOf := func(scope domain.Scope) context.Context {
+		return auth.WithPrincipal(context.Background(), domain.Principal{
+			ID: "usr", Kind: domain.PrincipalUser,
+			Grants: []domain.Grant{{Scope: scope, Role: domain.RoleCurator}},
+		})
+	}
+	for name, tc := range map[string]struct {
+		ctx  context.Context
+		want []string
+	}{
+		"a curator of fin":  {curatorOf(domain.Scope{Company: "acme", Area: "fin"}), []string{"fin"}},
+		"a curator of acme": {curatorOf(domain.Scope{Company: "acme"}), []string{"fin", "ops"}},
+		"the platform":      {as(domain.RoleCurator), []string{"fin", "ops"}},
+	} {
+		resp, err := server.ListConnectorInstances(tc.ctx, openapi.ListConnectorInstancesRequestObject{})
+		if err != nil {
+			t.Fatalf("%s: ListConnectorInstances: %v", name, err)
+		}
+		items := resp.(openapi.ListConnectorInstances200JSONResponse).Items
+		if len(items) != 1 {
+			t.Fatalf("%s: listed %d instances, want 1", name, len(items))
+		}
+		if got := deref(items[0].SharedWith); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: sharedWith = %v, want %v", name, got, tc.want)
+		}
 	}
 }

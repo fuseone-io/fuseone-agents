@@ -87,6 +87,7 @@ func (s *Server) ListConnectorInstances(ctx context.Context, _ openapi.ListConne
 		}
 		item := connectorInstanceResponse(instance)
 		item.Editable = editable
+		item.SharedWith = sharedWithOutput(sharedSeenBy(caller, instance))
 		items = append(items, item)
 	}
 	slices.SortFunc(items, func(a, b openapi.ConnectorInstance) int {

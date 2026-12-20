@@ -9307,6 +9307,14 @@ components:
         elasticsearch: { $ref: '#/components/schemas/ConnectorElasticsearchConfig' }
         evidence: { $ref: '#/components/schemas/ConnectorEvidenceSummary' }
         keycloak: { $ref: '#/components/schemas/ConnectorKeycloakConfig' }
+        sharedWith:
+          type: array
+          items: { type: string }
+          description: >
+            The areas of the instance's company it is shared with (NT-020),
+            limited to those the caller configures: a curator of one area is
+            told whether it is shared with theirs, and nothing of the siblings.
+            Absent when there are none.
 
     ConnectorInstanceDetail:
       type: object

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/fuseone/agents/internal/admin"
+	"github.com/fuseone/agents/internal/connectortools"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 	"github.com/fuseone/agents/internal/settings"
@@ -61,4 +62,21 @@ func conflictFrom(
 		Type: p.Type, Title: p.Title, Status: p.Status, Detail: p.Detail,
 		Agents: agents, Attempts: attempts,
 	}
+}
+
+// sharedSeenBy is the part of an instance's sharing a listing may tell its
+// caller (NT-020): the shared areas they configure, every one for the
+// platform's administration or a curator of the company. A curator of one
+// area learns whether it is shared with theirs, and nothing of the siblings.
+func sharedSeenBy(p domain.Principal, instance connectortools.ConfiguredInstance) []domain.AreaID {
+	if p.Can(permConfigure, adminScope) {
+		return instance.SharedWith
+	}
+	var seen []domain.AreaID
+	for _, area := range instance.SharedWith {
+		if p.Can(permConfigure, domain.Scope{Company: instance.Scope.Company, Area: area}) {
+			seen = append(seen, area)
+		}
+	}
+	return seen
 }
