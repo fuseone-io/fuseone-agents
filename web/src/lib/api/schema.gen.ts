@@ -4325,6 +4325,30 @@ export interface components {
             why: string;
         };
         /**
+         * @description What the tool's own server says about it, turned into a suggestion
+         *     (NT-024). It is the server's word, not the platform's: a server can
+         *     describe a tool that deletes data as read-only. A person decides, as
+         *     with any suggestion.
+         *
+         *     Its own field, never `suggested`, so a console that knows only the
+         *     platform's suggestions never presents this one as the platform's.
+         *     Absent when the platform has a suggestion for the tool, when more
+         *     than one definition of it is on offer, and when the server stated
+         *     nothing the suggestion can be drawn from. Always untrusted, and it
+         *     never names an undo.
+         */
+        ServerSuggestion: {
+            effect: components["schemas"]["Effect"];
+            /** @description Always true. Relaxing taint on a server's own word is what the mark exists to prevent. */
+            untrusted: boolean;
+            hint: components["schemas"]["ServerHint"];
+        };
+        /**
+         * @description The annotation the server stated that the suggestion comes from.
+         * @enum {string}
+         */
+        ServerHint: "readOnly" | "destructive" | "notDestructive";
+        /**
          * @description One ruling of a batch: what `classifyTool` takes for one tool, without
          *     the deduplication, which is each tool's own and set one at a time. The
          *     undo is taken so that accepting a suggestion in bulk keeps the one it
@@ -5101,6 +5125,7 @@ export interface components {
             compensatedBy?: string;
             dedupe?: components["schemas"]["ToolDedupe"];
             suggested?: components["schemas"]["ToolSuggestion"];
+            serverSuggested?: components["schemas"]["ServerSuggestion"];
             /**
              * @description Names the definition on offer right now — the server, the name, the
              *     description and the arguments, hashed.
