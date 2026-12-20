@@ -107,3 +107,66 @@ it("clears a choice on A and B when a refetch now offers A and C", async () => {
   expect(record()).toBeDisabled();
   expect(screen.getByText(/Apareceu outra versão/)).toBeInTheDocument();
 });
+
+it("preserves a chosen effect when versions reorder and disappear", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const bodies: unknown[] = [];
+  let others = ["version-b", "version-c"];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    if (input.method === "GET") {
+      return json({ judged: definition("old"), offered: definition("a"), others: others.map(definition) });
+    }
+    bodies.push(await input.clone().json());
+    return new Response(null, { status: 204 });
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ClassifyDialog tool={listed} tools={[]} onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await screen.findByText(/version-c/);
+  await user.click(effectField());
+  await user.click(screen.getByRole("option", { name: /^leitura/i }));
+  others = ["version-c", "version-b"];
+  await client.invalidateQueries({ queryKey: ["admin", "definition"] });
+  await screen.findByText(/version-c/);
+  expect(record()).toBeEnabled();
+  others = ["version-c"];
+  await client.invalidateQueries({ queryKey: ["admin", "definition"] });
+  await screen.findByText(/2 versões diferentes/);
+  expect(record()).toBeEnabled();
+  await user.click(record());
+  expect(bodies[0]).toMatchObject({ effect: "read", alsoJudged: ["version-c"] });
+});
+
+it.each(["pointer", "keyboard"])("clears an explicit choice of the prefilled effect by %s", async (by) => {
+  const user = userEvent.setup();
+  const { bodies, reveal } = openPending();
+  await user.click(effectField());
+  const selected = screen.getByRole("option", { name: /^escrita/i });
+  expect(selected).toHaveAttribute("data-state", "checked");
+  if (by === "pointer") await user.click(selected);
+  else {
+    expect(selected).toHaveFocus();
+    await user.keyboard("{Enter}");
+  }
+  expect(record()).toBeDisabled();
+  reveal();
+  await screen.findByText(/2 versões diferentes/);
+  await user.click(record());
+  expect(bodies).toEqual([]);
+  expect(record()).toBeDisabled();
+  expect(screen.getByText(/Apareceu outra versão/)).toBeInTheDocument();
+});
+
+it("keeps the prefill if the person dismisses the effect menu without choosing", async () => {
+  const user = userEvent.setup();
+  const { bodies, reveal } = openPending();
+  await user.click(effectField());
+  await user.keyboard("{Escape}");
+  reveal();
+  await screen.findByText(/2 versões diferentes/);
+  await user.click(record());
+  expect(bodies[0]).toMatchObject({ effect: "write", alsoJudged: ["b"] });
+});

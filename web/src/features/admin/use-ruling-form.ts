@@ -69,8 +69,10 @@ export function useRulingForm(tool: Tool | null, offer: RulingOffer, shown: stri
     setLevel(next);
     if (tool) start(startRulingFromTool(tool, next), null);
   };
-  // A new effect is a new choice; the other fields leave the choice alone.
-  const edit = (next: Ruling) => (next.effect !== ruling.effect ? chose(next) : setRuling(next));
+  // A new effect is a new choice, and so is picking the one shown; the other
+  // fields leave the choice alone.
+  const edit = (next: Ruling, chosen = false) =>
+    chosen || next.effect !== ruling.effect ? chose(next) : setRuling(next);
 
   return { ruling, edit, fill: chose, withdrawn, level, switchLevel };
 }
