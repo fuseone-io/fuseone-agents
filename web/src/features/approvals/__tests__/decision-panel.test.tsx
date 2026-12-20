@@ -54,6 +54,26 @@ describe("approval evidence", () => {
     expect(screen.getByRole("button", { name: "Aprovar" })).toBeEnabled();
   });
 
+  /*
+   * A notice is approved for the room its name was bound to when the run
+   * started (NT-022): the approver sees that connection and conversation,
+   * not only the name the agent wrote.
+   */
+  it("shows the room a notice approval would post to", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      kind: "notice",
+      notice: { destination: "#sec-ops", connection: "slack-main", conversation: "C0OPS" },
+    })));
+
+    renderPanel();
+
+    expect(await screen.findByText("Sala do aviso")).toBeVisible();
+    expect(screen.getByText("#sec-ops")).toBeVisible();
+    expect(screen.getByText("slack-main")).toBeVisible();
+    expect(screen.getByText("C0OPS")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aprovar" })).toBeEnabled();
+  });
+
   it("keeps rejection available when the snapshot cannot be verified", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(
       { title: "Conflict", status: 409, detail: "evidence unavailable" },
