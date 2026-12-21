@@ -5,6 +5,8 @@ Functional reference: [docs/PRD-001-fuseone-agents.md](docs/PRD-001-fuseone-agen
 
 **Scope of this file: the Go core** — `cmd/`, `internal/`, `migrations/`.
 Frontend rules are in [web/CLAUDE.md](web/CLAUDE.md) and win inside `web/`.
+The exception is the [change process](#change-process), which is
+repository-wide.
 
 **Language policy:** everything written down is in English — code, comments,
 identifiers, commit messages and the documents in `docs/`. The repository is
@@ -187,6 +189,37 @@ everything under `web/`. Do not duplicate them here.
 - Format: `type(scope): description` — `feat(ledger): seal steps into a hash chain`
 - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`
 - More than five files touched is probably two commits.
+
+## Change process
+
+This section is repository-wide: it applies under `web/` too. The reasoning
+is in [NT-025](docs/NT-025-process-proportional-to-risk.md).
+
+**Pick the tier before writing code**, check it before each push, and record
+it with its reason in the pull request and as a `tier:A`, `tier:B` or
+`tier:C` label. The highest applicable tier wins. When in doubt, use the
+higher one. The reviewer may raise a tier and never lowers it. For a bot pull
+request, the maintainer taking it on assigns the tier.
+
+| Tier | When | Process |
+|---|---|---|
+| **A — guarantees** | The change could affect a guarantee: the Gate, approvals and mandates; the ledger, the fold and run ownership; migrations; authentication, permissions and reach; credentials; effects on outside systems and their classification; compatibility across versions; what a person authorises in the console; disclosure, retention and erasure of data, logs and exports; the controls that protect these, such as required checks, review rules, release permissions, signing and deployment | Design note reviewed before code. TDD, a sabotage pass on each new guard, contention tests where there is concurrency, a rollout plan. The reviewer approves each head before it is pushed |
+| **B — behaviour** | Behaviour that leaves every guarantee intact: a display filter, the manual, translations, a read-only field that exposes no new data. Runtime dependency updates start here | No design note. TDD. The pull request says who acts, where, what changes and what stays the same. One full review of the pull request; a defect blocks merge until the reviewer checks the fix and its regression test; new scope gets its own review; other findings become follow-ups |
+| **C — maintenance** | Unchanged behaviour and unchanged protections: typos, development tooling, refactors, stabilising a test without weakening it | Review optional. The author states why it qualifies; whoever approves the merge checks that reason and CI |
+
+The list in Tier A gives examples; the guarantee decides, not the package. A
+new capability's note first says who acts, on how many things and how often;
+if that is unknown, the first delivery is small, still under Tier A.
+
+**If the risk rises during the work**, stop, raise the tier and meet its
+requirements before going on. A part that needs A has its design reviewed
+before it is built; if it is already written, flag it to the reviewer before
+any further push or merge.
+
+**Every tier** needs green CI for the final head against the current `main`
+before merge; recheck an old branch against the current base. Merging,
+cutting a release, bumping the platform and deploying each still need their
+own explicit approval.
 
 ## Definition of done
 
