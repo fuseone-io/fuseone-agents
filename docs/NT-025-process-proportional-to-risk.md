@@ -157,9 +157,10 @@ as approval parks per run, is a separate item.
 
 ### Baseline
 
-The sample is the last 30 pull requests merged into `main` up to `d7640fd2`
-(#525 to #554, 2026-12-17 to 2026-12-20), classified after the fact by the
-rules above. #501 is the reference for Tier B and #550 for Tier A.
+The sample covers the last 30 pull requests merged into `main` through
+`d7640fd2` (16–20 December 2026, São Paulo time). In merge order these were
+#525 through #552, then #501 and #554. The tiers were assigned retrospectively
+under the rules above. #501 is the reference for Tier B and #550 for Tier A.
 
 - **First commit** is the earliest author date among the pull request's
   commits, which survives a rebase. Work done before the first commit is not
@@ -203,8 +204,9 @@ What the baseline says:
   mostly measures that habit, not review.
 - The later a change merged, the less time anyone had to find its defects.
   Later comparisons should allow the same exposure.
-- #501 waited 19.6 days for a maintainer before anyone took it on. That wait
-  is not review time, and the measure cannot tell the two apart.
+- The 19.6 days for #501 run from the first commit to merge. The first human
+  event on the pull request timeline was the merge. These data cannot
+  separate time waiting for attention from time spent in review.
 
 | PR | Tier | Why | Ships in | First commit → merge | Merge → publication |
 |---|---|---|---|---|---|
@@ -255,8 +257,8 @@ through today's process, including review of each head before a push.
    examples. It names consent in the console, data protection and the
    controls of delivery beside the platform's own guarantees.
 2. **Tier B gets one full review of the pull request.** A defect blocks merge
-   until the reviewer checks the fix and its regression test. New scope gets
-   its own review.
+   until the reviewer checks the fix and, for a behaviour change, its
+   regression test. New scope gets its own review.
 3. **Runtime library updates start at Tier B**, and move to A when they could
    affect a guarantee.
 4. **This note stays off the documentation site.**

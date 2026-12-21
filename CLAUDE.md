@@ -201,10 +201,12 @@ it with its reason in the pull request and as a `tier:A`, `tier:B` or
 higher one. The reviewer may raise a tier and never lowers it. For a bot pull
 request, the maintainer taking it on assigns the tier.
 
+B and C can be pushed without prior review. Review B on the pull request.
+
 | Tier | When | Process |
 |---|---|---|
 | **A — guarantees** | The change could affect a guarantee: the Gate, approvals and mandates; the ledger, the fold and run ownership; migrations; authentication, permissions and reach; credentials; effects on outside systems and their classification; compatibility across versions; what a person authorises in the console; disclosure, retention and erasure of data, logs and exports; the controls that protect these, such as required checks, review rules, release permissions, signing and deployment | Design note reviewed before code. TDD, a sabotage pass on each new guard, contention tests where there is concurrency, a rollout plan. The reviewer approves each head before it is pushed |
-| **B — behaviour** | Behaviour that leaves every guarantee intact: a display filter, the manual, translations, a read-only field that exposes no new data. Runtime dependency updates start here | No design note. TDD. The pull request says who acts, where, what changes and what stays the same. One full review of the pull request; a defect blocks merge until the reviewer checks the fix and its regression test; new scope gets its own review; other findings become follow-ups |
+| **B — behaviour** | Behaviour that leaves every guarantee intact: a display filter, the manual, translations, a read-only field that exposes no new data. Runtime dependency updates start here | No design note. Use TDD for new behaviour. The pull request says who acts, where, what changes and what stays the same. Review it once in full. A defect blocks merge until the reviewer checks the fix and, for a behaviour change, its regression test. Review new scope separately. Other findings become follow-ups |
 | **C — maintenance** | Unchanged behaviour and unchanged protections: typos, development tooling, refactors, stabilising a test without weakening it | Review optional. The author states why it qualifies; whoever approves the merge checks that reason and CI |
 
 The list in Tier A gives examples; the guarantee decides, not the package. A
@@ -212,9 +214,9 @@ new capability's note first says who acts, on how many things and how often;
 if that is unknown, the first delivery is small, still under Tier A.
 
 **If the risk rises during the work**, stop, raise the tier and meet its
-requirements before going on. A part that needs A has its design reviewed
-before it is built; if it is already written, flag it to the reviewer before
-any further push or merge.
+requirements before going on. Review the design of any Tier A work before
+building it. If already written, flag the gap and agree with the reviewer
+on how to rework it before any further push or merge.
 
 **Every tier** needs green CI for the final head against the current `main`
 before merge; recheck an old branch against the current base. Merging,
