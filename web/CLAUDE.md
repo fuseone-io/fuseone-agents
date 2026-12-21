@@ -5,6 +5,8 @@ strict TypeScript, built to static assets and embedded in the Go binary via
 `go:embed` behind the `embedui` build tag.
 
 Core (Go) rules are in [../CLAUDE.md](../CLAUDE.md). These rules win inside `web/`.
+The [change process](../CLAUDE.md#change-process) there is repository-wide
+and applies here too: pick a change's tier before writing code.
 
 **Language:** code, comments and identifiers in English. Every user-visible
 string goes through i18n — pt-BR and en-US, always in parity. A literal in JSX

@@ -1,7 +1,9 @@
 # NT-025 — A change process proportional to risk
 
-Proposed · 2026-12-20 · about how this repository is changed, not about the
-product. Off the documentation site on purpose, like NT-002.
+Accepted · 2026-12-20 · about how this repository is changed, not about the
+product. Off the documentation site on purpose, like NT-002. In force from the
+merge of the pull request that adopts it; the rules live in the "Change
+process" section of `CLAUDE.md`.
 
 ## The problem
 
@@ -153,18 +155,110 @@ merge. If time to publication for B does not fall, revisit the process.
 This covers the process only. A measure of friction inside the product, such
 as approval parks per run, is a separate item.
 
+### Baseline
+
+The sample covers the last 30 pull requests merged into `main` through
+`d7640fd2` (16–20 December 2026, São Paulo time). In merge order these were
+#525 through #552, then #501 and #554. The tiers were assigned retrospectively
+under the rules above. #501 is the reference for Tier B and #550 for Tier A.
+
+- **First commit** is the earliest author date among the pull request's
+  commits, which survives a rebase. Work done before the first commit is not
+  counted.
+- **Publication** is the publication of the first release whose tag contains
+  the merged commit. For a design note, which reaches readers through the
+  documentation site, it is the end of the site's publish run.
+
+| Tier | Changes | First commit → merge | Merge → publication | First commit → publication |
+|---|---|---|---|---|
+| A | 19 (14 in a release, 5 on the site) | 1.2 h | 0.5 h | 2.5 h |
+| B | 2 | #535: 0.4 h; #501: 19.6 d | #535: 6.4 h; #501: awaiting release | #535: 6.8 h |
+| C | 9 (8 changelog cuts, 1 repository only) | 0.2 h | 0.3 h (8) | 0.5 h (8) |
+
+Times are medians. Tier B has too few changes for a median, so both are
+listed. Compare them one by one until the group has at least ten.
+
+**Awaiting release:** #501, merged 2026-12-20.
+**Repository only, out of release timings:** #554.
+**Reverts:** none.
+
+**Defects found after merge:**
+
+- In a change of the sample: one. The Keycloak connector of NT-021 (#531 to
+  #533, Tier A) shipped a managed list of at most 100 clients. Real use of
+  0.163.0 found it unusable for a larger realm, and #536 and #537 replaced
+  it.
+- Fixed inside the sample, introduced before it:
+  - announcements heard twice with more than one worker replica (#528);
+  - an MCP server's `ETag` that did not name where it is stored (#525);
+  - Integrations not following the active scope, and rulings for versions
+    nobody was shown (#550);
+  - connector instance names cut short on their cards (#535, from #496 and
+    #502).
+
+What the baseline says:
+
+- Almost two thirds of the sample is Tier A by these rules. The process
+  change can only speed up the rest.
+- A release was cut within hours of most merges, so merge → publication
+  mostly measures that habit, not review.
+- The later a change merged, the less time anyone had to find its defects.
+  Later comparisons should allow the same exposure.
+- The 19.6 days for #501 run from the first commit to merge. The first human
+  event on the pull request timeline was the merge. These data cannot
+  separate time waiting for attention from time spent in review.
+
+| PR | Tier | Why | Ships in | First commit → merge | Merge → publication |
+|---|---|---|---|---|---|
+| #554 | C | a proposal; changes no control | repository only | 0.6 h | — |
+| #552 | C | changelog cut | 0.168.0 | 0.1 h | 0.2 h |
+| #551 | A | what a ruling records | 0.168.0 | 0.8 h | 0.4 h |
+| #550 | A | reach; what a person classifies | 0.168.0 | 1.8 h | 0.6 h |
+| #549 | C | changelog cut | 0.167.0 | 0.2 h | 0.3 h |
+| #548 | A | what a person classifies | 0.167.0 | 0.4 h | 0.5 h |
+| #547 | A | design note for A | site | 0.3 h | 0.0 h |
+| #546 | C | changelog cut | 0.166.0 | 0.1 h | 0.3 h |
+| #545 | A | what a run may call | 0.166.0 | 10.1 h | 0.5 h |
+| #544 | A | what the model is offered | 0.166.0 | 0.8 h | 10.7 h |
+| #543 | A | design note for A | site | 0.4 h | 0.0 h |
+| #542 | C | changelog cut | 0.165.0 | 0.2 h | 0.3 h |
+| #541 | A | an effect on Slack | 0.165.0 | 2.0 h | 0.5 h |
+| #540 | A | the Gate | 0.165.0 | 2.5 h | 1.3 h |
+| #539 | A | design note for A | site | 1.5 h | 0.0 h |
+| #538 | C | changelog cut | 0.164.0 | 0.1 h | 0.4 h |
+| #537 | A | reach of a write connector | 0.164.0 | 5.5 h | 0.5 h |
+| #536 | A | design note for A | site | 0.4 h | 0.0 h |
+| #535 | B | layout of a console card | 0.164.0 | 0.4 h | 6.4 h |
+| #534 | C | changelog cut | 0.163.0 | 0.1 h | 0.9 h |
+| #533 | A | mandates and a write connector | 0.163.0 | 2.1 h | 1.1 h |
+| #532 | A | effects behind a decision | 0.163.0 | 2.5 h | 3.5 h |
+| #531 | A | a credentialed connector | 0.163.0 | 5.6 h | 6.3 h |
+| #530 | A | design note for A | site | 1.1 h | 0.0 h |
+| #529 | C | changelog cut | 0.161.0 | 0.2 h | 0.2 h |
+| #528 | A | one owner per sweep | 0.161.0 | 1.2 h | 2.3 h |
+| #527 | C | changelog cut | 0.160.0 | 0.2 h | 0.3 h |
+| #526 | A | an effect on Slack | 0.160.0 | 0.5 h | 0.5 h |
+| #525 | A | reach | 0.160.0 | 0.9 h | 0.9 h |
+| #501 | B | runtime dependency of the console | awaiting release | 19.6 d | — |
+
 ## Where it lands
 
-Once this note is approved, the repository needs three changes.
+1. A repository-wide "Change process" section in `CLAUDE.md`, with the tiers
+   and the rule for who decides, linked from `web/CLAUDE.md`.
+2. A pull request template that asks for the tier and its reason.
+3. The labels `tier:A`, `tier:B` and `tier:C` on the repository.
 
-1. Add a repository-wide "Change process" section in `CLAUDE.md` with the
-   tiers and the rule for who decides. Link to it from `web/CLAUDE.md`.
-2. Ask for the tier and its reason in the pull request template.
-3. Add the three labels to the repository.
+The adoption itself is Tier A, because it changes the review rules. It went
+through today's process, including review of each head before a push.
 
-## Decisions for the reader
+## Decisions
 
-1. Are there other guarantees worth naming explicitly in Tier A?
-2. Is one full review and a focused check of fixes enough for Tier B?
-3. Should runtime library updates start at Tier B?
-4. Should this note stay off the documentation site?
+1. **Tier A is decided by the guarantee, not the package.** The list gives
+   examples. It names consent in the console, data protection and the
+   controls of delivery beside the platform's own guarantees.
+2. **Tier B gets one full review of the pull request.** A defect blocks merge
+   until the reviewer checks the fix and, for a behaviour change, its
+   regression test. New scope gets its own review.
+3. **Runtime library updates start at Tier B**, and move to A when they could
+   affect a guarantee.
+4. **This note stays off the documentation site.**
