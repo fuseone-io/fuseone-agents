@@ -30,10 +30,16 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.170.0] — 2026-12-20
+
+Security updates of the tooling that builds and tests the console; the console it builds is
+unchanged. No migration. No rollback floor.
+
 ### Security
 
 - The console is built with vite 6.4.6, past GHSA-p4f5-76q4-ffq7. The tooling that only lints
-  and tests it moves past its advisories too: cross-spawn 7.1.2, semver 7.8.6, ws 8.23.4.
+  and tests it moves past its advisories too: cross-spawn 7.1.2, semver 7.8.6 and 6.3.2,
+  ws 8.23.4.
 
 ## [0.169.0] — 2026-12-20
 
