@@ -29,6 +29,7 @@ export const designDocs = [
   ["NT-022-guarded-tools-and-notices.md", "Guarded platform writes, and agent notices to a Slack room the area chose."],
   ["NT-023-tools-a-run-can-use.md", "Not offering tools awaiting classification, and keeping reads reachable after their step."],
   ["NT-024-suggestions-from-server-hints.md", "Suggesting a classification from the hints an MCP server gives its own tools."],
+  ["NT-025-process-proportional-to-risk.md", "How much process a change to this repository gets, by what it can break."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,
@@ -37,4 +38,9 @@ export const designDocs = [
 //
 // NT-002 is an ordering of remaining work written at a point in time; on an
 // indexed site it reads as a current roadmap and a product commitment.
-export const unpublishedDesignDocs = new Set(["NT-002-remaining-work.md"]);
+// NT-025 is about how this repository is changed, not about the product; on
+// the product's site it reads as something an installation has to follow.
+export const unpublishedDesignDocs = new Set([
+  "NT-002-remaining-work.md",
+  "NT-025-process-proportional-to-risk.md",
+]);
