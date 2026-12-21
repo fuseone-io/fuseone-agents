@@ -76,6 +76,22 @@ jobs:
           REQUIRE_KEYCLOAK: "1"
         run: go test $(go list ./... | grep -v '/node_modules/') -count=1 -race
 
+      # The contract suite sometimes gets an HTTP 500 from Keycloak, and the
+      # runner keeps no trace of why. On a failed job, print what each server
+      # logged so the next one can be diagnosed. It runs only after a failure
+      # and changes no check.
+      - name: Keycloak logs after a failure
+        if: failure()
+        run: |
+          for c in kc17 kc26; do
+            echo "::group::$c errors"
+            docker logs "$c" 2>&1 | grep -E -A30 '(ERROR|Exception)' | tail -n 400 || true
+            echo "::endgroup::"
+            echo "::group::$c last lines"
+            docker logs --tail 200 "$c" 2>&1 || true
+            echo "::endgroup::"
+          done
+
   postgres:
     name: postgres
     runs-on: ubuntu-latest
