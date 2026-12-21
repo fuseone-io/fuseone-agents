@@ -30,6 +30,15 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.169.0] — 2026-12-20
+
+A security update of the console's router. No migration. No rollback floor.
+
+### Security
+
+- The console runs react-router 7.18.7, past the two advisories that affect 7.0.0 to 7.18.4
+  (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj).
+
 ## [0.168.0] — 2026-12-20
 
 A ruling records the suggestion it matched, and a ruled tool shows where its server now calls it
