@@ -55,27 +55,33 @@ and leaves a debt that is claimed and delivered on its own.
 The refusal closes the ask's key in the same transaction. A key a run already holds makes
 the ask that run's, and nothing is said; a key a refusal already closed makes it a
 duplicate, settled as said. A ticket's asks keep their own path.
+
+It reports whether the ask was recorded as opened, so a run recovered here is counted like
+any other.
 */
-func (c *Consumer) decline(ctx context.Context, a Claimed, r Refusal) error {
+func (c *Consumer) decline(ctx context.Context, a Claimed, r Refusal) (opened bool, err error) {
 	at := c.clock()
 	if a.Ticket != nil {
-		return c.inbox.Refused(ctx, a, r, at)
+		return false, c.inbox.Refused(ctx, a, r, at)
 	}
 	out, err := c.keys.CloseKeyThen(ctx, AskKey(a.Arrival), func(tx pgx.Tx) error {
 		return settleThrough(ctx, tx, a, refusedAs(r), at)
 	})
 	if err != nil {
-		return err
+		return false, err
 	}
 	switch out.State {
 	case ledger.KeyClosedNow:
-		return nil
+		return false, nil
 	case ledger.KeyOpened:
-		return c.inbox.Opened(ctx, a, string(out.Run), at)
+		if err := c.inbox.Opened(ctx, a, string(out.Run), at); err != nil {
+			return false, err
+		}
+		return true, nil
 	case ledger.KeyWasClosed:
-		return c.inbox.Refused(ctx, a, duplicate, at)
+		return false, c.inbox.Refused(ctx, a, duplicate, at)
 	default:
-		return fmt.Errorf("channel: the key of %s answered %q", a.EventID, out.State)
+		return false, fmt.Errorf("channel: the key of %s answered %q", a.EventID, out.State)
 	}
 }
 

@@ -202,7 +202,9 @@ func (c *Consumer) handle(ctx context.Context, claimed Claimed) (opened bool, er
 		// when what happened is that a database was away.
 		return false, err
 	case refusal.Why != "":
-		return false, c.decline(ctx, claimed, refusal)
+		// Not always nothing: a run another worker opened under this ask's key makes it
+		// that run's, and an opening is counted as one wherever it was recorded.
+		return c.decline(ctx, claimed, refusal)
 	}
 	if err := c.inbox.Opened(ctx, claimed, string(run), c.clock()); err != nil {
 		// The run exists and the inbox does not know. Reported rather than

@@ -128,14 +128,19 @@ func aConversation(t *testing.T) *conversing {
 		still reports one, the inbox still says opened, and every assertion
 		here still passes — while what was exercised is replay, not opening.
 		A test that proves a different thing on its second run proves neither.
+		The keys' outcomes go with them for the same reason: a refusal left
+		behind closes its key, and the next run's refusal becomes a silent
+		duplicate (NT-026). So do the ticket test's connector instances, which
+		the next run would otherwise write over.
 	*/
 	if _, err := pool.Exec(ctx, `truncate governed_external_attempts,
 		governed_ticket_events, governed_ticket_revisions, governed_tickets;
 		delete from channel_inbox;
 		delete from settings where kind = 'channel_identity';
 		delete from settings where kind like 'channel%';
+		delete from settings where kind = 'connector_instance' and name in ('apim', 'secrets');
 		truncate agent_activations, agent_specs, agent_seal_sources, agent_seals, agent_version_digests; truncate agent_state;
-		truncate run_steps, runs, run_content`); err != nil {
+		truncate run_steps, runs, run_content, run_openings, idem_outcomes`); err != nil {
 		t.Fatalf("clean: %v", err)
 	}
 
