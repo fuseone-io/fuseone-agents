@@ -30,16 +30,25 @@ func (r *Registry) List(ctx context.Context, scope domain.Scope, allVersions boo
 	//
 	// DISTINCT ON is why the default is one row per agent: picking in SQL
 	// beats reading every version and discarding most of them.
+	//
+	// The scope filters the current version, never the history before it is
+	// chosen. Filtered first, an agent whose current version moved to another
+	// area stayed listed in the old one at a version it no longer runs, and a
+	// caller judging permission on that listing judged the wrong area (NT-026).
 	selection := `
-		select distinct on (s.agent_id)
-		       s.agent_id, s.version_id, s.company_id, s.area_id, s.name,
-		       s.provider, s.model, s.effort, s.fallback_provider, s.fallback_model,
-		       s.cache_prefix_ttl, s.reply_locale, s.tools, s.budget, s.triggers,
-		       s.memory_learning, s.standing_approvals, s.published_by, s.published_at, true
-		from agent_specs s
-		left join agent_state st on st.agent_id = s.agent_id %s
-		order by s.agent_id, (st.current_version = s.version_id) desc nulls last,
-		         s.published_at desc`
+		select * from (
+			select distinct on (s.agent_id)
+			       s.agent_id, s.version_id, s.company_id, s.area_id, s.name,
+			       s.provider, s.model, s.effort, s.fallback_provider, s.fallback_model,
+			       s.cache_prefix_ttl, s.reply_locale, s.tools, s.budget, s.triggers,
+			       s.memory_learning, s.standing_approvals, s.published_by, s.published_at,
+			       true as latest
+			from agent_specs s
+			left join agent_state st on st.agent_id = s.agent_id
+			order by s.agent_id, (st.current_version = s.version_id) desc nulls last,
+			         s.published_at desc
+		) s %s
+		order by s.agent_id`
 	if allVersions {
 		selection = `
 			select s.agent_id, s.version_id, s.company_id, s.area_id, s.name,
