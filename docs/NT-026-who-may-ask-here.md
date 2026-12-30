@@ -63,39 +63,61 @@ moment. What has to be exclusive is the **outcome**, so the outcome is decided
 in one place: the database, for the ask's idempotency key (`AskKey`, a digest
 of the connection, the conversation and the event).
 
-- **Opening takes the key.** It already does: a trigger on `run_steps`,
-  `claim_run_opening` (migration 0126), claims the key in `run_openings` in the
-  transaction that inserts `run_started`, whichever binary wrote it.
-- **Refusing closes the key.** A new ledger table, `closed_idem_keys`, holds
-  the key and the time, nothing else. The reason stays where it is today, on
-  the `channel_inbox` row.
-- **Both transactions take the same lock first:** a transaction advisory lock
-  on the key, `pg_advisory_xact_lock(hashtextextended('idem:' || key, 0))`, the
-  form `internal/admin` already uses. The opening side takes it inside
-  `claim_run_opening`, which then raises on a closed key; the ledger reads that
-  as a new `ErrKeyClosed`. Because the check is the database's, a binary from
-  before this change cannot open a closed key either. The closing side takes
-  the lock, finds an opened key in `run_openings`, and reports the run instead
-  of closing.
-- **Closing and settling are one transaction.** The refusal's inbox settle runs
-  in the transaction that closes the key, so a key is never closed for an ask
-  the inbox still calls pending, and never pending once closed.
+Both outcomes write one row to one table, `idem_outcomes`, whose primary key is
+the idempotency key. Two rows cannot share a primary key at any isolation
+level: a second insert waits for the first transaction and then fails, or
+skips. So exactly one outcome lands, without a lock and without relying on
+what either transaction's snapshot shows. The table holds the key, a digest,
+the outcome, `opened` or `closed`, and the time. Nothing anybody typed.
 
-Every worker then follows what the database holds, whatever it judged:
+- **Opening writes `opened`.** The trigger that already claims the key in
+  `run_openings`, `claim_run_opening` (migration 0126), also inserts the
+  outcome, in the transaction that inserts `run_started`, whichever binary
+  wrote it. A concurrent opening still loses on `run_openings` first, as
+  today. An opening under a closed key fails on `idem_outcomes`' key, whose
+  constraint name does not contain `idem_key`, so the ledger reads it as a new
+  `ErrKeyClosed` and not as the idempotency conflict it answers with a run.
+  Because the trigger is the database's, a binary from before this change
+  cannot open a closed key either. At REPEATABLE READ or above the same conflict
+  may surface as a serialization failure. The opening then fails as a
+  database error does today, the ask stays pending, and the next sweep meets
+  the closed key.
+- **Refusing writes `closed`,** with `on conflict do nothing`, in the
+  transaction that settles the inbox row as refused. If the insert lands, the
+  refusal stands and is said. If it does not, the transaction rolls back, and
+  the worker reads the key's outcome in a new statement: `opened` settles the
+  ask as opened with the run `RunByIdemKey` names, and `closed` settles it as
+  a duplicate. At REPEATABLE READ or above, a conflict with a row committed
+  after the snapshot surfaces as a serialization failure instead, and the
+  refusal is retried from the start. It never commits beside an opening.
+- **The migration backfills** `opened` for every key already in
+  `run_openings`, before and after creating the trigger, the two passes 0126
+  uses. Without it, a retried ask from before the release could close a key
+  whose run already exists.
 
-| The worker judged | It finds | It records |
+Every worker follows the key's outcome, whatever it judged:
+
+| The worker judged | The key | It records |
 |---|---|---|
-| open | the key free | the run it opened |
-| open | the key opened by another worker | that run, opened (the opener's lookup, as today) |
-| open | the key closed | the refusal already settled, and it says nothing |
-| refuse | the key free | the refusal, closing the key |
-| refuse | the key opened | the run, opened: the refusal is dropped and never said |
+| open | free | the run it opened |
+| open | opened by another worker | that run, opened (the opener's lookup, as today) |
+| open | closed | a duplicate: settled silently, no run, no reply |
+| refuse | free | the refusal, said once |
+| refuse | opened | the run, opened: the refusal is dropped and never said |
+| refuse | closed | a duplicate: settled silently, no reply |
 
-The lock is held only inside each short transaction, never across a slow call,
-so a worker that dies releases it with its connection, and a dead worker can
-leave behind only a committed outcome or none. The transaction is the boundary
-because the ledger and the inbox already live in the same database, reached
-through two pools opened from the same `DATABASE_URL`.
+**A duplicate is settled, not left pending.** A key can be closed while the
+inbox holds a pending row for it. Retention deletes old `channel_inbox` rows
+(`eraseChannelOperationalRows` in `internal/admin/erasure_sweep.go`), and Slack
+can deliver the same event again afterwards, which `Receive` records as a new
+pending row. That ask was already answered. It is settled with the reason
+`duplicate`, as a silent refusal already counted as said, so nobody is told a
+second time and no run starts. A key that is `opened` already answers a
+redelivery with its existing run, as the opener does today.
+
+`idem_outcomes` is never updated or deleted. It holds one row for every key
+`run_openings` holds, from every trigger, plus one for each refused ask, so it
+grows about as `run_openings` does today.
 
 What a run carries is what the worker that opened it judged. A permission
 revoked while that worker was opening does not stop that one run, which is
@@ -177,8 +199,7 @@ same reason.
 ### What is recorded
 
 No run starts, so no step is written to the run ledger. The ask's key is
-closed in `closed_idem_keys`, which holds only the key, a digest, and the time,
-and is never updated or deleted: a closed key stays closed. The ask is settled
+closed in `idem_outcomes`, and a closed key stays closed. The ask is settled
 in `channel_inbox` as `refused`, like every other refusal, with a new reason:
 
 | Reason | When | What the person reads |
@@ -209,7 +230,7 @@ The permission check has no stored state. A rollback removes it and Slack
 starts taking requests from bound people without `run:trigger` again, which is
 today's behaviour.
 
-`closed_idem_keys` and the lock are the database's, so the migration holds
+`idem_outcomes` and its trigger are the database's, so the migration holds
 older binaries to them: an old worker cannot open a key a new worker closed. An
 old worker refuses without closing, so while replicas of both versions run it
 can still refuse an ask a new worker opened, which is today's behaviour in that
@@ -251,7 +272,8 @@ holds only Approver or Auditor where the agent lives.
 ## Deliveries and acceptance
 
 **Delivery 1, the core and the API.** The idempotency lookup before any check,
-`closed_idem_keys` and its migration, the lock in opening and closing,
+`idem_outcomes` with its trigger, backfill and migration, the duplicate
+settle,
 `run:trigger` at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
 the two refusals and the CHANGELOG floor.
@@ -270,13 +292,18 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   observer: one opening while the other refuses for a revoked binding, and one
   opening while the other is declined because the agent was paused. Each runs
   in both orders of completion. The ask ends opened with one run and no
-  refusal said, or refused with the key closed and no run, never both. They
-  fail when the trigger stops taking the lock, and again when closing stops
-  checking `run_openings`;
+  refusal said, or refused with the key closed and no run, never both. Each is run at
+  READ COMMITTED and at REPEATABLE READ. They fail when the trigger stops
+  writing `opened`, and again when the refusal commits without its `closed`
+  row landing;
 - a run_started inserted by plain SQL, as an older binary would, under a
   closed key is refused by the database;
-- a dead worker leaves either a committed outcome or a free key, never a
-  closed key with a pending ask;
+- a worker that dies between closing the key and settling the inbox leaves
+  neither, because the two are one transaction;
+- an ask refused, then erased by retention, then delivered again, is settled
+  as `duplicate` with no run and no second reply;
+- a retried ask from before the migration, whose run exists, is settled as
+  opened, because the backfill wrote `opened` for its key;
 - a list whose only entry was disabled admits nobody, and is not treated as
   empty;
 - a save adding a person not eligible under the rule above is refused, while a
