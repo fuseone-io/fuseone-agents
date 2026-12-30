@@ -156,9 +156,9 @@ door: `provider:write` at the conversation's scope or above
 (`conversationConfigurer`). That door admits Admin and Curator, at the
 platform, at a company or at an area.
 
-Curators stay at it (see [Decisions](#decisions), 1). A curator can already change the conversation's
-mode, agent and Run as, and can delete the conversation and create it again
-without a list. A list only an Admin could
+Curators stay at it (see [Decisions](#decisions), 1). A curator can already
+change the conversation's mode, agent and Run as, and can delete the
+conversation and create it again without a list. A list only an Admin could
 edit would protect nothing a curator cannot reach around, and leaving curators
 out would need a new permission or a check on a role name, which the model does
 not do anywhere (`grants` in `internal/domain/access.go`).
@@ -200,12 +200,14 @@ same reason.
 
 No run starts, so no step is written to the run ledger. The ask's key is
 closed in `idem_outcomes`, and a closed key stays closed. The ask is settled
-in `channel_inbox` as `refused`, like every other refusal, with a new reason:
+in `channel_inbox` as `refused`, like every other refusal, with one of three
+new reasons:
 
 | Reason | When | What the person reads |
 |---|---|---|
 | `no_run_trigger` | bound, but no `run:trigger` in the agent's scope | You do not have permission to start this agent. Ask an administrator of its area. |
 | `not_an_asker` | holds the permission, but is not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
+| `duplicate` | the key already holds an outcome: a redelivery after retention, or a second worker | Nothing: it is settled as already said |
 
 The reply names neither the list nor the people on it. The worker logs the
 refusal with the channel account and the reason, never the text.
@@ -271,9 +273,8 @@ holds only Approver or Auditor where the agent lives.
 
 ## Deliveries and acceptance
 
-**Delivery 1, the core and the API.** The idempotency lookup before any check,
-`idem_outcomes` with its trigger, backfill and migration, the duplicate
-settle,
+**Delivery 1, the core and the API.** `idem_outcomes` with its trigger,
+backfill and migration, refusals that close the key, the duplicate settle,
 `run:trigger` at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
 the two refusals and the CHANGELOG floor.
@@ -292,10 +293,10 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   observer: one opening while the other refuses for a revoked binding, and one
   opening while the other is declined because the agent was paused. Each runs
   in both orders of completion. The ask ends opened with one run and no
-  refusal said, or refused with the key closed and no run, never both. Each is run at
-  READ COMMITTED and at REPEATABLE READ. They fail when the trigger stops
-  writing `opened`, and again when the refusal commits without its `closed`
-  row landing;
+  refusal said, or refused with the key closed and no run, never both. Each
+  is run at READ COMMITTED and at REPEATABLE READ. They fail when the
+  trigger stops writing `opened`, and again when the refusal commits without
+  its `closed` row landing;
 - a run_started inserted by plain SQL, as an older binary would, under a
   closed key is refused by the database;
 - a worker that dies between closing the key and settling the inbox leaves
@@ -320,8 +321,8 @@ conversation editor, shown only where the mode starts from mentions. Empty, it
 reads "Anybody linked who may start this agent". The strip **Who can decide
 from here** becomes **Linked accounts**, with one sentence: a link lets a person
 act from Slack; asking also needs permission to start the agent
-(`run:trigger`), and deciding needs permission to approve (`approval:act`). pt-BR and en-US. The manual
-section on mentions in `slack-channels.md`.
+(`run:trigger`), and deciding needs permission to approve (`approval:act`).
+pt-BR and en-US. The manual section on mentions in `slack-channels.md`.
 
 ## Out of scope
 
