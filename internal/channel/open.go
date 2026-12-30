@@ -172,7 +172,7 @@ func (c *Consumer) startable(ctx context.Context, scope domain.Scope) ([]Startab
 			return nil, err
 		}
 		if willing {
-			out = append(out, Startable{ID: one.ID, Name: one.Name})
+			out = append(out, Startable{ID: one.ID, Name: one.Name, Scope: one.Scope})
 		}
 	}
 	return out, nil
@@ -277,7 +277,8 @@ func (c *Consumer) mentioned(
 			Reason: "not_this_agent",
 		}, nil
 	}
-	return asker, ask, Refusal{}, nil
+	refusal, err = c.mayStart(ctx, asker, scopeOf(startable, ask.Agent))
+	return asker, ask, refusal, err
 }
 
 /*

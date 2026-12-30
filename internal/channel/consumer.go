@@ -50,6 +50,7 @@ type Consumer struct {
 	tickets      *TicketHandler
 	ceiling      Ceiling
 	keys         Keys
+	directory    Directory
 	clock        func() time.Time
 	owner        string
 	log          *slog.Logger
@@ -350,15 +351,16 @@ func AskKey(a Arrival) string {
 func (c *Consumer) wired() error {
 	missing := []string{}
 	for name, present := range map[string]bool{
-		"an inbox":            c.inbox != nil,
-		"a conversation map":  c.mapping != nil,
-		"a published listing": c.published != nil,
-		"a willingness check": c.willing != nil,
-		"a subject resolver":  c.subjects != nil,
-		"an opener":           c.opener != nil,
-		"a way to answer":     c.answers != nil,
-		"an account binding":  c.bindings != nil,
-		"the outcome keys":    c.keys != nil,
+		"an inbox":              c.inbox != nil,
+		"a conversation map":    c.mapping != nil,
+		"a published listing":   c.published != nil,
+		"a willingness check":   c.willing != nil,
+		"a subject resolver":    c.subjects != nil,
+		"an opener":             c.opener != nil,
+		"a way to answer":       c.answers != nil,
+		"an account binding":    c.bindings != nil,
+		"the outcome keys":      c.keys != nil,
+		"a directory of people": c.directory != nil,
 	} {
 		if !present {
 			missing = append(missing, name)

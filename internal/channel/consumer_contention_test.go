@@ -68,11 +68,14 @@ func contendingWorker(t *testing.T, base *pgxpool.Pool, isolation, name string, 
 	t.Cleanup(pool.Close)
 	store := ledger.NewPostgres(pool)
 	opener := trigger.NewOpener(store, agent, engine.SystemClock{}).WithPauses(agent)
-	parts := &consumerParts{published: []domain.AgentSummary{agent.agent}, willing: true}
+	parts := &consumerParts{
+		published: []domain.AgentSummary{agent.agent}, willing: true,
+		asker: askerHolding(domain.RoleAuthor, agent.agent.Scope),
+	}
 	return channel.NewConsumer(channel.NewInbox(pool), name, nil).
 		With(&conversationStub{scope: agent.agent.Scope}, parts, parts, &subjectStub{},
 			channel.FromTrigger(opener), replies).
-		Binding(agent.binding).WithKeys(store)
+		Binding(agent.binding).WithDirectory(parts).WithKeys(store)
 }
 
 type swept struct {

@@ -129,6 +129,8 @@ func (p *workerParts) consumeAsks(ctx context.Context, owner string, metrics *wo
 		WithThreadContext(configured, drivers).
 		WithAttachments(configured, drivers).
 		Binding(people.PrincipalFor).
+		// Who the bound person is now, and whether they may start what they asked for.
+		WithDirectory(auth.NewPostgres(pool)).
 		// Where an ask's outcome is decided (NT-026). The configuration pool reaches the
 		// same database the ledger and the inbox live in.
 		WithKeys(ledger.NewPostgres(pool)).
