@@ -755,6 +755,8 @@ type consumerParts struct {
 	// asker is who the bound account is now, with what they hold (NT-026).
 	asker    domain.Principal
 	askerErr error
+	// logs is where the consumer writes; nowhere unless a test reads it.
+	logs io.Writer
 }
 
 func consumerFor(t *testing.T, said string) (*channel.Consumer, *consumerParts) {
@@ -800,8 +802,11 @@ func consumerWith(
 		tweak(p)
 	}
 	reseed(t, p)
+	if p.logs == nil {
+		p.logs = io.Discard
+	}
 
-	c := channel.NewConsumer(p.inbox, "worker-1", slog.New(slog.NewTextHandler(io.Discard, nil))).
+	c := channel.NewConsumer(p.inbox, "worker-1", slog.New(slog.NewTextHandler(p.logs, nil))).
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).

@@ -54,10 +54,13 @@ func (c *Consumer) start(
 		// Paused, stopped by a switch, still a draft, moved away. It will not
 		// start on a retry either, so the person is told and the ask is closed.
 		//
-		// Told in words of our own, never the trigger's sentence: that one is
-		// for the operator, and it can name the area the agent moved to and the
-		// reason somebody stopped that area (NT-026). The log keeps it.
-		c.log.Info("an ask was declined", "event", a.EventID, "agent", s.ask.Agent, "err", err)
+		// Told in words of our own, never the trigger's sentence: it can name
+		// the area the agent moved to, and a stop's reason, which an operator
+		// typed and may name a person (NT-026). Not logged either, for the
+		// second reason; the log keeps a code of ours. This attempt only: the
+		// ask's key decides whether it ends refused (outcome_keys.go).
+		c.log.Info("the opener declined this attempt",
+			"event", a.EventID, "agent", s.ask.Agent, "why", declineCode(err))
 		return "", Refusal{
 			Why:    fmt.Sprintf("%s will not start now. Ask an administrator of its area.", s.ask.Agent),
 			Reason: "wont_start",

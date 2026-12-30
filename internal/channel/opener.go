@@ -70,3 +70,23 @@ func declined(err error) bool {
 		// far away next sweep.
 		errors.Is(err, trigger.ErrOutsideJudgedScope)
 }
+
+// declineCode names a decline in words of ours, for the log: the trigger's
+// sentence carries a stop's free-text reason.
+func declineCode(err error) string {
+	for _, known := range []struct {
+		err  error
+		code string
+	}{
+		{trigger.ErrPaused, "paused"},
+		{trigger.ErrStopped, "stopped"},
+		{trigger.ErrDraft, "draft"},
+		{trigger.ErrUnknownAgent, "unknown_agent"},
+		{trigger.ErrOutsideJudgedScope, "outside_judged_scope"},
+	} {
+		if errors.Is(err, known.err) {
+			return known.code
+		}
+	}
+	return "declined"
+}

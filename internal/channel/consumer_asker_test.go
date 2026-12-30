@@ -1,6 +1,7 @@
 package channel_test
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
+	"github.com/fuseone/agents/internal/trigger"
 )
 
 /*
@@ -173,5 +175,23 @@ func TestSweep_aDecline_isToldWithoutTheTriggersSentence(t *testing.T) {
 		if strings.Contains(parts.answers.said[0], leaked) {
 			t.Errorf("said %q, which carries %q", parts.answers.said[0], leaked)
 		}
+	}
+}
+
+// The trigger's sentence can carry a stop's reason, which an operator typed and which may
+// name a person. The log keeps the event, the agent and a code of ours, never the sentence.
+func TestSweep_aDecline_logsACodeAndNotTheTriggersSentence(t *testing.T) {
+	var logs bytes.Buffer
+	c, _ := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+		p.logs = &logs
+		p.opener.err = fmt.Errorf("%w: %w: Follow up with ana@example.invalid",
+			channel.ErrWontStart, trigger.ErrStopped)
+	})
+	sweepAndAnswer(t, c)
+	if strings.Contains(logs.String(), "example.invalid") {
+		t.Errorf("logged the stop's free text: %s", logs.String())
+	}
+	if !strings.Contains(logs.String(), "why=stopped") {
+		t.Errorf("logged %s, want the decline's code", logs.String())
 	}
 }
