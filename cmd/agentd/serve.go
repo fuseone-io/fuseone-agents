@@ -145,10 +145,7 @@ func serve(args []string) error {
 		}
 		// The driver table, so an inbound rule cannot be written for a
 		// connection this binary has no way to talk to.
-		channels = admin.NewChannels(identity.pool, store, drivers).
-			// Who may be named to ask in a conversation (NT-026): judged by the
-			// people who may start there, in the catalogue's current scopes.
-			WithAskers(admin.NewAskerRule(auth.NewPostgres(identity.pool), spec.NewRegistry(identity.pool)))
+		api, channels = withConversations(api, identity.pool, store, drivers)
 		connectorSettings := connectortools.NewSettings(store)
 		connectorInstances := admin.NewConnectorInstances(identity.pool, store)
 		// Every door that makes a version current moves its schedules and webhooks in
@@ -156,8 +153,7 @@ func serve(args []string) error {
 		// activating. Files reconcile at start-up as well, for agents kept in git.
 		publisher := spec.NewPublisher(identity.pool, engine.SystemClock{}).
 			WithReconciliation(trigger.NewPostgresSchedules(identity.pool), webhooksWith(identity.pool, masterVault))
-		api = api.WithChannels(channels, drivers).
-			WithChannelListing(drivers).
+		api = api.WithChannelListing(drivers).
 			WithCompanies(admin.NewCompanies(identity.pool)).
 			WithAdministration(curator,
 				notify.NewToolList(workitem.NewToolList(memory.NewToolList(connectortools.NewToolList(curator, connectorSettings)))),
