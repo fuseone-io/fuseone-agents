@@ -218,3 +218,8 @@ var ErrHeadMoved = errors.New("domain: the run moved past the step this was deci
 // each declaring its own, and why a caller may treat it as the write having
 // already succeeded when the key provably names one attempt.
 var ErrIdemConflict = errors.New("domain: idempotency key already recorded")
+
+// ErrKeyClosed means the opening's idempotency key was closed by a refusal: the
+// intention it names was answered without a run, and no run may open under it
+// (NT-026). Like ErrIdemConflict it is a statement about the record.
+var ErrKeyClosed = errors.New("domain: idempotency key closed without a run")

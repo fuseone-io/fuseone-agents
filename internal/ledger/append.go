@@ -182,6 +182,11 @@ func insertStep(ctx context.Context, tx pgx.Tx, s domain.Step) error {
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		// A refusal closed this opening's key (NT-026). Matched before the loose
+		// match below, and exactly: the name is the one 0135 gives it.
+		if pgErr.ConstraintName == closedKeyConstraint {
+			return ErrKeyClosed
+		}
 		// Matched loosely, on purpose. The unique index is declared once on the
 		// partitioned parent, but a violation is raised against the partition's
 		// own copy of it, whose name Postgres generates —
