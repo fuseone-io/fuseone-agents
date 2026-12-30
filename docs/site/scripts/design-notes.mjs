@@ -30,6 +30,7 @@ export const designDocs = [
   ["NT-023-tools-a-run-can-use.md", "Not offering tools awaiting classification, and keeping reads reachable after their step."],
   ["NT-024-suggestions-from-server-hints.md", "Suggesting a classification from the hints an MCP server gives its own tools."],
   ["NT-025-process-proportional-to-risk.md", "How much process a change to this repository gets, by what it can break."],
+  ["NT-026-who-may-ask-here.md", "Who may start an agent by mentioning it in a conversation, and the permission that asks."],
 ];
 
 // Design notes left off the site on purpose. Leaving one out is a decision,
