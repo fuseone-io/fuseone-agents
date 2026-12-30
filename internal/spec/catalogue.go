@@ -274,3 +274,11 @@ func scopeSQL(scope domain.Scope) (string, []any) {
 	}
 	return "where " + strings.Join(clauses, " and "), args
 }
+
+// ListIn is List read inside a caller's transaction, for a write that judges what is
+// published under a lock of its own and must not wait for another connection.
+func (r *Registry) ListIn(
+	ctx context.Context, tx pgx.Tx, scope domain.Scope, allVersions bool,
+) ([]domain.AgentSummary, error) {
+	return r.within(tx).List(ctx, scope, allVersions)
+}

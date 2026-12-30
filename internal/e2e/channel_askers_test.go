@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
 )
@@ -14,7 +16,7 @@ import (
 // the directory, the consumer, the opener and both stores are the real ones.
 type admitsAnaAndBia struct{}
 
-func (admitsAnaAndBia) Ineligible(_ context.Context, _ admin.Conversation, ids []domain.UserID) ([]domain.UserID, error) {
+func (admitsAnaAndBia) Ineligible(_ context.Context, _ pgx.Tx, _ admin.Conversation, ids []domain.UserID) ([]domain.UserID, error) {
 	var bad []domain.UserID
 	for _, id := range ids {
 		if id != "usr_bia" && id != "usr_ana" {

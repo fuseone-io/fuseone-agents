@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/domain"
 )
 
@@ -33,8 +35,11 @@ var ErrAskersUnchecked = errors.New("admin: who may ask cannot be checked here, 
 // AskerCheck answers which of the people named may not ask in a conversation, under the
 // rule NT-026 gives: the named agent's scope, or else the conversation's scope, a scope
 // above it, or an area inside it.
+//
+// It reads inside the save's transaction: the save holds the connection's lock while it
+// asks, and a check needing a second connection deadlocks against the saves queued behind.
 type AskerCheck interface {
-	Ineligible(ctx context.Context, conv Conversation, people []domain.UserID) ([]domain.UserID, error)
+	Ineligible(ctx context.Context, tx pgx.Tx, conv Conversation, people []domain.UserID) ([]domain.UserID, error)
 }
 
 // WithAskers wires the eligibility check a save asks about the people it adds.
@@ -51,7 +56,7 @@ what a concurrent one already did. Only the added are judged: a stored entry tha
 grant is kept as it is, so saving an unrelated edit never fails because of it.
 */
 func (c *Channels) askersToStore(
-	ctx context.Context, conv Conversation, previous []domain.UserID,
+	ctx context.Context, tx pgx.Tx, conv Conversation, previous []domain.UserID,
 ) ([]domain.UserID, error) {
 	if conv.Askers == nil {
 		return previous, nil
@@ -67,7 +72,7 @@ func (c *Channels) askersToStore(
 	if c.askers == nil {
 		return nil, ErrAskersUnchecked
 	}
-	ineligible, err := c.askers.Ineligible(ctx, conv, added)
+	ineligible, err := c.askers.Ineligible(ctx, tx, conv, added)
 	if err != nil {
 		return nil, fmt.Errorf("admin: judge who may ask: %w", err)
 	}

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
@@ -27,7 +29,15 @@ func (s startersByScope) StartersNamed(_ context.Context, scope domain.Scope) ([
 	return out, nil
 }
 
+func (s startersByScope) StartersNamedIn(ctx context.Context, _ pgx.Tx, scope domain.Scope) ([]auth.Eligible, error) {
+	return s.StartersNamed(ctx, scope)
+}
+
 type listedAgents []domain.AgentSummary
+
+func (l listedAgents) ListIn(ctx context.Context, _ pgx.Tx, scope domain.Scope, all bool) ([]domain.AgentSummary, error) {
+	return l.List(ctx, scope, all)
+}
 
 func (l listedAgents) List(_ context.Context, scope domain.Scope, _ bool) ([]domain.AgentSummary, error) {
 	var out []domain.AgentSummary
@@ -59,7 +69,7 @@ func askerRule() *admin.AskerRule {
 func TestAskerRule_aConversationNamingItsAgent_asksTheAgentsScope(t *testing.T) {
 	t.Parallel()
 	conv := admin.Conversation{Scope: ruleCompany, Agent: "triagem"}
-	bad, err := askerRule().Ineligible(t.Context(), conv, []domain.UserID{"usr_ops", "usr_cx"})
+	bad, err := askerRule().Ineligible(t.Context(), nil, conv, []domain.UserID{"usr_ops", "usr_cx"})
 	if err != nil {
 		t.Fatalf("Ineligible: %v", err)
 	}
@@ -71,7 +81,7 @@ func TestAskerRule_aConversationNamingItsAgent_asksTheAgentsScope(t *testing.T) 
 func TestAskerRule_aConversationNamingNoAgent_asksItsOwnScope(t *testing.T) {
 	t.Parallel()
 	conv := admin.Conversation{Scope: ruleCompany}
-	bad, err := askerRule().Ineligible(t.Context(), conv, []domain.UserID{"usr_ops", "usr_cx", "usr_eve"})
+	bad, err := askerRule().Ineligible(t.Context(), nil, conv, []domain.UserID{"usr_ops", "usr_cx", "usr_eve"})
 	if err != nil {
 		t.Fatalf("Ineligible: %v", err)
 	}
@@ -85,7 +95,7 @@ func TestAskerRule_aConversationNamingNoAgent_asksItsOwnScope(t *testing.T) {
 func TestAskerRule_anAgentNotPublishedInTheScope_admitsNobody(t *testing.T) {
 	t.Parallel()
 	conv := admin.Conversation{Scope: ruleCx, Agent: "triagem"}
-	bad, err := askerRule().Ineligible(t.Context(), conv, []domain.UserID{"usr_ops", "usr_cx"})
+	bad, err := askerRule().Ineligible(t.Context(), nil, conv, []domain.UserID{"usr_ops", "usr_cx"})
 	if err != nil {
 		t.Fatalf("Ineligible: %v", err)
 	}

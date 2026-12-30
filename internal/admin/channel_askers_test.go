@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
@@ -30,7 +32,7 @@ type eligibleOnly struct {
 	asked  [][]domain.UserID
 }
 
-func (e *eligibleOnly) Ineligible(_ context.Context, _ admin.Conversation, people []domain.UserID) ([]domain.UserID, error) {
+func (e *eligibleOnly) Ineligible(_ context.Context, _ pgx.Tx, _ admin.Conversation, people []domain.UserID) ([]domain.UserID, error) {
 	e.asked = append(e.asked, slices.Clone(people))
 	var out []domain.UserID
 	for _, one := range people {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fuseone/agents/internal/domain"
 )
 
@@ -19,13 +21,33 @@ area itself, so the agent's own scope asks only the first.
 
 People only, enabled ones only, by the permission rather than by a role name. Nothing about
 them beyond the id and the display: this answers a picker and a save, not the directory.
+
+The two directions hold for a company or an area. Asked about the installation, it answers
+the installation's own grants only: an installation conversation announces and starts
+nothing, so nobody is named to ask there.
 */
 func (p *Postgres) StartersNamed(ctx context.Context, scope domain.Scope) ([]Eligible, error) {
+	return startersOn(ctx, p.pool, scope)
+}
+
+// StartersNamedIn is the same answer read inside a caller's transaction: a save judging
+// the people it adds, under a lock, needs no connection beyond its own.
+func (p *Postgres) StartersNamedIn(ctx context.Context, tx pgx.Tx, scope domain.Scope) ([]Eligible, error) {
+	return startersOn(ctx, tx, scope)
+}
+
+// rowReader is a read the pool and a transaction both serve.
+type rowReader interface {
+	// args is any because this is pgx's own signature.
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func startersOn(ctx context.Context, q rowReader, scope domain.Scope) ([]Eligible, error) {
 	held := make([]string, 0)
 	for _, one := range domain.RolesAllowing(domain.PermRunTrigger) {
 		held = append(held, string(one))
 	}
-	rows, err := p.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		select distinct g.principal_id, coalesce(pr.display, g.principal_id)
 		from role_grants g
 		join principals pr on pr.principal_id = g.principal_id

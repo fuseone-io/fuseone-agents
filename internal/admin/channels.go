@@ -613,7 +613,7 @@ func (c *Channels) PutConversation(
 		}
 	}
 
-	askers, err := c.askersToStore(ctx, conv,
+	askers, err := c.askersToStore(ctx, tx, conv,
 		previousAskers(conversationRows(channelName, stored), name, replaced))
 	if err != nil {
 		return err
