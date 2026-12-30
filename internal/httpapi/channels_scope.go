@@ -38,7 +38,7 @@ func channelListed(
 		c.Conversations = conversationsSeenBy(p, c.Conversations)
 		bound, seen = nil, nil
 	}
-	out := channelFrom(c, bound, seen)
+	out := channelFrom(p, c, bound, seen)
 	withChannelScope(&out, kind, stored)
 	out.Editable = ptr(editable)
 	return out, true

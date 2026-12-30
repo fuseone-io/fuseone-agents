@@ -3568,8 +3568,10 @@ export interface paths {
          *     against, so the picker offers who the save accepts.
          *
          *     Id and display name and nothing else: picking somebody needs their
-         *     name, not the directory. Authorised by the right to configure a
-         *     conversation in the scope asked about.
+         *     name, not the directory. Authorised as a save there is: the right to
+         *     configure a conversation in the scope asked about, and for the
+         *     installation the authority over every company too. A scope no
+         *     conversation can be saved for is refused before anybody is read.
          */
         get: operations["listEligibleAskers"];
         put?: never;
@@ -6653,10 +6655,18 @@ export interface components {
              */
             allowedMentions?: components["schemas"]["AllowedMention"][];
             /**
-             * @description The platform users who may start a run here by mentioning the bot.
-             *     Absent when anybody linked who may start its agent may ask.
+             * @description The platform users who may start a run here by mentioning the bot,
+             *     given only to whoever may configure this conversation. Absent when
+             *     the list is open or when the reader may not see it: read
+             *     restrictedAskers to tell the two apart.
              */
             askers?: string[];
+            /**
+             * @description True when only the people on a list may start a run here by
+             *     mentioning the bot, whether or not the reader is shown the list.
+             *     Absent when anybody linked who may start its agent may ask.
+             */
+            restrictedAskers?: boolean;
             ticket?: components["schemas"]["TicketRule"];
             sources?: string[];
             agent?: string;
@@ -13701,6 +13711,7 @@ export interface operations {
                     };
                 };
             };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
         };
     };

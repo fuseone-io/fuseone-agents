@@ -250,30 +250,14 @@ func (s *Server) PutConversation(
 		Area:    domain.AreaID(valueOr(req.Body.Area)),
 	}
 	// Written at the conversation's scope, by whoever configures there
-	// (NT-019). The connection it names is judged by the administration,
-	// under the connection's lock.
-	caller, resp := s.conversationConfigurer(ctx, scope)
+	// (NT-019), and a room for the whole installation by its governor too.
+	// The connection it names is judged by the administration, under the
+	// connection's lock.
+	caller, resp := s.conversationWriter(ctx, scope)
 	if resp != nil {
 		return openapi.PutConversation403ApplicationProblemPlusJSONResponse{
 			ForbiddenApplicationProblemPlusJSONResponse: *resp,
 		}, nil
-	}
-	/*
-		A room for the whole installation reads every company's runs into one
-		place, which is the disclosure the conversation scope exists to
-		prevent, arriving as a notification.
-
-		Configuring channels is a curator's act and a curator granted on one
-		company holds it, so without this a company-level configurer could
-		build a room receiving another company's runs. Deciding that one room
-		hears the whole installation is the authority above them all.
-	*/
-	if scope.IsInstallation() {
-		if _, resp := s.governs(ctx); resp != nil {
-			return openapi.PutConversation403ApplicationProblemPlusJSONResponse{
-				ForbiddenApplicationProblemPlusJSONResponse: *resp,
-			}, nil
-		}
 	}
 
 	mode := conversationMode(req.Body.Mode)
@@ -508,7 +492,7 @@ func (s *Server) scopeOfConversation(
 }
 
 func channelFrom(
-	c admin.Channel, bound []admin.ChannelIdentity, seen []admin.ChannelAccountSeen,
+	reader domain.Principal, c admin.Channel, bound []admin.ChannelIdentity, seen []admin.ChannelAccountSeen,
 ) openapi.Channel {
 	delivery := channel.StoredDeliveryMode(c.DeliveryMode)
 	out := openapi.Channel{
@@ -597,7 +581,7 @@ func channelFrom(
 			item.FormattedAnswers = ptr(true)
 		}
 		item.AllowedMentions = allowedMentionsOut(conv.AllowedMentions)
-		item.Askers = askersOut(conv.Askers)
+		item.Askers, item.RestrictedAskers = askersSeenBy(reader, conv)
 		if conv.DirectApprovals {
 			item.DirectApprovals = ptr(true)
 		}

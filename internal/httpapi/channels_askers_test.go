@@ -47,14 +47,36 @@ func TestPutConversation_askers_reachTheAdministrationAsGiven(t *testing.T) {
 	}
 }
 
-func TestListChannels_saysWhoMayAskInAConversation(t *testing.T) {
+func TestListChannels_namesAConversationsAskersOnlyToWhoMayWriteIt(t *testing.T) {
 	t.Parallel()
-	askers := []domain.UserID{"usr_ana"}
-	if got := askersOut(&askers); got == nil || !slices.Equal(*got, []string{"usr_ana"}) {
-		t.Errorf("listed %v, want the stored list", got)
+	listed := []domain.UserID{"usr_ana"}
+	installation := domain.Scope{Company: domain.Installation}
+	reader := func(at domain.Scope, role domain.Role) domain.Principal {
+		return domain.Principal{ID: "usr_reader", Kind: domain.PrincipalUser, Grants: []domain.Grant{{Scope: at, Role: role}}}
 	}
-	if got := askersOut(nil); got != nil {
-		t.Errorf("listed %v for no list, want absent", *got)
+	for name, tc := range map[string]struct {
+		reader     domain.Principal
+		scope      domain.Scope
+		askers     *[]domain.UserID
+		names      bool
+		restricted bool
+	}{
+		"the company's curator, the company's room":         {reader(domain.Scope{Company: "acme"}, domain.RoleCurator), domain.Scope{Company: "acme"}, &listed, true, true},
+		"an area's curator, the company's room it inherits": {reader(domain.Scope{Company: "acme", Area: "cx"}, domain.RoleCurator), domain.Scope{Company: "acme"}, &listed, false, true},
+		"an area's admin, the company's room it inherits":   {reader(domain.Scope{Company: "acme", Area: "cx"}, domain.RoleAdmin), domain.Scope{Company: "acme"}, &listed, false, true},
+		"an area's curator, the area's own room":            {reader(domain.Scope{Company: "acme", Area: "cx"}, domain.RoleCurator), domain.Scope{Company: "acme", Area: "cx"}, &listed, true, true},
+		"the platform's curator, the installation's room":   {reader(adminScope, domain.RoleCurator), installation, &listed, false, true},
+		"the installation's curator, its room":              {reader(installation, domain.RoleCurator), installation, &listed, true, true},
+		"no list":                                           {reader(domain.Scope{Company: "acme"}, domain.RoleCurator), domain.Scope{Company: "acme"}, nil, false, false},
+		"an empty list":                                     {reader(domain.Scope{Company: "acme"}, domain.RoleCurator), domain.Scope{Company: "acme"}, &[]domain.UserID{}, false, false},
+	} {
+		names, restricted := askersSeenBy(tc.reader, admin.Conversation{Scope: tc.scope, Askers: tc.askers})
+		if (names != nil) != tc.names || names != nil && !slices.Equal(*names, []string{"usr_ana"}) {
+			t.Errorf("%s: named %v, want named=%t", name, names, tc.names)
+		}
+		if (restricted != nil && *restricted) != tc.restricted {
+			t.Errorf("%s: restricted %v, want %t", name, restricted, tc.restricted)
+		}
 	}
 }
 

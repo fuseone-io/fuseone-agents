@@ -46,11 +46,18 @@ func (s *Server) ListEligibleAskers(
 		},
 		Agent: domain.AgentID(valueOr(req.Params.Agent)),
 	}
-	// The conversation's door, at the scope asked about: whoever may save a list there may
-	// see who it may hold, and nobody else, an Author included.
-	if _, resp := s.conversationConfigurer(ctx, conv.Scope); resp != nil {
+	// The save's door, at the scope asked about: whoever may save a list there may see who it
+	// may hold, and nobody else, an Author included. Then the save's scope check, so a scope
+	// no conversation can be saved for reads nobody from the directory.
+	if _, resp := s.conversationWriter(ctx, conv.Scope); resp != nil {
 		return openapi.ListEligibleAskers403ApplicationProblemPlusJSONResponse{
 			ForbiddenApplicationProblemPlusJSONResponse: *resp,
+		}, nil
+	}
+	if err := admin.CheckConversationScope(conv.Scope); err != nil {
+		return openapi.ListEligibleAskers400ApplicationProblemPlusJSONResponse{
+			BadRequestApplicationProblemPlusJSONResponse: openapi.BadRequestApplicationProblemPlusJSONResponse(
+				invalid(err.Error())),
 		}, nil
 	}
 	if s.eligibleAskers == nil {
@@ -79,13 +86,22 @@ func askersIn(given *[]string) *[]domain.UserID {
 	return &out
 }
 
-// askersOut leaves no list out, as the rest of a conversation does.
-func askersOut(stored *[]domain.UserID) *[]string {
-	if stored == nil || len(*stored) == 0 {
-		return nil
+/*
+askersSeenBy says whether a conversation takes requests only from a list, to
+anybody shown the conversation, and names the people on it only to whoever may
+write it (NT-026). An inherited conversation is listed to the areas under it
+(NT-019), and its list may name people of a sibling area: the flag keeps a
+hidden list from reading as an open one.
+*/
+func askersSeenBy(reader domain.Principal, conv admin.Conversation) (*[]string, *bool) {
+	if conv.Askers == nil || len(*conv.Askers) == 0 {
+		return nil, nil
 	}
-	out := usersAsStrings(*stored)
-	return &out
+	if !mayWriteConversation(reader, conv.Scope) {
+		return nil, ptr(true)
+	}
+	out := usersAsStrings(*conv.Askers)
+	return &out, ptr(true)
 }
 
 func usersAsStrings(ids []domain.UserID) []string {

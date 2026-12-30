@@ -463,11 +463,8 @@ only enforces on the way in.
 func (c *Channels) PutConversation(
 	ctx context.Context, channelName string, conv Conversation, by domain.UserID,
 ) error {
-	if conv.Scope.Company == "" {
-		return ErrNoCompany
-	}
-	if conv.Scope.Company == domain.Installation && !conv.Scope.IsInstallation() {
-		return ErrInstallationArea
+	if err := CheckConversationScope(conv.Scope); err != nil {
+		return err
 	}
 	if !channel.KnownMode(conv.Mode) {
 		return fmt.Errorf("%w: %q", ErrUnknownMode, conv.Mode)
