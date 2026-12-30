@@ -2,6 +2,7 @@ package channel_test
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -152,5 +153,25 @@ func TestSweep_theOpener_isToldTheScopeTheAskWasJudgedIn(t *testing.T) {
 				t.Errorf("judged in %v, want %v", got, ops)
 			}
 		})
+	}
+}
+
+// The trigger's sentence is for the operator. Said in the conversation, it named the area
+// the agent moved to and the reason somebody stopped that area.
+func TestSweep_aDecline_isToldWithoutTheTriggersSentence(t *testing.T) {
+	c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+		p.opener.err = fmt.Errorf("%w: trigger: the platform is stopped: incident in acme/finance", channel.ErrWontStart)
+	})
+	sweepAndAnswer(t, c)
+	if got := settledOf(t, parts.arrival.EventID); got.status != "refused" || got.reason != "wont_start" {
+		t.Fatalf("settled %+v, want refused as wont_start", got)
+	}
+	if len(parts.answers.said) != 1 || !strings.Contains(parts.answers.said[0], "triagem") {
+		t.Fatalf("said = %v, want the agent named once", parts.answers.said)
+	}
+	for _, leaked := range []string{"finance", "incident", "trigger:"} {
+		if strings.Contains(parts.answers.said[0], leaked) {
+			t.Errorf("said %q, which carries %q", parts.answers.said[0], leaked)
+		}
 	}
 }

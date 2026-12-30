@@ -51,10 +51,15 @@ func (c *Consumer) start(
 		// came again. Not a failure to retry every sweep, and not news to anybody.
 		return "", duplicate, nil
 	case errors.Is(err, ErrWontStart):
-		// Paused, stopped by a switch, still a draft. It will not start on a
-		// retry either, so the person is told and the ask is closed.
+		// Paused, stopped by a switch, still a draft, moved away. It will not
+		// start on a retry either, so the person is told and the ask is closed.
+		//
+		// Told in words of our own, never the trigger's sentence: that one is
+		// for the operator, and it can name the area the agent moved to and the
+		// reason somebody stopped that area (NT-026). The log keeps it.
+		c.log.Info("an ask was declined", "event", a.EventID, "agent", s.ask.Agent, "err", err)
 		return "", Refusal{
-			Why:    fmt.Sprintf("%s will not start: %v", s.ask.Agent, err),
+			Why:    fmt.Sprintf("%s will not start now. Ask an administrator of its area.", s.ask.Agent),
 			Reason: "wont_start",
 		}, nil
 	case err != nil:
