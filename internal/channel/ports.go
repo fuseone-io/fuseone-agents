@@ -46,6 +46,11 @@ type Mapped struct {
 	// boundary and not a label: a conversation that only watches configured
 	// sources must not be startable by anybody who can type in it.
 	Mode string
+	// Askers are the platform users who may start a run here by mentioning
+	// the bot (NT-026). Empty is today's rule: anybody bound who holds
+	// run:trigger. Filled, it restricts and never grants; an entry that admits
+	// nobody any more stays, so a list never turns empty by itself.
+	Askers []domain.UserID
 }
 
 /*

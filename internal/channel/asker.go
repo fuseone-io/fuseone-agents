@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
@@ -66,4 +67,18 @@ func scopeOf(startable []Startable, agent domain.AgentID) domain.Scope {
 		}
 	}
 	return domain.Scope{}
+}
+
+// notAnAsker is said to a person the conversation's list leaves out. It names neither the
+// list nor anybody on it.
+var notAnAsker = Refusal{
+	Why:    "This conversation takes requests only from the people its administrators chose.",
+	Reason: "not_an_asker",
+}
+
+// mayAskHere reports whether the conversation's list admits this person. An empty list is
+// today's rule. A filled one is read as stored: an entry for somebody disabled or removed
+// admits nobody and still counts, so a list never becomes empty by itself.
+func mayAskHere(askers []domain.UserID, asker domain.UserID) bool {
+	return len(askers) == 0 || slices.Contains(askers, asker)
 }
