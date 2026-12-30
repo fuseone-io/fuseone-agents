@@ -49,6 +49,7 @@ type Consumer struct {
 	bindings     func(ctx context.Context, channel, account string) (domain.UserID, bool, error)
 	tickets      *TicketHandler
 	ceiling      Ceiling
+	keys         Keys
 	clock        func() time.Time
 	owner        string
 	log          *slog.Logger
@@ -214,23 +215,6 @@ func (c *Consumer) handle(ctx context.Context, claimed Claimed) (opened bool, er
 }
 
 /*
-decline records why an ask became nothing. Saying it is separate work.
-
-Both orderings of "record" and "reply" are wrong, which is what took three
-attempts to see. Record first and a driver failure closes the ask with nobody
-told. Reply first and the message goes out before ownership is proven, so a
-worker whose lease lapsed posts a refusal the worker that replaced it posts
-again — the duplicated attention the claim exists to prevent, one step earlier.
-
-So this does the half that proves ownership, and leaves a debt. The debt is
-claimed and delivered on its own, which is the only arrangement where neither
-rule has to give.
-*/
-func (c *Consumer) decline(ctx context.Context, a Claimed, r Refusal) error {
-	return c.inbox.Refused(ctx, a, r, c.clock())
-}
-
-/*
 sayWhere answers where this reply goes.
 
 Where it arrived, unless it belongs to a ticket that is worked somewhere else.
@@ -372,6 +356,7 @@ func (c *Consumer) wired() error {
 		"an opener":           c.opener != nil,
 		"a way to answer":     c.answers != nil,
 		"an account binding":  c.bindings != nil,
+		"the outcome keys":    c.keys != nil,
 	} {
 		if !present {
 			missing = append(missing, name)

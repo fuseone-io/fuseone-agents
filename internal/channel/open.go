@@ -188,6 +188,10 @@ func (c *Consumer) start(
 		},
 	})
 	switch {
+	case errors.Is(err, domain.ErrKeyClosed):
+		// A refusal answered this ask before: retention erased its row and the event
+		// came again. Not a failure to retry every sweep, and not news to anybody.
+		return "", duplicate, nil
 	case errors.Is(err, ErrWontStart):
 		// Paused, stopped by a switch, still a draft. It will not start on a
 		// retry either, so the person is told and the ask is closed.

@@ -9,6 +9,7 @@ import (
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/channel/connect"
+	"github.com/fuseone/agents/internal/ledger"
 	"github.com/fuseone/agents/internal/ticket"
 	"github.com/fuseone/agents/internal/worker"
 )
@@ -128,6 +129,9 @@ func (p *workerParts) consumeAsks(ctx context.Context, owner string, metrics *wo
 		WithThreadContext(configured, drivers).
 		WithAttachments(configured, drivers).
 		Binding(people.PrincipalFor).
+		// Where an ask's outcome is decided (NT-026). The configuration pool reaches the
+		// same database the ledger and the inbox live in.
+		WithKeys(ledger.NewPostgres(pool)).
 		WithTickets(channel.NewTicketHandler(
 			tickets, p.durable, channel.FromTrigger(p.opener()),
 			people, admin.NewTicketAddresses(p.settings), auth.NewPostgres(pool),

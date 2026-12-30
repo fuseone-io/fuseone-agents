@@ -336,13 +336,7 @@ and a row removed on refusal makes that conversation unanswerable — the ask is
 gone and the platform has no memory of ever having been asked.
 */
 func (i *Inbox) Refused(ctx context.Context, c Claimed, r Refusal, at time.Time) error {
-	return i.settle(ctx, c, settled{
-		Status: "refused", Detail: r.Why, Reason: r.Reason,
-		// A silent refusal is recorded as already said. It is not owed to
-		// anybody, so it is never claimed, and the row still answers an
-		// operator asking what happened.
-		Answered: r.Silent,
-	}, at)
+	return i.settle(ctx, c, refusedAs(r), at)
 }
 
 // Handled settles a ticket event that intentionally opens no run and owes no
@@ -427,12 +421,18 @@ checked afterwards, because a settle that quietly did nothing is a consumer
 that believes it finished.
 */
 func (i *Inbox) settle(ctx context.Context, c Claimed, s settled, at time.Time) error {
+	return settleThrough(ctx, i.pool, c, s, at)
+}
+
+// settleThrough is settle on whatever runs the statement: the pool, or the transaction
+// that closes the ask's key with it (NT-026).
+func settleThrough(ctx context.Context, through execer, c Claimed, s settled, at time.Time) error {
 	var answered *time.Time
 	if s.Answered {
 		when := at.UTC()
 		answered = &when
 	}
-	tag, err := i.pool.Exec(ctx, `
+	tag, err := through.Exec(ctx, `
 		update channel_inbox
 		set status = $5, detail = $6, run_id = $7, at = $8, reason = $9,
 		    answered_at = $10, answer_due = $11, leased_until = null, lease_owner = ''

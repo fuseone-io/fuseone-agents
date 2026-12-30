@@ -412,7 +412,8 @@ func channelStore(t *testing.T) (*channel.Postgres, *pgxpool.Pool) {
 	// publication a no-op. A sabotage of what publishing stores then changes
 	// nothing, and the test agrees with a row nobody in it wrote.
 	if _, err := pool.Exec(t.Context(), `
-		truncate run_steps, runs, channel_deliveries, channel_delivery_failures,
+		truncate run_steps, runs, run_openings, idem_outcomes,
+		         channel_deliveries, channel_delivery_failures,
 		         agent_activations, agent_specs`); err != nil {
 		t.Fatalf("truncate: %v", err)
 	}

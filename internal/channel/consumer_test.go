@@ -13,6 +13,8 @@ import (
 
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
+	"github.com/fuseone/agents/internal/ledger"
+	"github.com/fuseone/agents/internal/testdb"
 )
 
 /*
@@ -801,7 +803,8 @@ func consumerWith(
 		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
-		})
+		}).
+		WithKeys(ledger.NewPostgres(testdb.Pool(t)))
 	return c, p
 }
 
@@ -816,7 +819,8 @@ func consumerLike(t *testing.T, p *consumerParts, owner string) *channel.Consume
 		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
-		})
+		}).
+		WithKeys(ledger.NewPostgres(testdb.Pool(t)))
 }
 
 func reseed(t *testing.T, p *consumerParts) {

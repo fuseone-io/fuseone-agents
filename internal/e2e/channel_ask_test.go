@@ -224,6 +224,7 @@ func aConversation(t *testing.T) *conversing {
 		).
 		WithOutcomes(channel.NewPostgres(pool), c.content).
 		Binding(c.channels.PrincipalFor).
+		WithKeys(ledger.NewPostgres(pool)).
 		WithTickets(channel.NewTicketHandler(
 			c.tickets, c.content, channel.FromTrigger(opener),
 			admin.NewChannelFacts(pool, store), admin.NewTicketAddresses(store),
