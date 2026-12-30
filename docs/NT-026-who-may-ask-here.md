@@ -52,12 +52,49 @@ The reviewer reproduced it with a binding removed: the retry answered
 `unbound` while the ledger held `run_started`. The existing binding check has
 this gap today; the two new checks would widen it.
 
-So the first thing done with a claimed mention is to ask the ledger for a run
-under the ask's idempotency key (`AskKey`, read through `RunByIdemKey`, which
-the opener already uses for the same purpose). A run found there is settled as
-opened, and no rule about the person or the conversation is judged again. The
-decision was made when the run started, and the ledger is what recorded it.
-Only an ask with no run yet goes through the three checks.
+Two rules close it, one for a retry and one for two workers at once.
+
+**A run already in the ledger wins.** The first thing done with a claimed
+mention is to ask the ledger for a run under the ask's idempotency key
+(`AskKey`, read through `RunByIdemKey`, which the opener already uses for the
+same purpose). A run found there is settled as opened, and no rule about the
+person or the conversation is judged again. The decision was made when the run
+started, and the ledger is what recorded it.
+
+**The first verdict recorded wins, whoever records it.** The lookup alone
+leaves a window when a claim changes hands. Worker A passes the checks and is
+slow to open; its lease expires; worker B claims the ask, finds no run, and
+judges it after the binding was revoked; A then writes `run_started` and B
+records the refusal. The review reproduced this 50 times out of 50 with the
+in-memory ledger.
+
+So judging and acting are split by a verdict stored on the ask. A worker that
+has judged an ask writes its verdict, `open` or `refuse` with the reason, in
+one conditional update of the `channel_inbox` row: only while the row is
+pending and holds no verdict yet. The condition is deliberately **not** on the
+lease owner, because the race is between owners. Then every worker, the one
+that wrote it or any later one, reads the stored verdict and follows it:
+
+- `open`: open the run. The opener is idempotent by key, so A and B opening
+  together get the same run (`RunByIdemKey` on a lost insert, in
+  `internal/trigger/open.go`).
+- `refuse`: settle the ask as refused, with the stored reason. No worker opens
+  a run for it.
+
+A verdict is written once and never changed, so opening and refusing are
+mutually exclusive whatever happens to the lease: A's verdict, if first, makes
+B open; B's, if first, makes A refuse. A worker never opens a run before its
+ask holds `open`. The settle itself stays owner-checked, as today, and a
+worker that lost its lease before settling leaves the next owner to follow the
+same verdict.
+
+The verdict is a new nullable column, so delivery 1 carries a migration. An ask
+written by an older worker holds no verdict, and is judged as before by the
+first new worker to claim it.
+
+Declines from the opener, a paused or stopped agent, are a fact about the agent
+and not about the person. They stay as they are, inside the opener, which
+already returns an existing run before it checks whether the agent may start.
 
 ### The list on the conversation
 
@@ -87,8 +124,7 @@ door: `provider:write` at the conversation's scope or above
 (`conversationConfigurer`). That door admits Admin and Curator, at the
 platform, at a company or at an area.
 
-This note keeps curators at it, and the review agreed; Kleber confirms (see
-[Decisions](#decisions), 1). A curator can already change the conversation's
+Curators stay at it (see [Decisions](#decisions), 1). A curator can already change the conversation's
 mode, agent and Run as, and can delete the conversation and create it again
 without a list. A list only an Admin could
 edit would protect nothing a curator cannot reach around, and leaving curators
@@ -161,6 +197,11 @@ The permission check has no stored state. A rollback removes it and Slack
 starts taking requests from bound people without `run:trigger` again, which is
 today's behaviour.
 
+The verdict column is additive, and an older binary neither reads nor writes
+it. While replicas of both versions run, an old worker judges and acts as it
+does today, so the race above can still happen in that window, as it does
+today. A rollback leaves the column in place and unused. Neither needs a floor.
+
 ## Rollout
 
 The permission check refuses people who use Slack today: anybody bound who
@@ -196,6 +237,7 @@ holds only Approver or Auditor where the agent lives.
 ## Deliveries and acceptance
 
 **Delivery 1, the core and the API.** The idempotency lookup before any check,
+the verdict column and its migration,
 `run:trigger` at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
 the two refusals and the CHANGELOG floor.
@@ -210,6 +252,11 @@ Accepted when there are tests, each sabotaged once to prove it fails:
 - a save without the field keeps the list, and an empty list clears it;
 - a retried ask whose run already exists under its key is settled as opened,
   even after the person lost their binding, permission or place on the list;
+- a contention test against Postgres, two consumers on one ask with the
+  binding revoked between their judgements: whichever verdict is recorded
+  first, the ask ends either opened with one run or refused with none, never
+  refused with a run. It is run in both orders, and fails when the verdict
+  update loses its `verdict is null` condition;
 - a list whose only entry was disabled admits nobody, and is not treated as
   empty;
 - a save adding a person not eligible under the rule above is refused, while a
@@ -240,10 +287,10 @@ section on mentions in `slack-channels.md`.
 
 Kleber, 2026-12-30:
 
-1. **Who edits the list:** administrators of the platform, a company or an
-   area. *To confirm:* the conversation's door also admits curators, who can
-   already delete and recreate the conversation. This note and the review
-   recommend keeping them, under [Who edits the list](#who-edits-the-list).
+1. **Who edits the list:** the conversation's door, `provider:write` at its
+   scope: Admin and Curator, of the platform, a company or an area. A curator
+   can already delete and recreate the conversation, so leaving them out would
+   protect nothing (see [Who edits the list](#who-edits-the-list)).
 2. **Require `run:trigger` of the asker:** yes.
 3. **A refusal records the missing permission:** yes, as its own reason in
    `channel_inbox`.
