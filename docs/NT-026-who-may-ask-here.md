@@ -286,7 +286,9 @@ holds only Approver or Auditor where the agent lives.
 backfill and migration, refusals that close the key, the duplicate settle,
 `run:trigger` at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
-the two refusals and the CHANGELOG floor.
+the two refusals and the CHANGELOG floor. The outcome key lands in its own
+first commit, with its tests, before any change to who may ask: the new
+refusals rely on it.
 
 Accepted when there are tests, each sabotaged once to prove it fails:
 
