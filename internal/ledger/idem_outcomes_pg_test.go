@@ -91,7 +91,7 @@ var isolations = []string{"read committed", "repeatable read"}
 func contended(t *testing.T, isolation string, writers int) (*testdb.Contention, *ledger.Postgres) {
 	t.Helper()
 	// The package's database, migrated and emptied of the keys a test writes.
-	openPostgres(t, testdb.DSN(t))
+	openPostgres(t, testdb.Required(t))
 	c := testdb.NewContentionAt(t, writers, isolation)
 	return c, ledger.NewPostgres(c.Pool)
 }
