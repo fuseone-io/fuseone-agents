@@ -65,7 +65,9 @@ func (c *Consumer) open(ctx context.Context, a Claimed) (domain.RunID, Refusal, 
 		return "", refusal, err
 	}
 
-	return c.start(ctx, a, starting{ask: ask, asker: asker, input: input})
+	return c.start(ctx, a, starting{
+		ask: ask, asker: asker, input: input, scope: scopeOf(startable, ask.Agent),
+	})
 }
 
 /*

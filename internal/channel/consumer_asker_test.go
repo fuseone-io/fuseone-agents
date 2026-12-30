@@ -128,3 +128,29 @@ func TestSweep_aPersonWhoLostRunTriggerAfterTheirRunOpened_settlesItOpened(t *te
 		t.Errorf("said = %v, want no refusal said for an ask whose run exists", parts.answers.said)
 	}
 }
+
+// The opener pins the version after the consumer judged. It is told the scope that was
+// judged, so a version pinned elsewhere opens nothing, on either path.
+func TestSweep_theOpener_isToldTheScopeTheAskWasJudgedIn(t *testing.T) {
+	for name, tweak := range map[string]func(*consumerParts){
+		"mention": nil,
+		"watched": func(p *consumerParts) {
+			p.arrival.Agent, p.arrival.RunAs = "triagem", "usr_opsbot"
+			p.arrival.AskedBy, p.arrival.Source = "bot:B-alerts", channel.Source{Bot: "B-alerts"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+				// A company's conversation, so the agent's scope is not the conversation's.
+				p.scopes.scope = domain.Scope{Company: "acme"}
+				if tweak != nil {
+					tweak(p)
+				}
+			})
+			sweepAndAnswer(t, c)
+			if got := parts.opener.last.JudgedIn; got == nil || *got != ops {
+				t.Errorf("judged in %v, want %v", got, ops)
+			}
+		})
+	}
+}

@@ -17,6 +17,9 @@ type starting struct {
 	ask   Ask
 	asker domain.UserID
 	input []byte
+	// scope is where the agent was listed when the ask was judged; the opener
+	// refuses a version pinned anywhere else (NT-026).
+	scope domain.Scope
 }
 
 // start turns a settled ask into a run, or says why it will never be one.
@@ -24,11 +27,12 @@ func (c *Consumer) start(
 	ctx context.Context, a Claimed, s starting,
 ) (domain.RunID, Refusal, error) {
 	opened, err := c.opener.Open(ctx, Request{
-		Agent:   s.ask.Agent,
-		IdemKey: AskKey(a.Arrival),
-		Trigger: "channel",
-		By:      s.asker,
-		Input:   s.input,
+		Agent:    s.ask.Agent,
+		IdemKey:  AskKey(a.Arrival),
+		Trigger:  "channel",
+		By:       s.asker,
+		JudgedIn: &s.scope,
+		Input:    s.input,
 		// Somebody outside the platform typed this. On an internal channel
 		// they are a colleague and the text is still theirs, not ours — and
 		// the taint check is what stands between a sentence and an effect.

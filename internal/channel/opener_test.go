@@ -44,6 +44,21 @@ func TestFromTrigger_theAgentDeclined_isARefusal(t *testing.T) {
 	}
 }
 
+// An agent whose current version left the scope the ask was judged in will not start there
+// on a retry either: a decline, carried to the trigger by the scope the consumer judged.
+func TestFromTrigger_theAgentLeftTheJudgedScope_isARefusal(t *testing.T) {
+	t.Parallel()
+	opener := channel.FromTrigger(trigger.NewOpener(ledger.NewMemory(), publishedAgent{}, atNoon{}))
+	elsewhere := domain.Scope{Company: "acme", Area: "finance"}
+
+	_, err := opener.Open(t.Context(), channel.Request{
+		Agent: "triage", IdemKey: "k", Trigger: "channel", JudgedIn: &elsewhere,
+	})
+	if !errors.Is(err, channel.ErrWontStart) || !errors.Is(err, trigger.ErrOutsideJudgedScope) {
+		t.Errorf("err = %v, want a refusal wrapping ErrOutsideJudgedScope", err)
+	}
+}
+
 // A ledger that was away is not a decline, and an ask closed because of it
 // would answer a good question with a refusal that was never about it.
 func TestFromTrigger_theLedgerFailed_isNotARefusal(t *testing.T) {

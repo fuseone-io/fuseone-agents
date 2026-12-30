@@ -57,7 +57,7 @@ func (c *Consumer) mayStart(ctx context.Context, asker domain.UserID, scope doma
 	return Refusal{}, nil
 }
 
-// scopeOf is where a startable agent lives. mentioned asks only after canStart
+// scopeOf is where a startable agent lives. Both paths ask only after canStart
 // found the agent on the list, so the zero scope answer is never reached there.
 func scopeOf(startable []Startable, agent domain.AgentID) domain.Scope {
 	for _, one := range startable {

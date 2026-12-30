@@ -14,6 +14,10 @@ type Request struct {
 	Trigger string
 	// By is who asked, where a person did.
 	By domain.UserID
+	// JudgedIn is the scope the caller judged the request in, when it judged
+	// one. The version is pinned here, after the judging, so a version pinned
+	// in any other scope opens nothing (NT-026). Nil judges nothing.
+	JudgedIn *domain.Scope
 	// Input is what the run is about. Stored outside the ledger.
 	Input []byte
 	/*

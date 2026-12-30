@@ -35,10 +35,12 @@ func (o openerFor) Open(ctx context.Context, req Request) (Opened, error) {
 		IdemKey: req.IdemKey,
 		Trigger: req.Trigger,
 		By:      req.By,
-		Input:   req.Input,
-		Labels:  req.Labels,
-		Origin:  req.Origin,
-		Ticket:  req.Ticket,
+		// Where the consumer judged the ask (NT-026).
+		JudgedIn: req.JudgedIn,
+		Input:    req.Input,
+		Labels:   req.Labels,
+		Origin:   req.Origin,
+		Ticket:   req.Ticket,
 	})
 	if declined(err) {
 		// Wrapped rather than replaced: the sentence the trigger wrote is what
@@ -63,5 +65,8 @@ func declined(err error) bool {
 	return errors.Is(err, trigger.ErrPaused) ||
 		errors.Is(err, trigger.ErrStopped) ||
 		errors.Is(err, trigger.ErrDraft) ||
-		errors.Is(err, trigger.ErrUnknownAgent)
+		errors.Is(err, trigger.ErrUnknownAgent) ||
+		// The agent moved out of where the ask was judged. It will be just as
+		// far away next sweep.
+		errors.Is(err, trigger.ErrOutsideJudgedScope)
 }

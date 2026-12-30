@@ -167,10 +167,13 @@ type Request struct {
 	IdemKey string
 	Trigger string
 	By      domain.UserID
-	Input   []byte
-	Labels  domain.Labels
-	Origin  *domain.RunOrigin
-	Ticket  *domain.TicketContext
+	// JudgedIn is where the consumer judged the ask: the agent's scope as it
+	// listed it. The opener refuses a version pinned anywhere else.
+	JudgedIn *domain.Scope
+	Input    []byte
+	Labels   domain.Labels
+	Origin   *domain.RunOrigin
+	Ticket   *domain.TicketContext
 }
 
 // Opened is the run an ask became.
