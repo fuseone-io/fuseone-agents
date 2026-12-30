@@ -67,8 +67,11 @@ Both outcomes write one row to one table, `idem_outcomes`, whose primary key is
 the idempotency key. Two rows cannot share a primary key at any isolation
 level: a second insert waits for the first transaction and then fails, or
 skips. So exactly one outcome lands, without a lock and without relying on
-what either transaction's snapshot shows. The table holds the key, a digest,
-the outcome, `opened` or `closed`, and the time. Nothing anybody typed.
+what either transaction's snapshot shows. The table holds the key, the outcome,
+`opened` or `closed`, and the time. A channel ask's key is a digest. Keys of
+other triggers are whatever `run_openings` already holds for them, including
+one an API client chose for a manual start (`internal/httpapi/start_run.go`):
+the table adds no value that is not already stored.
 
 - **Opening writes `opened`.** The trigger that already claims the key in
   `run_openings`, `claim_run_opening` (migration 0126), also inserts the
@@ -93,7 +96,13 @@ the outcome, `opened` or `closed`, and the time. Nothing anybody typed.
 - **The migration backfills** `opened` for every key already in
   `run_openings`, before and after creating the trigger, the two passes 0126
   uses. Without it, a retried ask from before the release could close a key
-  whose run already exists.
+  whose run already exists. The migrator runs a file in one transaction
+  (`applyOne` in `internal/ledger/migrate_apply.go`), and at REPEATABLE READ
+  both passes would read the same snapshot: an opening an older worker
+  commits between them would be missed by both. So the file's first statement
+  sets the transaction to READ COMMITTED, before any query, whatever the
+  database's default. Each pass then reads what has committed by its start,
+  and the second sees every opening the first could not.
 
 Every worker follows the key's outcome, whatever it judged:
 
@@ -207,7 +216,7 @@ new reasons:
 |---|---|---|
 | `no_run_trigger` | bound, but no `run:trigger` in the agent's scope | You do not have permission to start this agent. Ask an administrator of its area. |
 | `not_an_asker` | holds the permission, but is not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
-| `duplicate` | the key already holds an outcome: a redelivery after retention, or a second worker | Nothing: it is settled as already said |
+| `duplicate` | the key is `closed`: a redelivery after retention, or a second worker after a refusal | Nothing: it is settled as already said |
 
 The reply names neither the list nor the people on it. The worker logs the
 refusal with the channel account and the reason, never the text.
@@ -305,6 +314,9 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   as `duplicate` with no run and no second reply;
 - a retried ask from before the migration, whose run exists, is settled as
   opened, because the backfill wrote `opened` for its key;
+- an older binary's opening that commits between the migration's two passes,
+  with the database's default set to REPEATABLE READ, is backfilled by the
+  second pass; the test fails without the file's READ COMMITTED statement;
 - a list whose only entry was disabled admits nobody, and is not treated as
   empty;
 - a save adding a person not eligible under the rule above is refused, while a
