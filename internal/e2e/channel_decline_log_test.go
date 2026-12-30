@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"bytes"
 	"context"
+	"log"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -31,6 +32,10 @@ func TestAsk_aDecline_logsNoneOfTheStopsFreeText(t *testing.T) {
 		t.Run(tc, func(t *testing.T) {
 			ctx := t.Context()
 			var buf bytes.Buffer
+			// SetDefault also points the standard logger at the new handler, and
+			// restoring the slog default does not restore it.
+			defer log.SetOutput(log.Writer())
+			defer log.SetFlags(log.Flags())
 			previous := slog.Default()
 			slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
 			defer slog.SetDefault(previous)

@@ -18,7 +18,7 @@ Telling a decline apart from a failure, against the real sentinels.
 
 The consumer's own tests use a fake that returns `ErrWontStart` directly, which
 proves the consumer handles it and proves nothing about whether anything ever
-produces it. This is the half that was missing: the four states the trigger
+produces it. This is the half that was missing: the states the trigger
 actually refuses with, and one that is not a state at all.
 */
 
@@ -36,8 +36,7 @@ func TestFromTrigger_theAgentDeclined_isARefusal(t *testing.T) {
 		if !errors.Is(err, channel.ErrWontStart) {
 			t.Errorf("%v -> %v, want a refusal", declined, err)
 		}
-		// The sentence the trigger wrote is what the person is told, and it
-		// already says which of the four it was.
+		// Wrapped, so the log's code can still say which one it was.
 		if !errors.Is(err, declined) {
 			t.Errorf("%v was replaced rather than wrapped: %v", declined, err)
 		}
