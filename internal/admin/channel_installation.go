@@ -147,7 +147,7 @@ func Invalid(err error) bool {
 		ErrNoWatchSource, ErrNoWatchAgent, ErrNoWatchRunAs, ErrConversationMapped,
 		ErrTicketReviewRoom, channel.ErrTicketAdmission, channel.ErrAllowedMention,
 		ErrConversationOutsideConnection, channel.ErrConnectionScopeUnknown,
-		ErrIneligibleAsker,
+		ErrIneligibleAsker, ErrBlankAskers,
 	} {
 		if errors.Is(err, sentinel) {
 			return true

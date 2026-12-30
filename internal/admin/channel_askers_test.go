@@ -163,3 +163,28 @@ func TestPutConversation_askers_areStoredOnceEachInTheOrderGiven(t *testing.T) {
 		t.Errorf("stored %v, want each once in the order given", got)
 	}
 }
+
+// Only a list saved empty is empty. One that held entries, every one of them blank, is a
+// mistake and not a decision to reopen the conversation: refused, and the stored list kept,
+// whether or not a checker is wired.
+func TestPutConversation_aListOfOnlyBlanks_isRefusedAndKeepsTheStoredOne(t *testing.T) {
+	for name, check := range map[string]admin.AskerCheck{
+		"with a checker":    &eligibleOnly{admits: []domain.UserID{"usr_bia"}},
+		"without a checker": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			channels, configured := askersChannels(t, &eligibleOnly{admits: []domain.UserID{"usr_bia"}})
+			if err := saveAskers(t, channels, &[]domain.UserID{"usr_bia"}); err != nil {
+				t.Fatalf("save: %v", err)
+			}
+			channels.WithAskers(check)
+			err := saveAskers(t, channels, &[]domain.UserID{"", "  ", "\t"})
+			if !errors.Is(err, admin.ErrBlankAskers) || !admin.Invalid(err) {
+				t.Fatalf("save = %v, want ErrBlankAskers as a bad request", err)
+			}
+			if got := storedAskers(t, configured); !slices.Equal(got, []domain.UserID{"usr_bia"}) {
+				t.Errorf("stored %v, want the list before it", got)
+			}
+		})
+	}
+}

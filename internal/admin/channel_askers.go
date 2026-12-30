@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/fuseone/agents/internal/domain"
@@ -22,6 +21,10 @@ one for somebody disabled admits nobody at the ask, and stays until somebody rem
 // ErrIneligibleAsker means a person added to the list could not start the agents the
 // conversation starts.
 var ErrIneligibleAsker = errors.New("admin: a person added to who may ask here may not start its agents")
+
+// ErrBlankAskers means a list held entries and every one was blank. Only a list saved empty
+// is empty; this one is a mistake, and reading it as empty would reopen the conversation.
+var ErrBlankAskers = errors.New("admin: who may ask holds only blank entries; save it empty to clear it")
 
 // ErrAskersUnchecked means this process was wired without a way to tell who is eligible,
 // so it adds nobody. A server failing, not a request: never trusted instead.
@@ -54,9 +57,10 @@ func (c *Channels) askersToStore(
 		return previous, nil
 	}
 	given := compactAskers(*conv.Askers)
-	added := slices.DeleteFunc(slices.Clone(given), func(one domain.UserID) bool {
-		return slices.Contains(previous, one)
-	})
+	if len(given) == 0 && len(*conv.Askers) > 0 {
+		return nil, ErrBlankAskers
+	}
+	added := addedTo(previous, given)
 	if len(added) == 0 {
 		return given, nil
 	}
@@ -83,16 +87,36 @@ func previousAskers(rows []storedConversation, name, replaced string) []domain.U
 	return nil
 }
 
-// compactAskers drops blanks and repeats and keeps the order given.
+// compactAskers drops blanks and repeats and keeps the order given. By set rather than by
+// scanning what is kept: this runs under the connection's lock, and a long list scanned
+// against itself is quadratic there.
 func compactAskers(in []domain.UserID) []domain.UserID {
 	out := make([]domain.UserID, 0, len(in))
+	seen := make(map[domain.UserID]struct{}, len(in))
 	for _, one := range in {
 		one = domain.UserID(strings.TrimSpace(string(one)))
-		if one != "" && !slices.Contains(out, one) {
-			out = append(out, one)
+		if _, again := seen[one]; one == "" || again {
+			continue
 		}
+		seen[one] = struct{}{}
+		out = append(out, one)
 	}
 	return out
+}
+
+// addedTo is what given holds that previous did not, in the order given.
+func addedTo(previous, given []domain.UserID) []domain.UserID {
+	stored := make(map[domain.UserID]struct{}, len(previous))
+	for _, one := range previous {
+		stored[one] = struct{}{}
+	}
+	var added []domain.UserID
+	for _, one := range given {
+		if _, kept := stored[one]; !kept {
+			added = append(added, one)
+		}
+	}
+	return added
 }
 
 func joinUsers(ids []domain.UserID) string {
