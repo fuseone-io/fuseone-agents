@@ -176,13 +176,15 @@ func (m *Memory) sealLocked(epoch *int64, expect *domain.StepRef, s domain.Step)
 	if err := headIs(expect, prev); err != nil {
 		return domain.Step{}, err
 	}
+	// A closed key before a used one, as Postgres meets them: the trigger that
+	// refuses a closed key fires before the step's row is checked for its key.
+	if err := m.openableLocked(s); err != nil {
+		return domain.Step{}, err
+	}
 	if s.IdemKey != "" {
 		if _, used := m.idems[s.IdemKey]; used {
 			return domain.Step{}, ErrIdemConflict
 		}
-	}
-	if err := m.openableLocked(s); err != nil {
-		return domain.Step{}, err
 	}
 	if err := m.judgeWorkItem(s); err != nil {
 		return domain.Step{}, err

@@ -40,11 +40,15 @@ func (m *Memory) openableLocked(s domain.Step) error {
 	return nil
 }
 
-// openedLocked finds the run an opening under key started. Callers hold m.mu.
+// openedLocked finds the run an opening under key started, in any of its steps, as
+// Postgres answers it from the openings it claimed. RunByIdemKey and CloseKey both read it,
+// so they cannot disagree about whose a key is. Callers hold m.mu.
 func (m *Memory) openedLocked(key string) (domain.RunID, bool) {
 	for _, steps := range m.runs {
-		if len(steps) > 0 && steps[0].Kind == domain.StepRunStarted && steps[0].IdemKey == key {
-			return steps[0].RunID, true
+		for _, step := range steps {
+			if step.Kind == domain.StepRunStarted && step.IdemKey == key {
+				return step.RunID, true
+			}
 		}
 	}
 	return "", false

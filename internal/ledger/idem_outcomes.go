@@ -75,7 +75,10 @@ func (p *Postgres) CloseKeyThen(ctx context.Context, key string, settle func(pgx
 }
 
 func (p *Postgres) closeOnce(ctx context.Context, key string, settle func(pgx.Tx) error) (KeyOutcome, error) {
-	tx, err := p.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	// The database's own isolation, not a forced one: above read committed a conflict
+	// with an outcome committed after the snapshot is a serialization failure, and the
+	// retry above is what answers it.
+	tx, err := p.pool.Begin(ctx)
 	if err != nil {
 		return KeyOutcome{}, fmt.Errorf("begin: %w", err)
 	}

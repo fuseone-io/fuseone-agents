@@ -85,6 +85,30 @@ func TestCloseKeyContract(t *testing.T) {
 		}
 	})
 
+	run(t, "closing a key a later opening of the run took answers that run", func(t *testing.T, s Store) {
+		ctx := context.Background()
+		mustAppend(t, s, openingUnder("run-1", "ask-first"))
+		mustAppend(t, s, openingUnder("run-1", "ask-second"))
+		got, err := closerOf(t, s).CloseKey(ctx, "ask-second")
+		if err != nil || got.State != ledger.KeyOpened || got.Run != "run-1" {
+			t.Errorf("close = %+v, %v; want opened by run-1, as RunByIdemKey answers", got, err)
+		}
+	})
+
+	run(t, "an opening under a closed key a step already carries is refused as closed", func(t *testing.T, s Store) {
+		ctx := context.Background()
+		mustAppend(t, s, openingUnder("run-1", "ask-other"))
+		if _, err := closerOf(t, s).CloseKey(ctx, "call-key"); err != nil {
+			t.Fatalf("close: %v", err)
+		}
+		call := step("run-1", domain.StepToolCalled)
+		call.IdemKey = "call-key"
+		mustAppend(t, s, call)
+		if _, err := s.Append(ctx, openingUnder("run-2", "call-key")); !errors.Is(err, ledger.ErrKeyClosed) {
+			t.Errorf("opening = %v, want %v", err, ledger.ErrKeyClosed)
+		}
+	})
+
 	run(t, "an empty key cannot be closed", func(t *testing.T, s Store) {
 		if _, err := closerOf(t, s).CloseKey(context.Background(), ""); err == nil {
 			t.Error("an empty key was closed, and every keyless opening would answer to it")

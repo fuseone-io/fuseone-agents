@@ -164,13 +164,8 @@ func (m *Memory) RunByIdemKey(ctx context.Context, key string) (domain.RunID, er
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	for _, steps := range m.runs {
-		for _, step := range steps {
-			// The opening's key, as Postgres answers it from the openings it claimed.
-			if step.Kind == domain.StepRunStarted && step.IdemKey == key {
-				return step.RunID, nil
-			}
-		}
+	if run, ok := m.openedLocked(key); ok {
+		return run, nil
 	}
 	return "", ErrNotFound
 }
