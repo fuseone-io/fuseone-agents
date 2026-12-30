@@ -41,60 +41,70 @@ A mention starts a run only if all of these hold, in this order:
 Each refusal is its own reason, so the person and the operator are told which
 rule refused them.
 
-### A run that started is never refused afterwards
+### An ask ends opened or refused, never both
 
 The consumer opens the run first and settles the inbox second (`handle` in
 `internal/channel/consumer.go`). A worker that fails between the two leaves the
 ask pending with its run already in the ledger, and the next sweep judges the
 ask again. If the person lost their binding, their permission or their place
 on the list in between, that second judgement refuses an ask whose run exists.
-The reviewer reproduced it with a binding removed: the retry answered
-`unbound` while the ledger held `run_started`. The existing binding check has
-this gap today; the two new checks would widen it.
+The review reproduced it with a binding removed: the retry answered `unbound`
+while the ledger held `run_started`. The existing binding check has this gap
+today; the two new checks would widen it.
 
-Two rules close it, one for a retry and one for two workers at once.
+Retries are not the only way in. Two workers can hold the same ask when a lease
+expires: one finds the agent active and opens, the other finds it paused, or the
+binding revoked, and refuses. Both judgements were true when they were made.
+Idempotency stops a second run, and does nothing about a refusal beside the
+first. The review reproduced both orders.
 
-**A run already in the ledger wins.** The first thing done with a claimed
-mention is to ask the ledger for a run under the ask's idempotency key
-(`AskKey`, read through `RunByIdemKey`, which the opener already uses for the
-same purpose). A run found there is settled as opened, and no rule about the
-person or the conversation is judged again. The decision was made when the run
-started, and the ledger is what recorded it.
+No rule about judging fixes this, because each worker judges a different
+moment. What has to be exclusive is the **outcome**, so the outcome is decided
+in one place: the database, for the ask's idempotency key (`AskKey`, a digest
+of the connection, the conversation and the event).
 
-**The first verdict recorded wins, whoever records it.** The lookup alone
-leaves a window when a claim changes hands. Worker A passes the checks and is
-slow to open; its lease expires; worker B claims the ask, finds no run, and
-judges it after the binding was revoked; A then writes `run_started` and B
-records the refusal. The review reproduced this 50 times out of 50 with the
-in-memory ledger.
+- **Opening takes the key.** It already does: a trigger on `run_steps`,
+  `claim_run_opening` (migration 0126), claims the key in `run_openings` in the
+  transaction that inserts `run_started`, whichever binary wrote it.
+- **Refusing closes the key.** A new ledger table, `closed_idem_keys`, holds
+  the key and the time, nothing else. The reason stays where it is today, on
+  the `channel_inbox` row.
+- **Both transactions take the same lock first:** a transaction advisory lock
+  on the key, `pg_advisory_xact_lock(hashtextextended('idem:' || key, 0))`, the
+  form `internal/admin` already uses. The opening side takes it inside
+  `claim_run_opening`, which then raises on a closed key; the ledger reads that
+  as a new `ErrKeyClosed`. Because the check is the database's, a binary from
+  before this change cannot open a closed key either. The closing side takes
+  the lock, finds an opened key in `run_openings`, and reports the run instead
+  of closing.
+- **Closing and settling are one transaction.** The refusal's inbox settle runs
+  in the transaction that closes the key, so a key is never closed for an ask
+  the inbox still calls pending, and never pending once closed.
 
-So judging and acting are split by a verdict stored on the ask. A worker that
-has judged an ask writes its verdict, `open` or `refuse` with the reason, in
-one conditional update of the `channel_inbox` row: only while the row is
-pending and holds no verdict yet. The condition is deliberately **not** on the
-lease owner, because the race is between owners. Then every worker, the one
-that wrote it or any later one, reads the stored verdict and follows it:
+Every worker then follows what the database holds, whatever it judged:
 
-- `open`: open the run. The opener is idempotent by key, so A and B opening
-  together get the same run (`RunByIdemKey` on a lost insert, in
-  `internal/trigger/open.go`).
-- `refuse`: settle the ask as refused, with the stored reason. No worker opens
-  a run for it.
+| The worker judged | It finds | It records |
+|---|---|---|
+| open | the key free | the run it opened |
+| open | the key opened by another worker | that run, opened (the opener's lookup, as today) |
+| open | the key closed | the refusal already settled, and it says nothing |
+| refuse | the key free | the refusal, closing the key |
+| refuse | the key opened | the run, opened: the refusal is dropped and never said |
 
-A verdict is written once and never changed, so opening and refusing are
-mutually exclusive whatever happens to the lease: A's verdict, if first, makes
-B open; B's, if first, makes A refuse. A worker never opens a run before its
-ask holds `open`. The settle itself stays owner-checked, as today, and a
-worker that lost its lease before settling leaves the next owner to follow the
-same verdict.
+The lock is held only inside each short transaction, never across a slow call,
+so a worker that dies releases it with its connection, and a dead worker can
+leave behind only a committed outcome or none. The transaction is the boundary
+because the ledger and the inbox already live in the same database, reached
+through two pools opened from the same `DATABASE_URL`.
 
-The verdict is a new nullable column, so delivery 1 carries a migration. An ask
-written by an older worker holds no verdict, and is judged as before by the
-first new worker to claim it.
+What a run carries is what the worker that opened it judged. A permission
+revoked while that worker was opening does not stop that one run, which is
+true of every trigger today, the console's included, and the ledger records
+whom it ran for. A later ask is judged afresh.
 
-Declines from the opener, a paused or stopped agent, are a fact about the agent
-and not about the person. They stay as they are, inside the opener, which
-already returns an existing run before it checks whether the agent may start.
+This covers every refusal of an ask that is not a ticket, not only the new
+two: a missing binding, a conversation that starts nothing, an agent that is
+paused. A ticket's asks keep their own path.
 
 ### The list on the conversation
 
@@ -166,8 +176,10 @@ same reason.
 
 ### What is recorded
 
-No run starts, so nothing is written to the run ledger. The ask is settled in
-`channel_inbox` as `refused`, like every other refusal, with a new reason:
+No run starts, so no step is written to the run ledger. The ask's key is
+closed in `closed_idem_keys`, which holds only the key, a digest, and the time,
+and is never updated or deleted: a closed key stays closed. The ask is settled
+in `channel_inbox` as `refused`, like every other refusal, with a new reason:
 
 | Reason | When | What the person reads |
 |---|---|---|
@@ -197,10 +209,12 @@ The permission check has no stored state. A rollback removes it and Slack
 starts taking requests from bound people without `run:trigger` again, which is
 today's behaviour.
 
-The verdict column is additive, and an older binary neither reads nor writes
-it. While replicas of both versions run, an old worker judges and acts as it
-does today, so the race above can still happen in that window, as it does
-today. A rollback leaves the column in place and unused. Neither needs a floor.
+`closed_idem_keys` and the lock are the database's, so the migration holds
+older binaries to them: an old worker cannot open a key a new worker closed. An
+old worker refuses without closing, so while replicas of both versions run it
+can still refuse an ask a new worker opened, which is today's behaviour in that
+window. After a rollback the trigger stays and keeps refusing closed keys; no
+binary writes new ones. Neither needs a floor.
 
 ## Rollout
 
@@ -237,7 +251,7 @@ holds only Approver or Auditor where the agent lives.
 ## Deliveries and acceptance
 
 **Delivery 1, the core and the API.** The idempotency lookup before any check,
-the verdict column and its migration,
+`closed_idem_keys` and its migration, the lock in opening and closing,
 `run:trigger` at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
 the two refusals and the CHANGELOG floor.
@@ -252,11 +266,17 @@ Accepted when there are tests, each sabotaged once to prove it fails:
 - a save without the field keeps the list, and an empty list clears it;
 - a retried ask whose run already exists under its key is settled as opened,
   even after the person lost their binding, permission or place on the list;
-- a contention test against Postgres, two consumers on one ask with the
-  binding revoked between their judgements: whichever verdict is recorded
-  first, the ask ends either opened with one run or refused with none, never
-  refused with a run. It is run in both orders, and fails when the verdict
-  update loses its `verdict is null` condition;
+- contention tests against Postgres, two consumers on one ask with a reserved
+  observer: one opening while the other refuses for a revoked binding, and one
+  opening while the other is declined because the agent was paused. Each runs
+  in both orders of completion. The ask ends opened with one run and no
+  refusal said, or refused with the key closed and no run, never both. They
+  fail when the trigger stops taking the lock, and again when closing stops
+  checking `run_openings`;
+- a run_started inserted by plain SQL, as an older binary would, under a
+  closed key is refused by the database;
+- a dead worker leaves either a committed outcome or a free key, never a
+  closed key with a pending ask;
 - a list whose only entry was disabled admits nobody, and is not treated as
   empty;
 - a save adding a person not eligible under the rule above is refused, while a
