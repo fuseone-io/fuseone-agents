@@ -2,6 +2,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { PropertiesSheetBody } from "@/components/shared/properties-sheet";
 import { saysAnswers } from "@/features/channels/allowed-mentions";
 import { ConversationAllowedMentionsField } from "@/features/channels/conversation-allowed-mentions-field";
+import { ConversationAskersField } from "@/features/channels/conversation-askers-field";
 import { ConversationAgentField } from "@/features/channels/conversation-agent-field";
 import { ConversationNoticeAgentField } from "@/features/channels/conversation-notice-agent-field";
 import { ConversationNoticeReach } from "@/features/channels/conversation-notice-reach";
@@ -52,6 +53,9 @@ export function ConversationFormFields({
       )}
       {form.watch("wants").includes("notice") && (
         <ConversationNoticeReach form={form} scope={scope} />
+      )}
+      {!reportsOnly && startsFromMentions(mode) && (
+        <ConversationAskersField form={form} scope={scope} />
       )}
       {!reportsOnly && startsFromMentions(mode) && (
         <ConversationThreadContextField form={form} />

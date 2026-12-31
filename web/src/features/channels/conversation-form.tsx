@@ -66,7 +66,9 @@ export function ConversationForm({
 
   async function submit(values: ConversationValues) {
     try {
-      await save.mutateAsync(conversationInput(channel, values));
+      await save.mutateAsync(
+        conversationInput(channel, values, conversation?.askers ?? []),
+      );
       toast.success(t("channels.conversationSaved"));
       onClose();
     } catch (error) {
