@@ -68,13 +68,18 @@ export function ChannelIdentityStrip({
       )}
       <div className="min-w-0 flex-1">
         <p className="text-2xs font-medium uppercase tracking-label text-muted-foreground">
-          {t("channels.whoCanDecide")}
+          {t("channels.linkedAccounts")}
         </p>
         {identities.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             {t("channels.noDeciderConsequence")}
           </p>
         ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("channels.linkedAccountsExplains")}
+          </p>
+        )}
+        {identities.length > 0 && (
           <IdentityChips
             identities={identities}
             onRemove={(id) => unbind.mutate({ channel, account: id.account })}

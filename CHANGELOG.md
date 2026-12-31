@@ -30,6 +30,20 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Added
+
+- The console edits who may ask in a conversation (NT-026, delivery 2). **Who may ask here**, in
+  the editor of a conversation that starts from mentions, adds people from those eligible in its
+  scope and removes them one by one. An entry the picker no longer offers is marked "Not offered
+  by the picker" and kept. A save sends the list only when it changed, so an unrelated edit never
+  undoes a list another administrator saved meanwhile. The conversation list marks a restricted
+  room, with how many people are on its list for whoever may change it.
+
+### Changed
+
+- The workspace strip "Who can decide from here" is now "Linked accounts": a link lets a person
+  ask from Slack, and deciding also needs permission to approve.
+
 ## [0.171.0] — 2026-12-30
 
 A conversation can take requests only from the people its administrators name, and a mention

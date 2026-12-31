@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Table, TableBody } from "@/components/ui/table";
 import { ConversationRow } from "@/features/channels/conversation-row";
 import type { Conversation } from "@/features/channels/channel-model";
+import { setLocale } from "@/i18n";
 
 function renderRow(conversation: Partial<Conversation>) {
   render(
@@ -137,5 +138,36 @@ describe("an event this console does not know", () => {
     renderRow({ mode: "mentions", wants: ["parked", "a-future-event"] });
 
     expect(screen.getByText("a-future-event")).toBeInTheDocument();
+  });
+});
+
+/*
+A room only some people may ask in says so in the listing (NT-026). The list
+itself is given only to whoever may change the conversation, so the count comes
+from it and anybody else sees the mark alone. Names stay in the editor.
+*/
+describe("a conversation only some people may ask in", () => {
+  it("counts the people for whoever may change it", () => {
+    setLocale("pt-BR");
+    renderRow({ restrictedAskers: true, askers: ["usr_ana", "usr_bob"] });
+
+    expect(screen.getByText("Restrito · 2 pessoas")).toBeInTheDocument();
+    // On its own line: inside the truncated mode a narrow table clipped it.
+    expect(screen.getByText("Restrito · 2 pessoas").closest(".truncate")).toBeNull();
+  });
+
+  it("shows the mark alone to anybody else", () => {
+    setLocale("pt-BR");
+    renderRow({ restrictedAskers: true });
+
+    expect(screen.getByText("Restrito")).toBeInTheDocument();
+    expect(screen.queryByText(/Restrito ·/)).not.toBeInTheDocument();
+  });
+
+  it("is not marked where anybody linked may ask", () => {
+    setLocale("pt-BR");
+    renderRow({ mode: "mentions" });
+
+    expect(screen.queryByText(/Restrito/)).not.toBeInTheDocument();
   });
 });

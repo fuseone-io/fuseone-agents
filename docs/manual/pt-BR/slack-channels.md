@@ -91,6 +91,35 @@ O agente escolhido **seleciona, não autoriza**. A run continua acontecendo em
 nome da pessoa cuja conta Slack está vinculada a um usuário da plataforma;
 quem não tem vínculo continua sendo recusado.
 
+### Quem pode pedir aqui
+
+Qualquer pessoa cuja conta Slack esteja vinculada a um usuário ativo da
+plataforma pode pedir numa conversa que inicia por menções. O vínculo é a
+permissão: pedir não exige papel onde o agente fica.
+
+Uma conversa pode restringir isso com **Quem pode pedir aqui**, que aparece no
+editor dela nos modos "só menções" e "ambos". As pessoas são adicionadas entre
+quem tem papel no escopo da conversa, num escopo acima dele ou numa área dentro
+dele, e removidas uma a uma. A lista restringe e nunca concede: quem está nela
+ainda precisa de uma conta vinculada e ativa. Vazia, qualquer pessoa vinculada
+pode pedir. Watched messages e tickets não a leem, e ela não diz nada sobre quem
+pode decidir uma aprovação.
+
+Uma entrada que o seletor não oferece mais aparece como "Não oferecido pelo
+seletor" e fica até alguém removê-la. Essa pessoa pode ter sido desativada, e é
+recusada, ou pode ter perdido o papel aqui e ainda conseguir pedir. Salvar a
+conversa só envia a lista quando você a mudou, então uma edição sem relação
+nunca desfaz uma mudança que outro administrador fez nesse meio-tempo. A lista
+de conversas marca como "Restrito" uma sala que tem lista.
+
+Três recusas dizem a uma pessoa por que a menção dela não iniciou nada:
+
+| O que o bot diz | Por quê |
+|---|---|
+| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | A conta Slack não está vinculada. Vincule em **Contas vinculadas**, no workspace |
+| "This account cannot start agents. Ask an administrator." | O usuário vinculado está desativado ou foi removido, ou é uma conta de serviço ou um agente |
+| "This conversation takes requests only from the people its administrators chose." | A conversa tem lista e a pessoa não está nela |
+
 Menções só iniciam agentes nos modos "só menções" e "ambos". Numa conversa em
 modo "watched messages", mencionar o bot é recusado com o motivo — o modo diz
 que só as fontes configuradas iniciam, e isso vale para as duas formas de

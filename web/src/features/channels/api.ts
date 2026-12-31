@@ -101,6 +101,8 @@ export interface ConversationInput {
   finishedAnswerOnly?: boolean;
   formattedAnswers?: boolean;
   allowedMentions?: { id: string; label?: string }[];
+  /** Left out keeps the stored list (NT-026): sent only when it changed. */
+  askers?: string[];
   sources?: string[];
   agent?: string;
   runAs?: string;
@@ -127,6 +129,23 @@ export function useSaveConversation() {
       ),
     onSuccess: () =>
       void client.invalidateQueries({ queryKey: channelKeys.all }),
+  });
+}
+
+/**
+ * The people who may be put on a conversation's list of askers, for its scope.
+ * Asked for only while the field is shown.
+ */
+export function useEligibleAskers(company: string, area: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...channelKeys.all, "askers", company, area] as const,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/admin/conversation-askers", {
+          params: { query: { company, area: area || undefined } },
+        }),
+      ),
+    enabled: enabled && company !== "",
   });
 }
 

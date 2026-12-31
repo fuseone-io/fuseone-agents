@@ -19,6 +19,7 @@ import {
   conversationDefaults,
   conversationInput,
   type Conversation,
+  unreadAskers,
   unsupportedConversation,
 } from "@/features/channels/conversation-form-state";
 import { INSTALLATION_SCOPE } from "@/features/channels/conversation-scope-field";
@@ -36,10 +37,13 @@ import { problemMessage } from "@/lib/api/problem-message";
 export function ConversationForm({
   channel,
   conversation,
+  taken = [],
   onClose,
 }: {
   channel: string;
   conversation?: Conversation;
+  /** The ids the connection already has, refused when adding. */
+  taken?: readonly string[];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -65,8 +69,17 @@ export function ConversationForm({
   const startsNothing = reportsOnly || mode === "announce";
 
   async function submit(values: ConversationValues) {
+    // The server reads an id it has, in the same scope, as an update. Added
+    // from here it would replace that conversation, its list among the rest,
+    // with a form that started from nothing (NT-026).
+    if (!conversation && taken.includes(values.conversation.trim())) {
+      form.setError("conversation", { message: "channels.conversationTaken" });
+      return;
+    }
     try {
-      await save.mutateAsync(conversationInput(channel, values));
+      await save.mutateAsync(
+        conversationInput(channel, values, conversation),
+      );
       toast.success(t("channels.conversationSaved"));
       onClose();
     } catch (error) {
@@ -116,6 +129,7 @@ export function ConversationForm({
             scope={scope}
             reportsOnly={reportsOnly}
             startsNothing={startsNothing}
+            unreadAskers={unreadAskers(conversation)}
           />
 
           <PropertiesSheetFooter>

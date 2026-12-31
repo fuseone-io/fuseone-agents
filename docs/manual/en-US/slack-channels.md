@@ -92,6 +92,34 @@ The chosen agent **selects; it does not authorise**. The run still acts on
 behalf of the person whose Slack account is linked to a platform user, and an
 unlinked account is still refused.
 
+### Who may ask here
+
+Any person whose Slack account is linked to an enabled platform user may ask in
+a conversation that starts from mentions. The link is the permission: asking
+needs no role where the agent lives.
+
+A conversation can narrow that with **Who may ask here**, shown in its editor
+for "mentions only" and "both". People are added from those who hold a role in
+the conversation's scope, a scope above it or an area inside it, and removed one
+by one. The list restricts and never grants: somebody on it still needs a linked,
+enabled account. Empty, anybody linked may ask. Watched messages and tickets do
+not read it, and it says nothing about who may decide an approval.
+
+An entry the picker no longer offers is marked "Not offered by the picker" and
+kept until somebody removes it. That person may have been disabled, and is
+refused, or may have lost their role here and can still ask. Saving the
+conversation sends the list only when you changed it, so an unrelated edit
+never undoes a change another administrator made meanwhile. The conversation
+list marks a room with a list as "Restricted".
+
+Three refusals tell a person why their mention started nothing:
+
+| What the bot says | Why |
+|---|---|
+| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | The Slack account is not linked. Link it under **Linked accounts** on the workspace |
+| "This account cannot start agents. Ask an administrator." | The linked user is disabled or removed, or is a service account or an agent |
+| "This conversation takes requests only from the people its administrators chose." | The conversation has a list and the person is not on it |
+
 Mentions start agents only in "mentions only" and "both". In a conversation set
 to "watched messages", mentioning the bot is refused with the reason — the mode
 says only the configured sources start agents, and that holds for both delivery
