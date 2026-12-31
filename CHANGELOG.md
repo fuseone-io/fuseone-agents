@@ -55,8 +55,9 @@ rollback floor.
 
 - A conversation can take requests only from a list of people (`askers` on the conversation,
   administration API). It restricts and never grants: a person on it still needs a linked
-  account. Anybody else linked is refused with `not_an_asker`, and the reply names neither the
-  list nor the people on it. Left out of a save, the list is kept; an empty list clears it; a
+  account. Any other enabled person linked is refused with `not_an_asker`, and the reply names
+  neither the list nor the people on it; an account that is not an enabled person is refused
+  with `account_disabled` first. Left out of a save, the list is kept; an empty list clears it; a
   list of only blank entries is refused. A person added must hold a role in the conversation's
   scope, a scope above it or an area inside it.
 - `GET /admin/conversation-askers` lists who may be named in a conversation, by id and display
