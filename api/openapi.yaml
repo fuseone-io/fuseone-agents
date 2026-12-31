@@ -5706,49 +5706,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
-  /admin/conversation-askers:
-    get:
-      tags: [admin]
-      operationId: listEligibleAskers
-      summary: Who may be named to ask in a conversation
-      description: |
-        The people who may be put on a conversation's list of who may ask:
-        enabled people holding any role in its scope, a scope above it or an
-        area inside it, whatever agent it names. The same rule a save checks
-        the people it adds against, so the picker offers who the save
-        accepts.
-
-        Id and display name and nothing else: picking somebody needs their
-        name, not the directory. Authorised as a save there is: the right to
-        configure a conversation in the scope asked about, and for the
-        installation the authority over every company too. A scope no
-        conversation can be saved for is refused before anybody is read.
-      parameters:
-        - name: company
-          in: query
-          required: true
-          schema: { type: string }
-        - $ref: '#/components/parameters/Area'
-      responses:
-        '200':
-          description: Who may be named there.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, display]
-                      properties:
-                        id: { type: string }
-                        display: { type: string }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
   /admin/channels/{name}/conversations/{conversation}:
     put:
       tags: [admin]
@@ -5865,19 +5822,6 @@ paths:
                     an answer mentions nobody. Applies only where an answer is
                     said: a conversation that starts runs from mentions or
                     watched messages, or is told about finished runs.
-                askers:
-                  type: array
-                  items: { type: string }
-                  description: |
-                    The platform users who may start a run here by mentioning
-                    the bot. It restricts and never grants: a person on it
-                    still needs a linked account and an enabled user. Left
-                    out, the stored list is kept; an empty list opens the
-                    conversation to anybody linked. A person added must hold a
-                    role in this conversation's scope, a scope above it or an
-                    area inside it; an entry already stored is kept as it is.
-                    A list whose every entry is blank is refused. Watched
-                    messages and tickets do not read it.
                 ticket:
                   $ref: '#/components/schemas/TicketRule'
                 wants:
@@ -10967,20 +10911,6 @@ components:
           description: |
             The people and groups an agent's answer may mention here. Absent
             when it may mention nobody.
-        askers:
-          type: array
-          items: { type: string }
-          description: |
-            The platform users who may start a run here by mentioning the bot,
-            given only to whoever may configure this conversation. Absent when
-            the list is open or when the reader may not see it: read
-            restrictedAskers to tell the two apart.
-        restrictedAskers:
-          type: boolean
-          description: |
-            True when only the people on a list may start a run here by
-            mentioning the bot, whether or not the reader is shown the list.
-            Absent when anybody linked may ask.
         ticket:
           $ref: '#/components/schemas/TicketRule'
         sources:

@@ -40,7 +40,6 @@ export function conversationDefaults(
     finishedAnswerOnly: conversation?.finishedAnswerOnly ?? false,
     formattedAnswers: conversation?.formattedAnswers ?? false,
     allowedMentions: writtenAllowedMentions(conversation?.allowedMentions),
-    askers: conversation?.askers ?? [],
     sources: (conversation?.sources ?? []).join("\n"),
     agent: conversation?.agent ?? "",
     runAs: conversation?.runAs ?? "",
@@ -70,34 +69,9 @@ export function unsupportedConversation(
   };
 }
 
-/*
-changedAskers answers whether the person changed who may ask here.
-
-As a set: adding somebody and removing them again before saving is no change,
-and neither is the same people in another order. Only a change is sent, because
-the server keeps what is stored when the field is left out, and a list sent
-unchanged would overwrite whatever another administrator saved meanwhile
-(NT-026, delivery 2).
-*/
-export function changedAskers(stored: readonly string[], now: readonly string[]) {
-  const before = new Set(stored);
-  const after = new Set(now);
-  return before.size !== after.size || [...after].some((id) => !before.has(id));
-}
-
-/*
-unreadAskers answers whether a conversation restricts who may ask without this
-editor having been given the list. That list is not an empty one: changing it
-from here would send only what was added and drop whoever was never shown.
-*/
-export function unreadAskers(stored: Pick<Conversation, "askers" | "restrictedAskers"> | undefined) {
-  return Boolean(stored?.restrictedAskers) && stored?.askers === undefined;
-}
-
 export function conversationInput(
   channel: string,
   values: ConversationValues,
-  stored?: Pick<Conversation, "askers" | "restrictedAskers">,
 ): ConversationInput {
   const [company = "", area = ""] = values.scope.split("/");
   const reportsOnly = values.scope === INSTALLATION_SCOPE;
@@ -122,14 +96,6 @@ export function conversationInput(
     allowedMentions: saysAnswers(values)
       ? (parseAllowedMentions(values.allowedMentions) ?? undefined)
       : undefined,
-    // Never while the field is hidden: a room that starts nothing from a
-    // mention, the installation among them, keeps its stored list as it is.
-    askers:
-      startsFromMentions(mode) &&
-      !unreadAskers(stored) &&
-      changedAskers(stored?.askers ?? [], values.askers)
-        ? values.askers
-        : undefined,
     threadContext: startsFromMentions(mode) ? values.threadContext : false,
     attachments:
       startsFromMentions(mode) || startsFromWatch(mode)

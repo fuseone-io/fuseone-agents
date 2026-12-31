@@ -19,7 +19,6 @@ import {
   conversationDefaults,
   conversationInput,
   type Conversation,
-  unreadAskers,
   unsupportedConversation,
 } from "@/features/channels/conversation-form-state";
 import { INSTALLATION_SCOPE } from "@/features/channels/conversation-scope-field";
@@ -78,7 +77,7 @@ export function ConversationForm({
     }
     try {
       await save.mutateAsync(
-        conversationInput(channel, values, conversation),
+        conversationInput(channel, values),
       );
       toast.success(t("channels.conversationSaved"));
       onClose();
@@ -129,7 +128,6 @@ export function ConversationForm({
             scope={scope}
             reportsOnly={reportsOnly}
             startsNothing={startsNothing}
-            unreadAskers={unreadAskers(conversation)}
           />
 
           <PropertiesSheetFooter>

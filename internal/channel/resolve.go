@@ -109,14 +109,10 @@ func (c *Consumer) mentioned(
 			Reason: "not_this_agent",
 		}, nil
 	}
-	// The account before the list: the list restricts and never grants, and a
-	// binding to nobody a run may act for is told so, listed or not (NT-026).
+	// A binding to nobody a run may act for is told so (NT-026).
 	refusal, err = c.mayStart(ctx, asker)
 	if err != nil || refusal.Why != "" {
 		return "", Ask{}, refusal, err
-	}
-	if !mayAskHere(mapped.Askers, asker) {
-		return "", Ask{}, notAnAsker, nil
 	}
 	return asker, ask, Refusal{}, nil
 }

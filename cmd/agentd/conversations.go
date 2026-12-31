@@ -4,7 +4,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fuseone/agents/internal/admin"
-	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/httpapi"
 	"github.com/fuseone/agents/internal/settings"
 )
@@ -16,14 +15,11 @@ type conversationDrivers interface {
 	httpapi.Announcer
 }
 
-// withConversations wires channel administration and who may ask in a
-// conversation (NT-026). One rule judges the save and answers the picker, so
-// the picker offers exactly who the save accepts. serve calls it, and so does
-// the journey test, so the wiring the test walks is the one that ships.
+// withConversations wires channel administration. serve calls it, and so do
+// the journey tests, so the wiring the tests walk is the one that ships.
 func withConversations(
 	api *httpapi.Server, pool *pgxpool.Pool, store *settings.Store, drivers conversationDrivers,
 ) (*httpapi.Server, *admin.Channels) {
-	askers := admin.NewAskerRule(auth.NewPostgres(pool))
-	channels := admin.NewChannels(pool, store, drivers).WithAskers(askers)
-	return api.WithChannels(channels, drivers).WithEligibleAskers(askers), channels
+	channels := admin.NewChannels(pool, store, drivers)
+	return api.WithChannels(channels, drivers), channels
 }

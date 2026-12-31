@@ -49,9 +49,7 @@ notification. Configuring channels is a curator's act and a curator granted on
 one company holds it, so without the second check a company-level configurer
 could build a room receiving another company's runs.
 
-The save asks it, and so does the askers picker (NT-026), so the picker answers
-exactly who may save there; mayWriteConversation is the same door for a row
-already read.
+mayWriteConversation is the same door for a row already read.
 */
 func (s *Server) conversationWriter(
 	ctx context.Context, scope domain.Scope,
