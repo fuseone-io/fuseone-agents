@@ -280,7 +280,7 @@ account ids. The binding already joins the two.</p>
 disabled is still refused.</li>
 <li><strong>Only an administrator opens it.</strong> Entries are never dropped automatically.
 A person who is disabled or removed stays on the list as an entry that admits
-nobody, and the console shows it as no longer able to ask. A list whose every
+nobody, and the console marks it “Not offered by the picker”. A list whose every
 entry admits nobody is a conversation nobody may ask from, never one anybody
 may. The list becomes empty only when somebody at its door saves it empty.</li>
 <li><strong>It applies to mentions only.</strong> A watched message runs as its configured
@@ -463,12 +463,67 @@ eligible on save; a person with grants only in a sibling area is not;</li>
 area, returns only id and display name, and refuses a sibling area;</li>
 <li>a watched message and a ticket start as before, whatever the list holds.</li>
 </ul>
-<p><strong>Delivery 2, the console.</strong> A people picker for <strong>Who may ask here</strong> in the
-conversation editor, shown only where the mode starts from mentions. Empty, it
-reads “Anybody linked may ask”. The strip <strong>Who can decide from here</strong> becomes
-<strong>Linked accounts</strong>, with one sentence: a link lets a person ask from Slack, and
-deciding also needs permission to approve (<code dir="auto">approval:act</code>).
-pt-BR and en-US. The manual section on mentions in <code dir="auto">slack-channels.md</code>.</p>
+<p><strong>Delivery 2, the console.</strong> 0.171.0 was cut with delivery 1 and is held, not
+deployed. Delivery 2 ships in the next release, and both reach production in the
+same deploy, so nobody meets a list the console cannot show.</p>
+<p>Who acts: an Admin or Curator editing a conversation, a handful of times, rarely.
+Who is affected: the people who mention the bot in that conversation.</p>
+<ul>
+<li><strong>The field “Who may ask here”.</strong> In the conversation editor, shown only where
+the mode starts from mentions (<code dir="auto">mentions</code> and <code dir="auto">both</code>) and the scope is not the
+installation. A conversation in <code dir="auto">announce</code> or <code dir="auto">watch</code> may keep a stored list
+that is not in force; the field is hidden there and the list is left as it
+is. People are
+added from a list read from <code dir="auto">GET /admin/conversation-askers</code> for the
+conversation’s scope, as the approvals section adds from
+<code dir="auto">useEligibleApprovers</code>, and removed one by one. The list is asked for only
+while the field is shown. Empty, the field reads “Anybody linked may ask
+here”. A stored entry the picker does not offer is marked “Not offered by the
+picker” and stays until somebody removes it. The mark is neutral on purpose:
+such a person may be disabled, and refused, or enabled with no role there any
+more, and still able to ask, because asking needs no role (Revision 1).</li>
+<li><strong>A save sends the list only when the person changed it.</strong> Otherwise
+<code dir="auto">askers</code> is left out and the server keeps what is stored, whatever it holds by
+then. A list sent unchanged would overwrite a change another administrator
+saved meanwhile: an empty one would reopen a conversation somebody just
+restricted, and a filled one would put back a person somebody just removed.
+When the person did change it, the save sends the whole list as they left
+it, <code dir="auto">[]</code> if they removed the last entry; two people changing the same list at
+once is settled as for every other field of the conversation, by whichever
+save lands last. The field is never sent while it is hidden.</li>
+<li><strong>Failures are not an empty list.</strong> While the eligible people are loading, or
+if they could not be read, the control is disabled and says so; it never offers
+“anybody” in their place. A save refused because somebody added is not
+eligible shows the server’s message, as every other refusal of this form does.</li>
+<li><strong>The conversation list says a room is restricted.</strong> A row whose conversation
+carries <code dir="auto">restrictedAskers</code> shows “Restricted”. For whoever may change the
+conversation it adds how many people are on the list, counted from <code dir="auto">askers</code>;
+anybody else sees the mark alone. Names are shown in the editor, where the
+picker is already loaded: the listing carries ids only, the people listing
+answers an area 403, and reading names per row would be a request per
+conversation.</li>
+<li><strong>The strip “Who can decide from here” becomes “Linked accounts”</strong>, with one
+sentence: a link lets a person ask from Slack; deciding also needs permission to
+approve (<code dir="auto">approval:act</code>).</li>
+<li><strong>pt-BR and en-US in parity</strong>, and the manual section on mentions in
+<code dir="auto">docs/manual/*/slack-channels.md</code> with its site copies: who may ask, the list,
+and the three refusals a person can read.</li>
+</ul>
+<p>Accepted when there are tests, each sabotaged once:</p>
+<ul>
+<li>the field is shown for <code dir="auto">mentions</code> and <code dir="auto">both</code>, and hidden for <code dir="auto">announce</code>,
+<code dir="auto">watch</code>, <code dir="auto">ticket</code> and the installation;</li>
+<li>a save that changed the list sends it, <code dir="auto">[]</code> after the last entry is removed;</li>
+<li>a save that did not change the list sends no <code dir="auto">askers</code>, whether the list was
+empty or filled, and so does a save while the field is hidden;</li>
+<li>a stored entry the picker does not offer is marked “Not offered by the
+picker”, is kept, and is sent only within a list the person changed;</li>
+<li>a failed or loading listing disables the control and is never drawn as
+“anybody”;</li>
+<li>a restricted row is marked, with the count for whoever may change it and the
+mark alone for anybody else;</li>
+<li>the strip is titled “Linked accounts” in both languages.</li>
+</ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="out-of-scope">Out of scope</h2><a class="sl-anchor-link" href="#out-of-scope"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Out of scope”</span></a></div>
 <ul>
 <li>A list per agent rather than per conversation.</li>
