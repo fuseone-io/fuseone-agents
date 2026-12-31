@@ -121,7 +121,7 @@ func TestBindInConversation_anAccountThatSpeaksForSomebodyElse_isRefused(t *test
 	err := bindIn(t, channels, "C-alerts", "U-lara", "usr_bob")
 
 	if !errors.Is(err, admin.ErrAccountSpeaksForAnother) {
-		t.Fatalf("err = %v, want ErrAccountSpeaksForAnother", err)
+		t.Fatalf("err = %v, want ErrBoundInAConversation", err)
 	}
 	if got := speaksFor(t, channels, "C-alerts", "U-lara"); got != "" {
 		t.Errorf("C-alerts speaks for %q, want nobody", got)
@@ -155,7 +155,7 @@ func TestBindIdentity_anAccountBoundInAConversationToSomebodyElse_isRefused(t *t
 		Channel: "acme-slack", Account: "U-lara", Principal: "usr_bob",
 	}, "usr_admin")
 
-	if !errors.Is(err, admin.ErrAccountSpeaksForAnother) {
+	if !errors.Is(err, admin.ErrBoundInAConversation) {
 		t.Fatalf("err = %v, want ErrAccountSpeaksForAnother", err)
 	}
 	if got := speaksFor(t, channels, "C-alerts", "U-lara"); got != "" {
@@ -358,7 +358,8 @@ func TestBind_onTheConnectionAndInAConversationAtOnce_onlyOneIsStored(t *testing
 		switch err := <-results; {
 		case err == nil:
 			stored++
-		case errors.Is(err, admin.ErrAccountSpeaksForAnother), errors.Is(err, admin.ErrBoundOnTheConnection):
+		case errors.Is(err, admin.ErrAccountSpeaksForAnother), errors.Is(err, admin.ErrBoundOnTheConnection),
+			errors.Is(err, admin.ErrBoundInAConversation):
 			refused++
 		default:
 			t.Fatalf("bind: %v", err)

@@ -34,6 +34,7 @@ var (
 	ErrNoConversation          = errors.New("admin: a binding in a conversation needs a conversation the connection has")
 	ErrBoundOnTheConnection    = errors.New("admin: this account is already linked on the connection, for every conversation")
 	ErrAccountSpeaksForAnother = errors.New("admin: this account is already linked to somebody else")
+	ErrBoundInAConversation    = errors.New("admin: this account is linked in a conversation; remove those links before linking it on the connection")
 )
 
 // ConversationIdentity is one account, who it speaks for, and the one conversation it
@@ -128,8 +129,9 @@ func (c *Channels) conversationOn(ctx context.Context, conn settings.DB, channel
 
 /*
 accountFreeFor refuses an account that already speaks for somebody else, or for
-everybody's conversations. Read under the account's lock, which a binding on the
-connection takes too, so the two kinds cannot each find the other absent.
+everybody's conversations, in words a person can act on. Read under the account's
+lock, which a binding on the connection takes too; the rule itself is the schema's
+(migration 0136), which holds where these reads are older than the lock.
 */
 func (c *Channels) accountFreeFor(ctx context.Context, conn settings.DB, id ConversationIdentity) error {
 	everywhere, err := c.settings.ListUnderPrefixTx(ctx, conn, KindChannelIdentity, identityKey(id.Channel, id.Account))

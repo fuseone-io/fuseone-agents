@@ -744,6 +744,9 @@ func (c *Channels) RemoveChannel(ctx context.Context, r ChannelRemoval) error {
 		return fmt.Errorf("admin: list conversations: %w", err)
 	}
 	for _, one := range conversationRows(name, rooms) {
+		if err := withdrawConversationBindings(ctx, tx, one.name, by); err != nil {
+			return err
+		}
 		if err := c.settings.DeleteTx(ctx, tx, conversationScopeKind(one.conv.Scope),
 			one.conv.Scope, channel.KindConversation, one.name); err != nil {
 			return err
@@ -809,6 +812,9 @@ func (c *Channels) DeleteConversation(
 	for _, one := range conversationRows(ref.Channel, stored) {
 		if one.conv.ID != ref.ID || one.conv.Scope != ref.Scope {
 			continue
+		}
+		if err := withdrawConversationBindings(ctx, tx, one.name, by); err != nil {
+			return err
 		}
 		if err := c.settings.DeleteTx(ctx, tx, conversationScopeKind(ref.Scope),
 			ref.Scope, channel.KindConversation, one.name); err != nil {

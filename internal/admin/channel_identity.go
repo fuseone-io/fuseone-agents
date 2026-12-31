@@ -160,9 +160,9 @@ func (c *Channels) BindIdentityIf(
 		if err := lockIdentity(ctx, conn, key); err != nil {
 			return err
 		}
-		// One account is one person: bound in a conversation to somebody else,
-		// it would speak for two at once.
-		return c.speaksOnlyFor(ctx, conn, id.Channel, id.Account, id.Principal)
+		// One account is one person, linked on the connection or in its
+		// conversations, never both. The schema holds it whatever this reads.
+		return c.notLinkedInAConversation(ctx, conn, id.Channel, id.Account)
 	}
 	return writeGuarded(ctx, c.pool, c.settings, guard, folded{
 		by: by, scope: domain.Scope{},
