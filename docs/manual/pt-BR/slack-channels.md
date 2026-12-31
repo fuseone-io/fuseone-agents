@@ -99,7 +99,7 @@ permissão: pedir não exige papel onde o agente fica.
 
 Uma conversa pode restringir isso com **Quem pode pedir aqui**, que aparece no
 editor dela nos modos "só menções" e "ambos". As pessoas são adicionadas entre
-quem tem papel no escopo da conversa, num escopo acima dele ou numa area dentro
+quem tem papel no escopo da conversa, num escopo acima dele ou numa área dentro
 dele, e removidas uma a uma. A lista restringe e nunca concede: quem está nela
 ainda precisa de uma conta vinculada e ativa. Vazia, qualquer pessoa vinculada
 pode pedir. Watched messages e tickets não a leem, e ela não diz nada sobre quem
