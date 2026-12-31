@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-vdxcvpsm"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>NT-026 — Who may ask an agent from a conversation | FuseOne Agents</title><link rel="canonical" href="https://fuseone-io.github.io/fuseone-agents/docs/design/nt-026-who-may-ask-here/"/><link rel="sitemap" href="/fuseone-agents/docs/sitemap-index.xml"/><link rel="icon" type="image/svg+xml" href="/fuseone-agents/docs/favicon.svg"/><link rel="shortcut icon" href="/fuseone-agents/docs/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.12"/><meta name="generator" content="Starlight v0.41.11"/><meta property="og:title" content="NT-026 — Who may ask an agent from a conversation"/><meta property="og:type" content="article"/><meta property="og:url" content="https://fuseone-io.github.io/fuseone-agents/docs/design/nt-026-who-may-ask-here/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Who may start an agent by mentioning it in a conversation, and the permission that asks."/><meta property="og:site_name" content="FuseOne Agents"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Who may start an agent by mentioning it in a conversation, and the permission that asks."/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/fuseone-agents/docs/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/fuseone-agents/docs/_astro/common.Cd80cwrF.css"><script type="module" src="/fuseone-agents/docs/_astro/page.cNngjUgL.js"></script></head><body class="astro-vdxcvpsm"><a class="sl-skip-link astro-vxeigawq" href="#_top">Skip to content</a><div class="page sl-flex astro-gqpr5s5a"><header class="header astro-gqpr5s5a"><div class="header astro-nczgtkxc"><div class="title-wrapper sl-flex astro-nczgtkxc"><a href="/fuseone-agents/docs/" class="site-title sl-flex astro-clw6ags5"><img class="light:sl-hidden print:hidden astro-clw6ags5" alt src="/fuseone-agents/docs/_astro/logo-docs-dark.RgwYBWE_.svg" width="302" height="34"><img class="dark:sl-hidden print:block astro-clw6ags5" alt src="/fuseone-agents/docs/_astro/logo-docs-light.DMrXalo7.svg" width="302" height="34"><span class="sr-only astro-clw6ags5" translate="no">FuseOne Agents</span></a></div><div class="sl-flex print:hidden astro-nczgtkxc"><site-search class="astro-nczgtkxc astro-r5ar4xm7" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-r5ar4xm7"><svg aria-hidden="true" class="astro-r5ar4xm7 astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-r5ar4xm7" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-r5ar4xm7" style="display: none;"><kbd class="astro-r5ar4xm7">Ctrl</kbd><kbd class="astro-r5ar4xm7">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-r5ar4xm7"><div class="dialog-frame sl-flex astro-r5ar4xm7"><button data-close-modal class="sl-flex md:sl-hidden astro-r5ar4xm7">Cancel</button><div class="search-container astro-r5ar4xm7"><div id="starlight__search" class="astro-r5ar4xm7"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/fuseone-agents/docs/_astro/Search.astro_astro_type_script_index_0_lang.BOrHEjVz.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-nczgtkxc"><div class="sl-flex social-icons astro-nczgtkxc"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-gqpr5s5a" aria-label="Main"><starlight-menu-button class="print:hidden astro-vvx7mffu"><button aria-expanded="false" aria-label="Menu" aria-controls="starlight__sidebar" class="sl-flex md:sl-hidden astro-vvx7mffu"><svg aria-hidden="true" class="open-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-vvx7mffu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg></button></starlight-menu-button><script type="module">var e=class extends HTMLElement{btn=this.querySelector(`button`);constructor(){super(),this.btn.addEventListener(`click`,()=>this.toggleExpanded());let e=this.closest(`nav`);e&&e.addEventListener(`keyup`,e=>this.closeOnEscape(e)),matchMedia(`(min-width: 50em)`).addEventListener(`change`,()=>this.setExpanded(!1))}setExpanded(e){this.setAttribute(`aria-expanded`,String(e)),document.body.toggleAttribute(`data-mobile-menu-expanded`,e),document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}toggleExpanded(){this.setExpanded(this.getAttribute(`aria-expanded`)!==`true`)}closeOnEscape(e){e.code===`Escape`&&(this.setExpanded(!1),this.btn.focus())}};customElements.define(`starlight-menu-button`,e);</script><div id="starlight__sidebar" class="sidebar-pane astro-gqpr5s5a"><div class="sidebar-content sl-flex astro-gqpr5s5a"><sl-sidebar-state-persist data-hash="11tzsjk" class="astro-f5yvicm7"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-ojxuodky"><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Start</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/" class="astro-ojxuodky"><span class="astro-ojxuodky">What is FuseOne?</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/start/install/" class="astro-ojxuodky"><span class="astro-ojxuodky">Install</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/reference/helm-chart/" class="astro-ojxuodky"><span class="astro-ojxuodky">Helm chart</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Core concepts</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/durable-execution/" class="astro-ojxuodky"><span class="astro-ojxuodky">Durable execution</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/gate/" class="astro-ojxuodky"><span class="astro-ojxuodky">Gate and labels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/integrations/" class="astro-ojxuodky"><span class="astro-ojxuodky">Integrations</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Duplicate effects</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/concepts/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed memory</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Operate</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/operate/runtime-finops/" class="astro-ojxuodky"><span class="astro-ojxuodky">Runtime and FinOps</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Manual</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/" class="astro-ojxuodky"><span class="astro-ojxuodky">Manual overview</span></a></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">English</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/" class="astro-ojxuodky"><span class="astro-ojxuodky">English overview</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/first-agent/" class="astro-ojxuodky"><span class="astro-ojxuodky">Your first agent, end to end</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/agents-and-runs/" class="astro-ojxuodky"><span class="astro-ojxuodky">Agents, versions and runs</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/what-the-gate-stops/" class="astro-ojxuodky"><span class="astro-ojxuodky">What the platform stops before it happens</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/writing-agent-blocks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Writing good blocks</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/slack-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">Slack and channels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/mcp-and-credentials/" class="astro-ojxuodky"><span class="astro-ojxuodky">MCPs and credentials</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/costs-and-limits/" class="astro-ojxuodky"><span class="astro-ojxuodky">Costs and limits</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/policies/" class="astro-ojxuodky"><span class="astro-ojxuodky">Policies</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/autonomy-stages/" class="astro-ojxuodky"><span class="astro-ojxuodky">Draft, copilot and autonomous</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/scopes-and-roles/" class="astro-ojxuodky"><span class="astro-ojxuodky">Companies, areas and roles</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/approving/" class="astro-ojxuodky"><span class="astro-ojxuodky">Approving an action</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/reading-a-run/" class="astro-ojxuodky"><span class="astro-ojxuodky">Reading a run</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/data-barriers/" class="astro-ojxuodky"><span class="astro-ojxuodky">Data labels and barriers</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/context-sharing/" class="astro-ojxuodky"><span class="astro-ojxuodky">Context sharing between agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/simulation-and-regressions/" class="astro-ojxuodky"><span class="astro-ojxuodky">Simulation and regressions</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/auditor-guide/" class="astro-ojxuodky"><span class="astro-ojxuodky">Auditor guide</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed memory</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Duplicate effect recognition</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/gravitee-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">Governed Gravitee tickets</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/cloudflare-blocklist/" class="astro-ojxuodky"><span class="astro-ojxuodky">Cloudflare block list</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">Standing approvals</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/elasticsearch-window/" class="astro-ojxuodky"><span class="astro-ojxuodky">Elasticsearch window</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/software-factory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Software factory</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/github-webhooks/" class="astro-ojxuodky"><span class="astro-ojxuodky">GitHub webhooks</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/monitoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">Monitoring event dispatch</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">Evidence collection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/automating-configuration/" class="astro-ojxuodky"><span class="astro-ojxuodky">Automating configuration</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">Experiments</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/en-us/keycloak-clients/" class="astro-ojxuodky"><span class="astro-ojxuodky">Keycloak clients</span></a></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Portuguese</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/" class="astro-ojxuodky"><span class="astro-ojxuodky">Portuguese overview</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/first-agent/" class="astro-ojxuodky"><span class="astro-ojxuodky">Seu primeiro agente, do começo ao fim</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/agents-and-runs/" class="astro-ojxuodky"><span class="astro-ojxuodky">Agentes, versões e execuções</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/what-the-gate-stops/" class="astro-ojxuodky"><span class="astro-ojxuodky">O que a plataforma para antes de acontecer</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/writing-agent-blocks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Como escrever bons blocos</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/slack-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">Slack e canais</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/mcp-and-credentials/" class="astro-ojxuodky"><span class="astro-ojxuodky">MCPs e credenciais</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/costs-and-limits/" class="astro-ojxuodky"><span class="astro-ojxuodky">Custos e limites</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/policies/" class="astro-ojxuodky"><span class="astro-ojxuodky">Políticas</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/autonomy-stages/" class="astro-ojxuodky"><span class="astro-ojxuodky">Rascunho, copiloto e autônomo</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/scopes-and-roles/" class="astro-ojxuodky"><span class="astro-ojxuodky">Empresas, áreas e papéis</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/approving/" class="astro-ojxuodky"><span class="astro-ojxuodky">Aprovar uma ação</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/reading-a-run/" class="astro-ojxuodky"><span class="astro-ojxuodky">Ler uma execução</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/data-barriers/" class="astro-ojxuodky"><span class="astro-ojxuodky">Labels e barreiras de dados</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/context-sharing/" class="astro-ojxuodky"><span class="astro-ojxuodky">Compartilhamento de contexto entre agentes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/simulation-and-regressions/" class="astro-ojxuodky"><span class="astro-ojxuodky">Simulação e regressões</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/auditor-guide/" class="astro-ojxuodky"><span class="astro-ojxuodky">Guia do auditor</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/memory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Memória governada</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/duplicate-effects/" class="astro-ojxuodky"><span class="astro-ojxuodky">Reconhecimento de efeito duplicado</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/gravitee-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">Chamados governados no Gravitee</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/cloudflare-blocklist/" class="astro-ojxuodky"><span class="astro-ojxuodky">Lista de bloqueio Cloudflare</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">Aprovações permanentes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/elasticsearch-window/" class="astro-ojxuodky"><span class="astro-ojxuodky">Janela Elasticsearch</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/software-factory/" class="astro-ojxuodky"><span class="astro-ojxuodky">Fábrica de software</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/github-webhooks/" class="astro-ojxuodky"><span class="astro-ojxuodky">Webhooks do GitHub</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/monitoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">Monitorando o despacho de eventos</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">Coleta de evidências</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/automating-configuration/" class="astro-ojxuodky"><span class="astro-ojxuodky">Automatizando a configuração</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">Experimentos</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/manual/pt-br/keycloak-clients/" class="astro-ojxuodky"><span class="astro-ojxuodky">Clients do Keycloak</span></a></li></ul></details></li></ul></details></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Design record</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/reference/manual-and-design-notes/" class="astro-ojxuodky"><span class="astro-ojxuodky">Manual and design notes</span></a></li><li class="astro-ojxuodky"><details open class="astro-ojxuodky"><summary class="astro-ojxuodky"><span class="group-label astro-ojxuodky"><span class="large astro-ojxuodky">Rendered source docs</span></span><svg aria-hidden="true" class="caret astro-ojxuodky astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="7"></sl-sidebar-restore><ul class="astro-ojxuodky"><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/prd-001-fuseone-agents/" class="astro-ojxuodky"><span class="astro-ojxuodky">PRD-001 · FuseOne Agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/dp-001-data-protection/" class="astro-ojxuodky"><span class="astro-ojxuodky">DP-001 — Data protection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/op-001-running-an-installation/" class="astro-ojxuodky"><span class="astro-ojxuodky">OP-001 — Running an installation</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-001-integration-boundary-and-execution-model/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-001 · Integration boundary and execution model</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-003-conversational-authoring/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-003 · Conversational authoring</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-004-ledger-volume-and-paging/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-004 · Ledger volume and paging</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-005-interaction-channels/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-005 · Interaction channels</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-006-evaluating-agents/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-006 · Evaluating agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-007-drawing-a-process/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-007 · Drawing a process</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-007-standing-approvals/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-007 — Standing approvals, and the taint waiver we rejected</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-008-a-catalogue-by-shape/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-008 · A catalogue by shape</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-009-governed-connectors/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-009 — Governed connectors</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-010-the-shape-of-the-platform/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-010 — The shape of the platform</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-011-durable-agent-execution-and-workflow-engines/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-011 — Durable agent execution and workflow engines</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-012-governed-slack-tickets/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-012 - Governed Slack tickets for Gravitee subscription approval</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-013-software-factory-pilot/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-013 — A software factory, piloted on this repository</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-014-governed-evidence-collection/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-014 — Governed evidence collection</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-015-evaluation-datasets-and-experiments/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-015 — Evaluation datasets and experiments</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-016-judge-evaluators/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-016 — Judge evaluators</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-017-terraform-provider/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-017 — A Terraform provider for FuseOne Agents</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-018-authoring-workbench/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-018 — The authoring workbench</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-019-integrations-per-area/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-019 — Integrations per area</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-020-connector-reach-and-move/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-020 — A connector shared with other areas, and moved between scopes</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-021-keycloak-clients/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-021 — Governed Keycloak clients: disable and enable</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-022-guarded-tools-and-notices/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-022 — Guarded platform tools and Slack notices</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-023-tools-a-run-can-use/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-023 — Tools a run can use</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-024-suggestions-from-server-hints/" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-024 — Suggestions from a server&#39;s own hints</span></a></li><li class="astro-ojxuodky"><a href="/fuseone-agents/docs/design/nt-026-who-may-ask-here/" aria-current="page" class="astro-ojxuodky"><span class="astro-ojxuodky">NT-026 — Who may ask an agent from a conversation</span></a></li></ul></details></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-b5gddk54"><div class="social-icons astro-b5gddk54"><a href="https://github.com/fuseone-io/fuseone-agents" rel="me" class="sl-flex astro-cg55etiy"><span class="sr-only astro-cg55etiy">GitHub</span><svg aria-hidden="true" class="astro-cg55etiy astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-r2p65idu"><span class="sr-only astro-r2p65idu">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-r2p65idu"><option value="dark" class="astro-r2p65idu">Dark</option><option value="light" class="astro-r2p65idu">Light</option><option value="auto" selected class="astro-r2p65idu">Auto</option></select><svg aria-hidden="true" class="icon caret astro-r2p65idu astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></div></nav><div class="main-frame astro-gqpr5s5a"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-abfeecmu"><aside class="right-sidebar-container print:hidden astro-abfeecmu"><div class="right-sidebar astro-abfeecmu"><div class="lg:sl-hidden astro-q5mffni3"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-5ulgm6bh"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-5ulgm6bh"><details id="starlight__mobile-toc" class="astro-5ulgm6bh"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-5ulgm6bh"><span class="toggle sl-flex astro-5ulgm6bh">On this page<svg aria-hidden="true" class="caret astro-5ulgm6bh astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-5ulgm6bh"></span></summary><div class="dropdown astro-5ulgm6bh"><ul class="isMobile astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#the-problem" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">The problem</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#decision" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Decision</span></a><ul class="isMobile astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#an-ask-ends-opened-or-refused-never-both" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">An ask ends opened or refused, never both</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-list-on-the-conversation" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The list on the conversation</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#who-edits-the-list" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Who edits the list</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#who-is-eligible" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Who is eligible</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-picker-reads-its-own-listing" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The picker reads its own listing</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#what-is-recorded" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">What is recorded</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#compatibility" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Compatibility</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#rollout" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Rollout</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-does-not-change" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What does not change</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deliveries-and-acceptance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deliveries and acceptance</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#out-of-scope" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Out of scope</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#decisions" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Decisions</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.BcSo_yiZ.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-q5mffni3"><div class="sl-container astro-q5mffni3"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-cxyftcne" style="--depth: 0;"><li style="--depth: 0;" class="astro-cxyftcne"><a href="#_top" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Overview</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#the-problem" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">The problem</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#decision" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Decision</span></a><ul class="astro-cxyftcne" style="--depth: 1;"><li style="--depth: 1;" class="astro-cxyftcne"><a href="#an-ask-ends-opened-or-refused-never-both" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">An ask ends opened or refused, never both</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-list-on-the-conversation" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The list on the conversation</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#who-edits-the-list" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Who edits the list</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#who-is-eligible" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">Who is eligible</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#the-picker-reads-its-own-listing" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">The picker reads its own listing</span></a></li><li style="--depth: 1;" class="astro-cxyftcne"><a href="#what-is-recorded" style="--depth: 1;" class="astro-cxyftcne"><span style="--depth: 1;" class="astro-cxyftcne">What is recorded</span></a></li></ul></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#compatibility" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Compatibility</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#rollout" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Rollout</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#what-does-not-change" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">What does not change</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#deliveries-and-acceptance" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Deliveries and acceptance</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#out-of-scope" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Out of scope</span></a></li><li style="--depth: 0;" class="astro-cxyftcne"><a href="#decisions" style="--depth: 0;" class="astro-cxyftcne"><span style="--depth: 0;" class="astro-cxyftcne">Decisions</span></a></li></ul></nav></starlight-toc><script type="module" src="/fuseone-agents/docs/_astro/TableOfContents.astro_astro_type_script_index_0_lang.Csloo1VZ.js"></script></div></div></div></aside><div class="main-pane astro-abfeecmu"><main data-pagefind-body class="astro-vdxcvpsm" lang="en" dir="ltr"><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><h1 id="_top" class="astro-2sm4b3ln">NT-026 — Who may ask an agent from a conversation</h1></div></div><div class="content-panel astro-oil7k7jf"><div class="sl-container astro-oil7k7jf"><div class="sl-markdown-content"><p>Proposed · 2026-12-30 · Tier A: it changes who may start a run, which is
+permissions and reach.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-problem">The problem</h2><a class="sl-anchor-link" href="#the-problem"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The problem”</span></a></div>
+<p>A mention starts an agent on behalf of whoever wrote it, and the only test of
+that person is that their Slack account is bound to a platform user
+(<code dir="auto">onBehalfOf</code> in <code dir="auto">internal/channel/open.go</code>). Two things follow.</p>
+<p><strong>A binding opens every conversation of its connection.</strong> Bindings belong to a
+connection, the Slack workspace, not to a conversation. Once somebody is bound
+so they can use one conversation, they can mention the bot in any other
+conversation of that connection that starts from mentions, and start any
+agent that conversation can start. An administrator who wants one agent used
+by three people has no way to say so.</p>
+<p><strong>Slack asks less than the console.</strong> Starting a run from the console requires
+<code dir="auto">run:trigger</code> in the agent’s scope (<code dir="auto">internal/httpapi/start_run.go</code>). The
+channel path checks no permission at all: neither <code dir="auto">internal/channel</code> nor
+<code dir="auto">internal/trigger</code> asks for <code dir="auto">run:trigger</code>. A person who holds only Approver or
+Auditor cannot start a run from the console and can start one from Slack.</p>
+<p>The screen hides both facts. The strip that lists bindings is titled <strong>Who can
+decide from here</strong> (<code dir="auto">channel-identity-strip.tsx</code>), so administrators read it as
+the approvers and do not see that it also lists everybody who may ask.</p>
+<p><strong>Who acts, on how many, how often.</strong> An administrator, of the platform, a
+company or an area, edits a handful of conversations, rarely. The check runs on
+every mention in every conversation that starts from mentions.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="decision">Decision</h2><a class="sl-anchor-link" href="#decision"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Decision”</span></a></div>
+<p>A mention starts a run only if all of these hold, in this order:</p>
+<ol>
+<li>the Slack account is bound to a platform user (unchanged);</li>
+<li>that person holds <code dir="auto">run:trigger</code> in the scope of the agent being started;</li>
+<li>if the conversation names who may ask, that person is on its list.</li>
+</ol>
+<p>Each refusal is its own reason, so the person and the operator are told which
+rule refused them.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="an-ask-ends-opened-or-refused-never-both">An ask ends opened or refused, never both</h3><a class="sl-anchor-link" href="#an-ask-ends-opened-or-refused-never-both"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “An ask ends opened or refused, never both”</span></a></div>
+<p>The consumer opens the run first and settles the inbox second (<code dir="auto">handle</code> in
+<code dir="auto">internal/channel/consumer.go</code>). A worker that fails between the two leaves the
+ask pending with its run already in the ledger, and the next sweep judges the
+ask again. If the person lost their binding, their permission or their place
+on the list in between, that second judgement refuses an ask whose run exists.
+The review reproduced it with a binding removed: the retry answered <code dir="auto">unbound</code>
+while the ledger held <code dir="auto">run_started</code>. The existing binding check has this gap
+today; the two new checks would widen it.</p>
+<p>Retries are not the only way in. Two workers can hold the same ask when a lease
+expires: one finds the agent active and opens, the other finds it paused, or the
+binding revoked, and refuses. Both judgements were true when they were made.
+Idempotency stops a second run, and does nothing about a refusal beside the
+first. The review reproduced both orders.</p>
+<p>No rule about judging fixes this, because each worker judges a different
+moment. What has to be exclusive is the <strong>outcome</strong>, so the outcome is decided
+in one place: the database, for the ask’s idempotency key (<code dir="auto">AskKey</code>, a digest
+of the connection, the conversation and the event).</p>
+<p>Both outcomes write one row to one table, <code dir="auto">idem_outcomes</code>, whose primary key is
+the idempotency key. Two rows cannot share a primary key at any isolation
+level: a second insert waits for the first transaction and then fails, or
+skips. So exactly one outcome lands, without a lock and without relying on
+what either transaction’s snapshot shows. The table holds the key, the outcome,
+<code dir="auto">opened</code> or <code dir="auto">closed</code>, and the time. A channel ask’s key is a digest. Keys of
+other triggers are whatever <code dir="auto">run_openings</code> already holds for them, including
+one an API client chose for a manual start (<code dir="auto">internal/httpapi/start_run.go</code>):
+the table adds no value that is not already stored.</p>
+<ul>
+<li><strong>Opening writes <code dir="auto">opened</code>.</strong> The trigger that already claims the key in
+<code dir="auto">run_openings</code>, <code dir="auto">claim_run_opening</code> (migration 0126), also inserts the
+outcome, in the transaction that inserts <code dir="auto">run_started</code>, whichever binary
+wrote it. A concurrent opening still loses on <code dir="auto">run_openings</code> first, as
+today. An opening under a closed key fails on <code dir="auto">idem_outcomes</code>’ key, whose
+constraint name does not contain <code dir="auto">idem_key</code>, so the ledger reads it as a new
+<code dir="auto">ErrKeyClosed</code> and not as the idempotency conflict it answers with a run.
+Because the trigger is the database’s, a binary from before this change
+cannot open a closed key either. At REPEATABLE READ or above the same conflict
+may surface as a serialization failure. The opening then fails as a
+database error does today, the ask stays pending, and the next sweep meets
+the closed key.</li>
+<li><strong>Refusing writes <code dir="auto">closed</code>,</strong> with <code dir="auto">on conflict do nothing</code>, in the
+transaction that settles the inbox row as refused. If the insert lands, the
+refusal stands and is said. If it does not, the transaction rolls back, and
+the worker reads the key’s outcome in a new statement: <code dir="auto">opened</code> settles the
+ask as opened with the run <code dir="auto">RunByIdemKey</code> names, and <code dir="auto">closed</code> settles it as
+a duplicate. At REPEATABLE READ or above, a conflict with a row committed
+after the snapshot surfaces as a serialization failure instead, and the
+refusal is retried from the start. It never commits beside an opening.</li>
+<li><strong>The migration backfills</strong> <code dir="auto">opened</code> for every key already in
+<code dir="auto">run_openings</code>, before and after creating the trigger, the two passes 0126
+uses. Without it, a retried ask from before the release could close a key
+whose run already exists. The migrator runs a file in one transaction
+(<code dir="auto">applyOne</code> in <code dir="auto">internal/ledger/migrate_apply.go</code>), and at REPEATABLE READ
+both passes would read the same snapshot: an opening an older worker
+commits between them would be missed by both. So the file’s first statement
+sets the transaction to READ COMMITTED, before any query, whatever the
+database’s default. Each pass then reads what has committed by its start,
+and the second sees every opening the first could not.</li>
+</ul>
+<p>Every worker follows the key’s outcome, whatever it judged:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>The worker judged</th><th>The key</th><th>It records</th></tr></thead><tbody><tr><td>open</td><td>free</td><td>the run it opened</td></tr><tr><td>open</td><td>opened by another worker</td><td>that run, opened (the opener’s lookup, as today)</td></tr><tr><td>open</td><td>closed</td><td>a duplicate: settled silently, no run, no reply</td></tr><tr><td>refuse</td><td>free</td><td>the refusal, said once</td></tr><tr><td>refuse</td><td>opened</td><td>the run, opened: the refusal is dropped and never said</td></tr><tr><td>refuse</td><td>closed</td><td>a duplicate: settled silently, no reply</td></tr></tbody></table>
+<p><strong>A duplicate is settled, not left pending.</strong> A key can be closed while the
+inbox holds a pending row for it. Retention deletes old <code dir="auto">channel_inbox</code> rows
+(<code dir="auto">eraseChannelOperationalRows</code> in <code dir="auto">internal/admin/erasure_sweep.go</code>), and Slack
+can deliver the same event again afterwards, which <code dir="auto">Receive</code> records as a new
+pending row. That ask was already answered. It is settled with the reason
+<code dir="auto">duplicate</code>, as a silent refusal already counted as said, so nobody is told a
+second time and no run starts. A key that is <code dir="auto">opened</code> already answers a
+redelivery with its existing run, as the opener does today.</p>
+<p><code dir="auto">idem_outcomes</code> is never updated or deleted. It holds one row for every key
+<code dir="auto">run_openings</code> holds, from every trigger, plus one for each refused ask, so it
+grows about as <code dir="auto">run_openings</code> does today.</p>
+<p>What a run carries is what the worker that opened it judged. A permission
+revoked while that worker was opening does not stop that one run, which is
+true of every trigger today, the console’s included, and the ledger records
+whom it ran for. A later ask is judged afresh.</p>
+<p>This covers every refusal of an ask that is not a ticket, not only the new
+two: a missing binding, a conversation that starts nothing, an agent that is
+paused. A ticket’s asks keep their own path.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-list-on-the-conversation">The list on the conversation</h3><a class="sl-anchor-link" href="#the-list-on-the-conversation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The list on the conversation”</span></a></div>
+<p>A conversation gains an optional <code dir="auto">askers</code> field: platform user ids, not Slack
+account ids. The binding already joins the two.</p>
+<ul>
+<li><strong>Empty means today’s rule</strong> with the new permission check: any bound person
+holding <code dir="auto">run:trigger</code> may ask.</li>
+<li><strong>Filled restricts</strong>, it never grants. A person on the list who is unbound,
+disabled or without <code dir="auto">run:trigger</code> is still refused.</li>
+<li><strong>Only an administrator opens it.</strong> Entries are never dropped automatically.
+A person who is disabled or removed stays on the list as an entry that admits
+nobody, and the console shows it as no longer able to ask. A list whose every
+entry admits nobody is a conversation nobody may ask from, never one anybody
+may. The list becomes empty only when somebody at its door saves it empty.</li>
+<li><strong>It applies to mentions only.</strong> A watched message runs as its configured
+principal and is already limited by <strong>Allowed Slack sources</strong>. A ticket runs
+as its configured principal under its own rule. Neither changes.</li>
+<li><strong>It decides nothing about approval.</strong> Deciding from Slack still needs a
+binding plus <code dir="auto">approval:act</code> in the run’s scope. The list says who may ask,
+not who may decide.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="who-edits-the-list">Who edits the list</h3><a class="sl-anchor-link" href="#who-edits-the-list"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Who edits the list”</span></a></div>
+<p>The list is written through <code dir="auto">PutConversation</code>, so it has the conversation’s
+door: <code dir="auto">provider:write</code> at the conversation’s scope or above
+(<code dir="auto">conversationConfigurer</code>). That door admits Admin and Curator, at the
+platform, at a company or at an area.</p>
+<p>Curators stay at it (see <a href="#decisions">Decisions</a>, 1). A curator can already
+change the conversation’s mode, agent and Run as, and can delete the
+conversation and create it again without a list. A list only an Admin could
+edit would protect nothing a curator cannot reach around, and leaving curators
+out would need a new permission or a check on a role name, which the model does
+not do anywhere (<code dir="auto">grants</code> in <code dir="auto">internal/domain/access.go</code>).</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="who-is-eligible">Who is eligible</h3><a class="sl-anchor-link" href="#who-is-eligible"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Who is eligible”</span></a></div>
+<p>The conversation’s scope and the agent’s scope can differ. A company’s
+conversation with no agent of its own can start agents of several areas, and a
+person who is Author only in one area may start that area’s agent from it.
+Eligibility is therefore one rule, used in three places:</p>
+<ul>
+<li><strong>At ask time:</strong> <code dir="auto">run:trigger</code> in the scope of the agent being started. This
+is the check that decides.</li>
+<li><strong>On save, and in the console’s picker:</strong> if the conversation names its
+agent, <code dir="auto">run:trigger</code> in that agent’s scope. If it does not, <code dir="auto">run:trigger</code> in
+the conversation’s scope, in a scope above it, or in an area inside it: a
+person who could start at least one agent the conversation can reach. A
+person added who is not eligible refuses the save. An entry already stored is
+kept as it is, eligible or not, so saving an unrelated edit never fails
+because somebody lost a grant.</li>
+<li><strong>In the rollout count:</strong> the agent’s scope of each run the person actually
+started, as below.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-picker-reads-its-own-listing">The picker reads its own listing</h3><a class="sl-anchor-link" href="#the-picker-reads-its-own-listing"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “The picker reads its own listing”</span></a></div>
+<p>The administrative people listing answers Admin and Curator of an area with
+403, because it returns the whole directory with its grants. Bindings of an
+inherited connection are not shown in the area either, deliberately. So the
+picker cannot be built from either.</p>
+<p>Delivery 1 adds a listing of the people eligible to ask in a conversation’s
+scope, under the rule above. It returns an id and a display name and nothing
+else, and it is authorised by the conversation’s door, at the scope being
+asked about. The precedent is <code dir="auto">ListEligibleApprovers</code>
+(<code dir="auto">internal/httpapi/approvers.go</code>), which answers authors the same way for the
+same reason.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="what-is-recorded">What is recorded</h3><a class="sl-anchor-link" href="#what-is-recorded"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What is recorded”</span></a></div>
+<p>No run starts, so no step is written to the run ledger. The ask’s key is
+closed in <code dir="auto">idem_outcomes</code>, and a closed key stays closed. The ask is settled
+in <code dir="auto">channel_inbox</code> as <code dir="auto">refused</code>, like every other refusal, with one of three
+new reasons:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Reason</th><th>When</th><th>What the person reads</th></tr></thead><tbody><tr><td><code dir="auto">no_run_trigger</code></td><td>bound, but no <code dir="auto">run:trigger</code> in the agent’s scope</td><td>You do not have permission to start this agent. Ask an administrator of its area.</td></tr><tr><td><code dir="auto">not_an_asker</code></td><td>holds the permission, but is not on this conversation’s list</td><td>This conversation takes requests only from the people its administrators chose.</td></tr><tr><td><code dir="auto">duplicate</code></td><td>the key is <code dir="auto">closed</code>: a redelivery after retention, or a second worker after a refusal</td><td>Nothing: it is settled as already said</td></tr></tbody></table>
+<p>The reply names neither the list nor the people on it. The worker logs the
+refusal with the channel account and the reason, never the text.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="compatibility">Compatibility</h2><a class="sl-anchor-link" href="#compatibility"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Compatibility”</span></a></div>
+<p><code dir="auto">PutConversation</code> replaces the whole conversation, and an older binary rebuilds
+the row from the fields it knows (<code dir="auto">conversationRows</code> in
+<code dir="auto">internal/admin/channels.go</code>). Two consequences shape the rollout.</p>
+<ul>
+<li><strong>An absent field keeps what is stored.</strong> A request without <code dir="auto">askers</code> leaves
+the list as it was. Only an explicit empty list clears it. Otherwise a
+console from before this change, saving an unrelated edit, would empty the
+list and open the conversation to everybody.</li>
+<li><strong>An older binary does not keep the list.</strong> It ignores <code dir="auto">askers</code> when a
+mention arrives, and drops the field when it saves the conversation. So once
+somebody fills a list, the installation must not roll back below the release
+that introduced it. That release is a floor, stated in the CHANGELOG’s
+Upgrade notes. Before that, rolling back loses no conversation
+configuration.</li>
+</ul>
+<p>The permission check has no stored state. A rollback removes it and Slack
+starts taking requests from bound people without <code dir="auto">run:trigger</code> again, which is
+today’s behaviour.</p>
+<p><code dir="auto">idem_outcomes</code> and its trigger are the database’s, so the migration holds
+older binaries to them: an old worker cannot open a key a new worker closed. An
+old worker refuses without closing, so while replicas of both versions run it
+can still refuse an ask a new worker opened, which is today’s behaviour in that
+window. After a rollback the trigger stays and keeps a closed key from opening
+a run, and no binary writes new ones. An old worker reads that refusal as a
+sequence conflict, so a redelivery of a closed ask stays pending and is retried
+rather than settled. Neither needs a floor.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="rollout">Rollout</h2><a class="sl-anchor-link" href="#rollout"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Rollout”</span></a></div>
+<p>The permission check refuses people who use Slack today: anybody bound who
+holds only Approver or Auditor where the agent lives.</p>
+<ol>
+<li>Before the release, count the people who started a run by mentioning the
+bot in the last 30 days and lack <code dir="auto">run:trigger</code> in the scope of that run’s
+agent. Counted from the runs they actually started, not from the
+conversation’s scope, because a company’s conversation starts agents of
+several areas. The count comes from the production database, read-only, and
+stays out of the repository.</li>
+<li>If the count is not zero, the administrator decides, before the deploy,
+whether to grant those people a role carrying <code dir="auto">run:trigger</code> in the agent’s
+area, or to accept that they stop asking. No role carries <code dir="auto">run:trigger</code>
+alone. Author, the narrowest, also lets a person publish agents and cancel
+runs in that area; Curator and Admin carry more. A narrower role is out of
+scope here.</li>
+<li>Deploy to every replica before anybody fills a list. A replica still on the
+old binary would ignore the list for the mentions it handles.</li>
+<li>After the deploy, ask once from a bound account without <code dir="auto">run:trigger</code>,
+expecting <code dir="auto">no_run_trigger</code>. Then fill a list on one conversation and ask from
+somebody bound and outside it, expecting <code dir="auto">not_an_asker</code>.</li>
+</ol>
+<div class="sl-heading-wrapper level-h2"><h2 id="what-does-not-change">What does not change</h2><a class="sl-anchor-link" href="#what-does-not-change"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “What does not change”</span></a></div>
+<ul>
+<li>Binding, and who may bind: a person holding a grant inside the connection’s
+scope, bound by whoever configures there (<code dir="auto">bindingAllowed</code>).</li>
+<li>Approval from Slack, private approval messages, and who they reach.</li>
+<li>Watched messages, <strong>Allowed Slack sources</strong>, Run as, and tickets.</li>
+<li>What a run may do once started: it acts on behalf of the asker and its
+input is still labelled untrusted.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="deliveries-and-acceptance">Deliveries and acceptance</h2><a class="sl-anchor-link" href="#deliveries-and-acceptance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deliveries and acceptance”</span></a></div>
+<p><strong>Delivery 1, the core and the API.</strong> <code dir="auto">idem_outcomes</code> with its trigger,
+backfill and migration, refusals that close the key, the duplicate settle,
+<code dir="auto">run:trigger</code> at ask time, the <code dir="auto">askers</code> field (stored, validated,
+absent-keeps, never emptied by a disabled entry), the eligible-people listing,
+the two refusals and the CHANGELOG floor. The outcome key lands in its own
+first commit, with its tests, before any change to who may ask: the new
+refusals rely on it.</p>
+<p>Accepted when there are tests, each sabotaged once to prove it fails:</p>
+<ul>
+<li>a bound person without <code dir="auto">run:trigger</code> is refused with <code dir="auto">no_run_trigger</code>;</li>
+<li>a bound person with it, outside a filled list, is refused with
+<code dir="auto">not_an_asker</code>;</li>
+<li>a listed person who lost <code dir="auto">run:trigger</code> is refused;</li>
+<li>an empty list admits any bound person holding <code dir="auto">run:trigger</code>;</li>
+<li>a save without the field keeps the list, and an empty list clears it;</li>
+<li>a retried ask whose run already exists under its key is settled as opened,
+even after the person lost their binding, permission or place on the list;</li>
+<li>contention tests against Postgres, two consumers on one ask with a reserved
+observer: one opening while the other refuses for a revoked binding, and one
+opening while the other is declined because the agent was paused. Each runs
+in both orders of completion. The ask ends opened with one run and no
+refusal said, or refused with the key closed and no run, never both. Each
+is run at READ COMMITTED and at REPEATABLE READ. They fail when the
+trigger stops writing <code dir="auto">opened</code>, and again when the refusal commits without
+its <code dir="auto">closed</code> row landing;</li>
+<li>a run_started inserted by plain SQL, as an older binary would, under a
+closed key is refused by the database;</li>
+<li>a worker that dies between closing the key and settling the inbox leaves
+neither, because the two are one transaction;</li>
+<li>an ask refused, then erased by retention, then delivered again, is settled
+as <code dir="auto">duplicate</code> with no run and no second reply;</li>
+<li>a retried ask from before the migration, whose run exists, is settled as
+opened, because the backfill wrote <code dir="auto">opened</code> for its key;</li>
+<li>an older binary’s opening that commits between the migration’s two passes,
+with the database’s default set to REPEATABLE READ, is backfilled by the
+second pass; the test fails without the file’s READ COMMITTED statement;</li>
+<li>a list whose only entry was disabled admits nobody, and is not treated as
+empty;</li>
+<li>a save adding a person not eligible under the rule above is refused, while a
+stored entry that lost eligibility is kept;</li>
+<li>in a company’s conversation with no agent, a person who is Author in one
+area is eligible on save and may start that area’s agent, and is refused
+another area’s agent with <code dir="auto">no_run_trigger</code>;</li>
+<li>the eligible-people listing answers an area’s Admin and Curator for their
+area, returns only id and display name, and refuses a sibling area;</li>
+<li>a watched message and a ticket start as before, whatever the list holds.</li>
+</ul>
+<p><strong>Delivery 2, the console.</strong> A people picker for <strong>Who may ask here</strong> in the
+conversation editor, shown only where the mode starts from mentions. Empty, it
+reads “Anybody linked who may start this agent”. The strip <strong>Who can decide
+from here</strong> becomes <strong>Linked accounts</strong>, with one sentence: a link lets a person
+act from Slack; asking also needs permission to start the agent
+(<code dir="auto">run:trigger</code>), and deciding needs permission to approve (<code dir="auto">approval:act</code>).
+pt-BR and en-US. The manual section on mentions in <code dir="auto">slack-channels.md</code>.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="out-of-scope">Out of scope</h2><a class="sl-anchor-link" href="#out-of-scope"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Out of scope”</span></a></div>
+<ul>
+<li>A list per agent rather than per conversation.</li>
+<li>Slack user groups as askers.</li>
+<li>Limiting who may decide from one conversation.</li>
+<li>Requiring <code dir="auto">run:trigger</code> of a watched message’s or a ticket’s Run as.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="decisions">Decisions</h2><a class="sl-anchor-link" href="#decisions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Decisions”</span></a></div>
+<p>Kleber, 2026-12-30:</p>
+<ol>
+<li><strong>Who edits the list:</strong> the conversation’s door, <code dir="auto">provider:write</code> at its
+scope: Admin and Curator, of the platform, a company or an area. A curator
+can already delete and recreate the conversation, so leaving them out would
+protect nothing (see <a href="#who-edits-the-list">Who edits the list</a>).</li>
+<li><strong>Require <code dir="auto">run:trigger</code> of the asker:</strong> yes.</li>
+<li><strong>A refusal records the missing permission:</strong> yes, as its own reason in
+<code dir="auto">channel_inbox</code>.</li>
+</ol></div><footer class="sl-flex astro-xhxjzfa7"><div class="meta sl-flex astro-xhxjzfa7"></div><div class="pagination-links print:hidden astro-jgq3vlii" dir="ltr"><a href="/fuseone-agents/docs/design/nt-024-suggestions-from-server-hints/" rel="prev" class="astro-jgq3vlii"><svg aria-hidden="true" class="astro-jgq3vlii astro-n5k4ipy7" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-jgq3vlii">Previous<br class="astro-jgq3vlii"><span class="link-title astro-jgq3vlii">NT-024 — Suggestions from a server&#39;s own hints</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
