@@ -106,15 +106,21 @@ numa mensagem direta, ela é recusada como não vinculada.
 
 - A seção aparece depois que a conversa é salva, e não aparece numa sala da
   instalação inteira.
-- Quem pode vincular numa conversa é quem pode vincular na conexão. Numa
-  conexão da instalação inteira, é um administrador da plataforma.
+- Quem pode vincular numa conversa é quem pode vincular na conexão, conforme o
+  lugar onde a conexão está guardada. Na conexão da instalação, é quem configura
+  na área da plataforma: os administradores e curadores dela. Na conexão de uma
+  company ou de uma área, quem configura ali, e só pode ser vinculado quem tem
+  um papel dentro dela; o seletor de pessoas oferece exatamente essas pessoas.
 - Uma conta Slack fala por uma pessoa só. Uma conta já vinculada na conexão não
-  pode ser vinculada também numa conversa, e uma conta vinculada numa conversa
-  não pode ser vinculada a outra pessoa em outra conversa.
+  pode ser vinculada também numa conversa, uma conta vinculada numa conversa não
+  pode ser vinculada na conexão até esses vínculos serem removidos, e uma conta
+  vinculada numa conversa não pode ser vinculada a outra pessoa em outra
+  conversa.
 - Remover a conversa remove os vínculos feitos nela.
 - Uma versão anterior à 0.173.0 não lê esses vínculos: depois de um rollback,
-  quem está vinculado só numa conversa é recusado até ser vinculado de novo na
-  conexão.
+  quem está vinculado só numa conversa é recusado até esta versão voltar.
+  Vincular essas contas na conexão pela versão anterior também é recusado,
+  enquanto os vínculos nas conversas existirem.
 
 Duas recusas dizem a uma pessoa por que a menção dela não iniciou nada:
 

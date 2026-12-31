@@ -107,15 +107,22 @@ another conversation, or in a direct message, they are refused as unlinked.
 
 - The section appears once the conversation is saved, and not for a room for
   the whole installation.
-- Who may link in a conversation is whoever may link on the connection. On a
-  connection of the whole installation, that is a platform administrator.
+- Who may link in a conversation is whoever may link on the connection, judged
+  where the connection is stored. On the installation's connection, that is
+  whoever configures in the platform's area: its administrators and curators.
+  On a company's or an area's connection, whoever configures there, and only
+  people holding a grant inside it may be linked; the person picker offers
+  exactly those.
 - A Slack account speaks for one person. An account already linked on the
-  connection cannot be linked in a conversation as well, and an account linked
-  in one conversation cannot be linked to somebody else in another.
+  connection cannot be linked in a conversation as well, an account linked in a
+  conversation cannot be linked on the connection until those links are
+  removed, and an account linked in one conversation cannot be linked to
+  somebody else in another.
 - Removing the conversation removes the links made in it.
 - A version before 0.173.0 does not read these links: after a rollback, the
-  people linked only in a conversation are refused until they are linked again
-  on the connection.
+  people linked only in a conversation are refused until this version is back.
+  Linking their accounts on the connection from the older version is refused
+  too, while the links in conversations exist.
 
 Two refusals tell a person why their mention started nothing:
 

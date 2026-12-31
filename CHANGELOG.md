@@ -32,31 +32,46 @@ field" is a commit message.
 
 ### Upgrade notes
 
-- **Migration 0136** adds the links made in one conversation and two triggers: a link needs its
-  conversation to exist, and removing a conversation removes its links, each recorded as an
-  unbinding. It creates no rows.
-- **Who may ask here is gone.** The list a conversation could carry since 0.171.0 is no longer
-  read or offered. An installation that filled one would, after the upgrade, let anybody linked
-  ask in that room again: before upgrading, check that no conversation carries a list, and link
-  those people in the conversation instead.
+- **Migration 0136** adds the links made in one conversation, and moves two rules into the
+  database, where every writer meets them under any isolation level, an older binary included:
+  an account speaks for one person on a connection, linked on the connection or in its
+  conversations and never both; and a link in a conversation needs the conversation and goes with
+  it. Three tables keep this (`channel_account_holders`, `channel_conversation_names`,
+  `channel_conversation_binding_names`), filled from the links and conversations already stored.
+- **Who may ask here is gone.** A console from 0.172.0 that sends a list of who may ask in a
+  conversation is refused with a 400 saying so, and nothing is saved; an empty list is accepted.
+  A list stored by 0.171.0 or 0.172.0 is no longer applied: before upgrading, check that no
+  conversation carries one, and link those people in the conversation instead.
 - **A rollback below this version** forgets the links made in a conversation: an older binary
-  does not read them, so those people are refused, never let through, until they are linked on
-  the connection. Links made on the connection are unchanged.
+  does not read them, so those people are refused, never let through, until this version is back.
+  The database still holds the rules above against it: linking such an account on the connection
+  from the older binary fails while its links in conversations exist.
 
 ### Added
 
 - **Link a Slack account in one conversation.** The conversation's editor has **Linked accounts in
   this conversation**. A person linked there may ask in that conversation, and decide approvals
   there if they may approve, and is refused everywhere else, direct messages included. Links on the
-  connection still reach every conversation. Who may link is whoever may link on the connection;
-  an account speaks for one person, on the connection or in conversations, never both.
+  connection still reach every conversation. Who may link is whoever may link on the connection.
 - `PUT` and `DELETE /admin/channels/{name}/conversations/{conversation}/identities/{account}`, and
   `identities` on each conversation in the channel list.
+- `GET /admin/channels/{name}/bindable-people`: the people a link on that connection may name,
+  answered to whoever may link there.
+
+### Fixed
+
+- The person picker for linked accounts was empty for an area's administrators and curators: it
+  read the directory, which is answered at the installation only. It now offers the people who may
+  be linked on that connection, and says so when they cannot be read.
+- Two people of one name are told apart by their id in that picker.
+- Linking on a company's or an area's connection no longer asks the pool for a second connection
+  while its transaction holds one; with the pool spent, it could wait out its deadline.
 
 ### Removed
 
-- **Who may ask here**, in the console and the API: `askers` and `restrictedAskers` on a
-  conversation and `GET /admin/conversation-askers`. The refusal "This conversation takes requests
+- **Who may ask here**, in the console and the API: `restrictedAskers` and `askers` on a
+  conversation as read, and `GET /admin/conversation-askers`. `askers` stays in a conversation's
+  `PUT` only to be refused when it names anybody. The refusal "This conversation takes requests
   only from the people its administrators chose" is no longer sent.
 
 ## [0.172.0] — 2026-12-31
