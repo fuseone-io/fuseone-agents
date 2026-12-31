@@ -1,9 +1,11 @@
 package channel_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/channel"
@@ -141,5 +143,37 @@ func TestSweep_anEmptyList_admitsAnyBoundEnabledPerson(t *testing.T) {
 	sweepAndAnswer(t, c)
 	if parts.opener.calls != 1 {
 		t.Errorf("opened %d runs, want one for a bound, enabled person", parts.opener.calls)
+	}
+}
+
+/*
+The account is asked before the list (NT-026, Revision 1), and the order is what keeps two
+answers right for a person the list leaves out: a disabled account is told it is disabled,
+and a directory that could not be read leaves the ask pending. Read the other way, both
+would be settled as not_an_asker, and an infrastructure failure would close the ask for good.
+*/
+func TestSweep_offAFilledList_theAccountIsJudgedBeforeTheList(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		lookup         error
+		status, reason string
+	}{
+		{"a disabled account", auth.ErrBadCredential, "refused", "account_disabled"},
+		{"a directory that could not be read", errors.New("the directory is away"), "pending", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+				p.scopes.askers = []domain.UserID{"usr_bia"}
+				p.askerErr = tc.lookup
+			})
+			opened, err := c.Sweep(t.Context(), time.Minute, 10)
+			if (err != nil) != (tc.status == "pending") {
+				t.Errorf("Sweep error = %v, want one only while the ask waits", err)
+			}
+			got := settledOf(t, parts.arrival.EventID)
+			if got.status != tc.status || got.reason != tc.reason || opened != 0 || parts.opener.calls != 0 {
+				t.Errorf("settled %+v, opened %d; want %s/%q and nothing opened", got, opened, tc.status, tc.reason)
+			}
+		})
 	}
 }
