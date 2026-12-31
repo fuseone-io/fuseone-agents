@@ -30,6 +30,8 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.171.0] — 2026-12-30
+
 A conversation can take requests only from the people its administrators name, and a mention
 now needs the Slack account to be linked to an enabled person (NT-026, core and API; the console
 comes next). Migration 0135. Once a conversation has a list of who may ask, this release is the
