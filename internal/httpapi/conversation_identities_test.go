@@ -49,7 +49,7 @@ func TestBindConversationIdentity_onThePlatformsConnection_anAreasAdministratorL
 func TestBindConversationIdentity_onThePlatformsConnection_thePlatformLinksAPersonWithNoRole(t *testing.T) {
 	t.Parallel()
 	spy := &channelSpy{listed: []admin.Channel{{Name: "acme-slack", At: settings.ScopeInstallation}}}
-	s := scopedChannelServer(spy, domain.Person{ID: "usr_lara", Display: "Lara"})
+	s := scopedChannelServer(spy, domain.Person{ID: "usr_lara", Display: "Lara", Kind: domain.PrincipalUser})
 
 	resp := bindIn(s, asInstallation(domain.RoleAdmin), "acme-slack", "usr_lara")
 

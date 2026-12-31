@@ -17,7 +17,7 @@ one of its conversations.
 
 The directory itself is answered at the installation only, so an area's administrator
 picking from it was shown nobody. This is answered to whoever may link on the connection,
-judged where it is stored, and offers who bindingAllowed would let them name: everybody
+judged where it is stored, and offers whom mayBeLinked lets the save name: everybody
 enabled on the installation's connection, the people holding a grant inside it on a
 company's or an area's. No more of the directory than the id and the name.
 */
@@ -61,10 +61,7 @@ func (s *Server) bindablePeople(
 		return nil, fmt.Errorf("list people for a picker: %w", err)
 	}
 	for _, person := range found {
-		if person.Disabled || person.Kind != domain.PrincipalUser {
-			continue
-		}
-		if kind != settings.ScopeInstallation && !holdsInside(grantScopes(person), stored) {
+		if !mayBeLinked(person, kind, stored) {
 			continue
 		}
 		out = append(out, openapi.ChannelBindablePerson{Id: person.ID, Display: person.Display})

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 	"github.com/fuseone/agents/internal/settings"
@@ -68,5 +69,30 @@ func TestBindConversationIdentity_theDirectoryFails_isAnInternalError(t *testing
 
 	if err == nil {
 		t.Fatal("answered as a request, want an internal error")
+	}
+}
+
+/*
+On the installation's connection anybody enabled may be linked, with or without a role:
+but somebody. An id that names nobody, or somebody disabled, was linked and answered
+with success, and the account then held for them refused the real person after it. The
+save names the people the picker offers.
+*/
+func TestBindConversationIdentity_onThePlatformsConnection_somebodyThePickerWouldNotOffer_isRefused(t *testing.T) {
+	t.Parallel()
+	gone := domain.Person{ID: "usr_gone", Display: "Gone", Kind: domain.PrincipalUser, Disabled: true}
+	service := domain.Person{ID: "svc_bot", Display: "Bot", Kind: domain.PrincipalService}
+	for _, who := range []string{"usr_nobody", "usr_gone", "svc_bot"} {
+		t.Run(who, func(t *testing.T) {
+			t.Parallel()
+			spy := &channelSpy{listed: []admin.Channel{{Name: "acme-slack", At: settings.ScopeInstallation}}}
+			s := scopedChannelServer(spy, gone, service)
+
+			resp := bindIn(s, asInstallation(domain.RoleAdmin), "acme-slack", who)
+
+			if !is[openapi.BindConversationIdentity400ApplicationProblemPlusJSONResponse](resp) || len(spy.bound) != 0 {
+				t.Fatalf("response = %T, bound = %+v; want refused and nothing linked", resp, spy.bound)
+			}
+		})
 	}
 }
