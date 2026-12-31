@@ -25,10 +25,12 @@ is withdrawn, and Slack keeps its own rule, stated rather than implied:
 - **A conversation's list restricts.** Where an administrator wants one agent
   used by a few people, the `askers` list says so. Without a list there is
   nothing extra to configure.
-- **A disabled or removed person asks nothing.** The binding outlives the
-  account, and before NT-026 nothing on the mention path asked the directory.
-  This stays: it needs no configuration and refuses only somebody nobody may
-  act as.
+- **Only an enabled person asks.** The binding outlives the account, and
+  before NT-026 nothing on the mention path asked the directory. A mention
+  needs the binding to name a person, kind `user`, whom the directory still
+  answers for. A disabled or removed person, a service account and an agent
+  are refused alike. This needs no configuration and refuses only somebody a
+  run may not act for.
 - **Slack still asks less than the console**, deliberately: a person who holds
   only Approver or Auditor may start a run from a conversation they are bound
   to. What the run may do is unchanged: every effect goes through the Gate.
@@ -40,8 +42,10 @@ protections on who sees it. The sections below are amended to match.
 What changes in the code, before 0.171.0 is cut:
 
 - `mayStart` in `internal/channel/asker.go` asks the directory only whether the
-  person is enabled, and refuses with `account_disabled`; `no_run_trigger` is
-  no longer written.
+  binding names an enabled person (`Kind == domain.PrincipalUser`), and refuses
+  anything else with `account_disabled`; `no_run_trigger` is no longer
+  written. `PrincipalByID` answers service accounts and agents too, so the
+  kind is checked here, not assumed.
 - Eligibility (`auth.StartersNamed`, `admin.AskerRule`) drops the role filter
   and the agent's scope: any grant in, above or inside the conversation's
   scope, for an enabled user. The picker and the save keep sharing it, and the
@@ -81,7 +85,8 @@ every mention in every conversation that starts from mentions.
 A mention starts a run only if all of these hold, in this order:
 
 1. the Slack account is bound to a platform user (unchanged);
-2. that person is enabled in the directory;
+2. the directory answers for that person: enabled, and a person rather than a
+   service account or an agent;
 3. if the conversation names who may ask, that person is on its list.
 
 (Revision 1 withdrew the original step 2, `run:trigger` in the agent's scope.)
@@ -94,8 +99,8 @@ rule refused them.
 The consumer opens the run first and settles the inbox second (`handle` in
 `internal/channel/consumer.go`). A worker that fails between the two leaves the
 ask pending with its run already in the ledger, and the next sweep judges the
-ask again. If the person lost their binding, their permission or their place
-on the list in between, that second judgement refuses an ask whose run exists.
+ask again. If the person lost their binding, their account or their place on
+the list in between, that second judgement refuses an ask whose run exists.
 The review reproduced it with a binding removed: the retry answered `unbound`
 while the ledger held `run_started`. The existing binding check has this gap
 today; the two new checks would widen it.
@@ -176,8 +181,9 @@ redelivery with its existing run, as the opener does today.
 `run_openings` holds, from every trigger, plus one for each refused ask, so it
 grows about as `run_openings` does today.
 
-What a run carries is what the worker that opened it judged. A permission
-revoked while that worker was opening does not stop that one run, which is
+What a run carries is what the worker that opened it judged. A binding, an
+account or a place on the list withdrawn while that worker was opening does not
+stop that one run, which is
 true of every trigger today, the console's included, and the ledger records
 whom it ran for. A later ask is judged afresh.
 
@@ -223,8 +229,18 @@ not do anywhere (`grants` in `internal/domain/access.go`).
 
 Who may be put on a list, on save and in the console's picker: an enabled
 person holding any grant in the conversation's scope, in a scope above it, or
-in an area inside it. These are the people who could be bound to ask there. A
-person added who is not eligible refuses the save. An entry already stored is
+in an area inside it. A person added who is not eligible refuses the save.
+
+This is not the binding rule, and the two may disagree. A binding is judged at
+the connection's scope (`bindingAllowed`), eligibility at the conversation's.
+A person with grants only in a sibling area may be bound to an inherited
+connection, and so ask in an open conversation of another area, yet cannot be
+put on that conversation's list: restricting a conversation may leave out
+somebody who asked there before. The reverse also holds: a person with a grant
+only at the company is eligible for an area's list but cannot be bound to the
+area's own connection, so they are listed and still cannot ask. The picker
+keeps the conversation's scope because it must not show an area the people of
+its siblings. An entry already stored is
 kept as it is, eligible or not, so saving an unrelated edit never fails because
 somebody lost a grant.
 
@@ -254,7 +270,7 @@ new reasons:
 
 | Reason | When | What the person reads |
 |---|---|---|
-| `account_disabled` | bound, but the directory no longer answers for the person: disabled or removed | This account cannot start agents. Ask an administrator. |
+| `account_disabled` | bound, but not to an enabled person: disabled, removed, a service account or an agent | This account cannot start agents. Ask an administrator. |
 | `not_an_asker` | enabled, but not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
 | `duplicate` | the key is `closed`: a redelivery after retention, or a second worker after a refusal | Nothing: it is settled as already said |
 
@@ -323,7 +339,12 @@ refusals rely on it.
 Accepted when there are tests, each sabotaged once to prove it fails:
 
 - a bound person who is disabled or removed is refused with
-  `account_disabled`;
+  `account_disabled`, and so are a bound service account and a bound agent,
+  enabled or not;
+- a bound, enabled person whose only role is in another area starts the agent
+  in an open conversation, and so does a bound, enabled person with no role at
+  all; the same person is refused with `not_an_asker` once a filled list leaves
+  them out;
 - a bound person outside a filled list is refused with `not_an_asker`;
 - a bound person holding only Approver where the agent lives may ask where no
   list restricts the conversation, and where one names them;
@@ -387,5 +408,6 @@ Kleber, 2026-12-30:
    (Revision 1):** the count showed it stops legitimate users, and the
    narrowest role that satisfies it also lets them publish the agents they
    ask. A binding admits, a list restricts.
-3. **A refusal records the missing permission:** yes, as its own reason in
-   `channel_inbox`.
+3. **A refusal records its reason:** yes, as its own reason in
+   `channel_inbox`. Since Revision 1 the reasons are `account_disabled`,
+   `not_an_asker` and `duplicate`.
