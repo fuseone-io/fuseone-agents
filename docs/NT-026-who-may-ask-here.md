@@ -201,7 +201,7 @@ account ids. The binding already joins the two.
   disabled is still refused.
 - **Only an administrator opens it.** Entries are never dropped automatically.
   A person who is disabled or removed stays on the list as an entry that admits
-  nobody, and the console shows it as no longer able to ask. A list whose every
+  nobody, and the console marks it "Not offered by the picker". A list whose every
   entry admits nobody is a conversation nobody may ask from, never one anybody
   may. The list becomes empty only when somebody at its door saves it empty.
 - **It applies to mentions only.** A watched message runs as its configured
@@ -383,36 +383,46 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   area, returns only id and display name, and refuses a sibling area;
 - a watched message and a ticket start as before, whatever the list holds.
 
-**Delivery 2, the console.** It ships in the same release as delivery 1:
-0.171.0 was tagged and is not deployed, so the installation moves straight to
-the release that carries both, and nobody meets a list the console cannot show.
+**Delivery 2, the console.** 0.171.0 was cut with delivery 1 and is held, not
+deployed. Delivery 2 ships in the next release, and both reach production in the
+same deploy, so nobody meets a list the console cannot show.
 
 Who acts: an Admin or Curator editing a conversation, a handful of times, rarely.
 Who is affected: the people who mention the bot in that conversation.
 
 - **The field "Who may ask here".** In the conversation editor, shown only where
-  the mode starts from mentions and the scope is not the installation. People are
+  the mode starts from mentions (`mentions` and `both`) and the scope is not the
+  installation. A conversation in `announce` or `watch` may keep a stored list
+  that is not in force; the field is hidden there and the list is left as it
+  is. People are
   added from a list read from `GET /admin/conversation-askers` for the
   conversation's scope, as the approvals section adds from
   `useEligibleApprovers`, and removed one by one. The list is asked for only
   while the field is shown. Empty, the field reads "Anybody linked may ask
-  here". A stored entry the picker no longer offers, somebody disabled or
-  without a role there now, is shown as no longer able to ask and stays until
-  somebody removes it.
-- **A list is never cleared by accident.** The save sends `askers` only when the
-  form showed the list it is sending: the mode starts from mentions, the scope is
-  not the installation, and the conversation's list was either visible or
-  absent. Otherwise the field is left out, and the server keeps what is stored.
-  An empty list is sent only after the person removed the last entry, or kept a
-  conversation that had none. The form never turns a list it was not shown into
-  `[]`.
+  here". A stored entry the picker does not offer is marked "Not offered by the
+  picker" and stays until somebody removes it. The mark is neutral on purpose:
+  such a person may be disabled, and refused, or enabled with no role there any
+  more, and still able to ask, because asking needs no role (Revision 1).
+- **A save sends the list only when the person changed it.** Otherwise
+  `askers` is left out and the server keeps what is stored, whatever it holds by
+  then. A list sent unchanged would overwrite a change another administrator
+  saved meanwhile: an empty one would reopen a conversation somebody just
+  restricted, and a filled one would put back a person somebody just removed.
+  When the person did change it, the save sends the whole list as they left
+  it, `[]` if they removed the last entry; two people changing the same list at
+  once is settled as for every other field of the conversation, by whichever
+  save lands last. The field is never sent while it is hidden.
 - **Failures are not an empty list.** While the eligible people are loading, or
   if they could not be read, the control is disabled and says so; it never offers
   "anybody" in their place. A save refused because somebody added is not
   eligible shows the server's message, as every other refusal of this form does.
 - **The conversation list says a room is restricted.** A row whose conversation
-  carries `restrictedAskers` shows "Restricted: only the people chosen may ask",
-  with the names for whoever may change it and without them for anybody else.
+  carries `restrictedAskers` shows "Restricted". For whoever may change the
+  conversation it adds how many people are on the list, counted from `askers`;
+  anybody else sees the mark alone. Names are shown in the editor, where the
+  picker is already loaded: the listing carries ids only, the people listing
+  answers an area 403, and reading names per row would be a request per
+  conversation.
 - **The strip "Who can decide from here" becomes "Linked accounts"**, with one
   sentence: a link lets a person ask from Slack; deciding also needs permission to
   approve (`approval:act`).
@@ -422,15 +432,17 @@ Who is affected: the people who mention the bot in that conversation.
 
 Accepted when there are tests, each sabotaged once:
 
-- the field is shown for mentions and hidden for announce, watch, ticket and the
-  installation;
-- a save sends the chosen list, `[]` after the last entry is removed, and no
-  `askers` at all when the field is hidden or the list was not shown;
-- a stored entry the picker does not offer is shown as no longer able to ask and
-  is sent back unchanged unless removed;
+- the field is shown for `mentions` and `both`, and hidden for `announce`,
+  `watch`, `ticket` and the installation;
+- a save that changed the list sends it, `[]` after the last entry is removed;
+- a save that did not change the list sends no `askers`, whether the list was
+  empty or filled, and so does a save while the field is hidden;
+- a stored entry the picker does not offer is marked "Not offered by the
+  picker", is kept, and is sent only within a list the person changed;
 - a failed or loading listing disables the control and is never drawn as
   "anybody";
-- a restricted row is marked, with and without names;
+- a restricted row is marked, with the count for whoever may change it and the
+  mark alone for anybody else;
 - the strip is titled "Linked accounts" in both languages.
 
 ## Out of scope
