@@ -1,10 +1,13 @@
 package channel_test
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/settings"
@@ -12,8 +15,8 @@ import (
 
 /*
 NT-026: a conversation may name who may ask in it. The list restricts and never grants: a
-person on it still needs a binding and run:trigger in the agent's scope, and a person off it
-is refused even with both. An empty list is today's rule.
+person on it still needs a binding to an enabled person, and a person off it is refused
+even with one. An empty list is today's rule.
 */
 
 // The list comes back from the same read as the scope, the agent and the mode. Read
@@ -68,16 +71,28 @@ func TestSweep_aPersonOnAFilledList_starts(t *testing.T) {
 	}
 }
 
-// The list restricts and never grants: run:trigger is asked first, and its refusal is the
-// one the person reads.
-func TestSweep_aListedPersonWithoutRunTrigger_isRefusedAsWithoutIt(t *testing.T) {
+// The list restricts and never grants: an account a run may not act for is refused for
+// that, listed or not, and is told so.
+func TestSweep_aListedAccountARunMayNotActFor_isRefusedAsDisabled(t *testing.T) {
+	c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+		p.scopes.askers = []domain.UserID{"usr_ana"}
+		p.askerErr = auth.ErrBadCredential
+	})
+	sweepAndAnswer(t, c)
+	if got := settledOf(t, parts.arrival.EventID); got.reason != "account_disabled" {
+		t.Errorf("settled %+v, want refused as account_disabled", got)
+	}
+}
+
+// A listed person needs no role where the agent lives.
+func TestSweep_aListedPersonHoldingOnlyApprover_starts(t *testing.T) {
 	c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
 		p.scopes.askers = []domain.UserID{"usr_ana"}
 		p.asker = askerHolding(domain.RoleApprover, ops)
 	})
 	sweepAndAnswer(t, c)
-	if got := settledOf(t, parts.arrival.EventID); got.reason != "no_run_trigger" {
-		t.Errorf("settled %+v, want refused as no_run_trigger", got)
+	if parts.opener.calls != 1 {
+		t.Errorf("opened %d runs, want the listed person's one", parts.opener.calls)
 	}
 }
 
@@ -106,26 +121,59 @@ func TestSweep_aWatchedMessage_startsWhateverTheListHolds(t *testing.T) {
 	}
 }
 
-// Off the list and without the permission: the permission is asked first (NT-026 order),
-// so the person is told what they lack rather than that the room chose others.
-func TestSweep_aPersonOffTheListWithoutRunTrigger_isToldTheyLackIt(t *testing.T) {
+// The person an open conversation admits with no role at all is refused once a filled list
+// leaves them out.
+func TestSweep_aPersonWithNoRoleOffAFilledList_isRefusedAsNotAnAsker(t *testing.T) {
 	c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
 		p.scopes.askers = []domain.UserID{"usr_bia"}
-		p.asker = askerHolding(domain.RoleApprover, ops)
+		p.asker = domain.Principal{Kind: domain.PrincipalUser}
 	})
 	sweepAndAnswer(t, c)
-	if got := settledOf(t, parts.arrival.EventID); got.reason != "no_run_trigger" {
-		t.Errorf("settled %+v, want refused as no_run_trigger", got)
+	if got := settledOf(t, parts.arrival.EventID); got.reason != "not_an_asker" {
+		t.Errorf("settled %+v, want refused as not_an_asker", got)
 	}
 }
 
-// Empty is today's rule with the permission check: anybody bound who holds run:trigger.
-func TestSweep_anEmptyList_admitsAnyBoundPersonHoldingRunTrigger(t *testing.T) {
+// Empty is today's rule: anybody bound who is an enabled person, whatever they hold.
+func TestSweep_anEmptyList_admitsAnyBoundEnabledPerson(t *testing.T) {
 	c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
 		p.scopes.askers = []domain.UserID{}
+		p.asker = domain.Principal{Kind: domain.PrincipalUser}
 	})
 	sweepAndAnswer(t, c)
 	if parts.opener.calls != 1 {
-		t.Errorf("opened %d runs, want one for a bound person holding run:trigger", parts.opener.calls)
+		t.Errorf("opened %d runs, want one for a bound, enabled person", parts.opener.calls)
+	}
+}
+
+/*
+The account is asked before the list (NT-026, Revision 1), and the order is what keeps two
+answers right for a person the list leaves out: a disabled account is told it is disabled,
+and a directory that could not be read leaves the ask pending. Read the other way, both
+would be settled as not_an_asker, and an infrastructure failure would close the ask for good.
+*/
+func TestSweep_offAFilledList_theAccountIsJudgedBeforeTheList(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		lookup         error
+		status, reason string
+	}{
+		{"a disabled account", auth.ErrBadCredential, "refused", "account_disabled"},
+		{"a directory that could not be read", errors.New("the directory is away"), "pending", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, parts := consumerWith(t, "<@U07BOT> triagem algo", func(p *consumerParts) {
+				p.scopes.askers = []domain.UserID{"usr_bia"}
+				p.askerErr = tc.lookup
+			})
+			opened, err := c.Sweep(t.Context(), time.Minute, 10)
+			if (err != nil) != (tc.status == "pending") {
+				t.Errorf("Sweep error = %v, want one only while the ask waits", err)
+			}
+			got := settledOf(t, parts.arrival.EventID)
+			if got.status != tc.status || got.reason != tc.reason || opened != 0 || parts.opener.calls != 0 {
+				t.Errorf("settled %+v, opened %d; want %s/%q and nothing opened", got, opened, tc.status, tc.reason)
+			}
+		})
 	}
 }

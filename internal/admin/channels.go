@@ -144,8 +144,9 @@ type Conversation struct {
 	// AllowedMentions are the people and groups an agent's answer may call
 	// here. Kept only where an answer arrives.
 	AllowedMentions []channel.AllowedMention
-	// Askers are who may start a run here by mentioning the bot (NT-026). Nil
-	// keeps what is stored; an empty list clears it.
+	// Askers are who may start a run here by mentioning the bot (NT-026): a
+	// filled list restricts the people a binding admits. Nil keeps what is
+	// stored; an empty list clears it.
 	Askers *[]domain.UserID
 	// Ticket is the admission rule for governed roots. It is present only for
 	// ticket mode and never inferred from watch sources.

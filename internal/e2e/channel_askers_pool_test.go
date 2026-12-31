@@ -8,7 +8,6 @@ import (
 	"github.com/fuseone/agents/internal/channel/connect"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/settings"
-	"github.com/fuseone/agents/internal/spec"
 	"github.com/fuseone/agents/internal/vault"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"slices"
@@ -32,7 +31,7 @@ func channelsOnAPoolOf(t *testing.T, c *conversing, n int32) (*pgxpool.Pool, *ad
 		t.Fatal(err)
 	}
 	store := settings.NewStore(pool, v)
-	rule := admin.NewAskerRule(auth.NewPostgres(pool), spec.NewRegistry(pool))
+	rule := admin.NewAskerRule(auth.NewPostgres(pool))
 	return pool, admin.NewChannels(pool, store, connect.New(store)).WithAskers(rule), rule
 }
 

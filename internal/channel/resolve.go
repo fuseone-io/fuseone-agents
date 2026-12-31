@@ -109,9 +109,9 @@ func (c *Consumer) mentioned(
 			Reason: "not_this_agent",
 		}, nil
 	}
-	// The permission before the list: the list restricts and never grants, and
-	// somebody without the permission is told what they lack (NT-026).
-	refusal, err = c.mayStart(ctx, asker, scopeOf(startable, ask.Agent))
+	// The account before the list: the list restricts and never grants, and a
+	// binding to nobody a run may act for is told so, listed or not (NT-026).
+	refusal, err = c.mayStart(ctx, asker)
 	if err != nil || refusal.Why != "" {
 		return "", Ask{}, refusal, err
 	}

@@ -20,9 +20,10 @@ out, must not reopen a conversation somebody closed. Entries are never dropped h
 one for somebody disabled admits nobody at the ask, and stays until somebody removes it.
 */
 
-// ErrIneligibleAsker means a person added to the list could not start the agents the
-// conversation starts.
-var ErrIneligibleAsker = errors.New("admin: a person added to who may ask here may not start its agents")
+// ErrIneligibleAsker means a person added to the list is not eligible: not an enabled person
+// holding a role in the conversation's scope, above it or in an area inside it. One sentence
+// for every reason, so the answer does not tell a disabled account from an unknown one.
+var ErrIneligibleAsker = errors.New("admin: a person added to the list is not eligible to ask in this conversation")
 
 // ErrBlankAskers means a list held entries and every one was blank. Only a list saved empty
 // is empty; this one is a mistake, and reading it as empty would reopen the conversation.
@@ -33,8 +34,8 @@ var ErrBlankAskers = errors.New("admin: who may ask holds only blank entries; sa
 var ErrAskersUnchecked = errors.New("admin: who may ask cannot be checked here, so nobody is added")
 
 // AskerCheck answers which of the people named may not ask in a conversation, under the
-// rule NT-026 gives: the named agent's scope, or else the conversation's scope, a scope
-// above it, or an area inside it.
+// rule NT-026 gives since Revision 1: enabled people holding a role in the conversation's
+// scope, a scope above it, or an area inside it, whatever agent it names.
 //
 // It reads inside the save's transaction: the save holds the connection's lock while it
 // asks, and a check needing a second connection deadlocks against the saves queued behind.

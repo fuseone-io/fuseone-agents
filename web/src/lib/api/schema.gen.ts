@@ -3562,10 +3562,10 @@ export interface paths {
         /**
          * Who may be named to ask in a conversation
          * @description The people who may be put on a conversation's list of who may ask:
-         *     if the conversation names its agent, those who may start that agent;
-         *     if not, those who may start an agent in its scope, a scope above it
-         *     or an area inside it. The same rule a save checks the people it adds
-         *     against, so the picker offers who the save accepts.
+         *     enabled people holding any role in its scope, a scope above it or an
+         *     area inside it, whatever agent it names. The same rule a save checks
+         *     the people it adds against, so the picker offers who the save
+         *     accepts.
          *
          *     Id and display name and nothing else: picking somebody needs their
          *     name, not the directory. Authorised as a save there is: the right to
@@ -6664,7 +6664,7 @@ export interface components {
             /**
              * @description True when only the people on a list may start a run here by
              *     mentioning the bot, whether or not the reader is shown the list.
-             *     Absent when anybody linked who may start its agent may ask.
+             *     Absent when anybody linked may ask.
              */
             restrictedAskers?: boolean;
             ticket?: components["schemas"]["TicketRule"];
@@ -13688,8 +13688,6 @@ export interface operations {
             query: {
                 company: string;
                 area?: components["parameters"]["Area"];
-                /** @description The agent the conversation starts, when it names one. */
-                agent?: string;
             };
             header?: never;
             path?: never;
@@ -13812,14 +13810,13 @@ export interface operations {
                     /**
                      * @description The platform users who may start a run here by mentioning
                      *     the bot. It restricts and never grants: a person on it
-                     *     still needs a linked account and permission to start the
-                     *     agent. Left out, the stored list is kept; an empty list
-                     *     opens the conversation to anybody linked who may start its
-                     *     agent. A person added must be able to start this
-                     *     conversation's agent, or, with no agent named, one it can
-                     *     reach; an entry already stored is kept as it is. A list
-                     *     whose every entry is blank is refused. Watched messages and
-                     *     tickets do not read it.
+                     *     still needs a linked account and an enabled user. Left
+                     *     out, the stored list is kept; an empty list opens the
+                     *     conversation to anybody linked. A person added must hold a
+                     *     role in this conversation's scope, a scope above it or an
+                     *     area inside it; an entry already stored is kept as it is.
+                     *     A list whose every entry is blank is refused. Watched
+                     *     messages and tickets do not read it.
                      */
                     askers?: string[];
                     ticket?: components["schemas"]["TicketRule"];

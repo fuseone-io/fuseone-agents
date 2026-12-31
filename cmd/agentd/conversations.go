@@ -7,7 +7,6 @@ import (
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/httpapi"
 	"github.com/fuseone/agents/internal/settings"
-	"github.com/fuseone/agents/internal/spec"
 )
 
 // conversationDrivers is the driver table as conversations use it: the kinds
@@ -24,7 +23,7 @@ type conversationDrivers interface {
 func withConversations(
 	api *httpapi.Server, pool *pgxpool.Pool, store *settings.Store, drivers conversationDrivers,
 ) (*httpapi.Server, *admin.Channels) {
-	askers := admin.NewAskerRule(auth.NewPostgres(pool), spec.NewRegistry(pool))
+	askers := admin.NewAskerRule(auth.NewPostgres(pool))
 	channels := admin.NewChannels(pool, store, drivers).WithAskers(askers)
 	return api.WithChannels(channels, drivers).WithEligibleAskers(askers), channels
 }
