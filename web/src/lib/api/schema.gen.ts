@@ -3576,6 +3576,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/channels/{name}/bindable-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may be linked to an account on this connection
+         * @description The people a link on this connection, or in one of its conversations,
+         *     may name, for a picker. Answered to whoever may link there, judged where
+         *     the connection is stored: on the installation's connection every enabled
+         *     person; on a company's or an area's, the enabled people holding a grant
+         *     inside it, as a link there requires. Nothing about them beyond the id
+         *     and the name.
+         */
+        get: operations["listChannelBindablePeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/channels/{name}/identities/{account}": {
         parameters: {
             query?: never;
@@ -6500,6 +6525,11 @@ export interface components {
             area?: string;
             /** @description Whether the caller may change or remove it. A connection listed because the caller's area inherits it is not, and carries only the conversations the caller may see, with no identities or seen accounts. */
             editable?: boolean;
+        };
+        ChannelBindablePerson: {
+            id: string;
+            /** @description Who that is, for the screen. Two people can share it; the id cannot. */
+            display: string;
         };
         /** @description Which platform user a channel account speaks for. */
         ChannelIdentity: {
@@ -13769,6 +13799,16 @@ export interface operations {
                      *     watched messages, or is told about finished runs.
                      */
                     allowedMentions?: components["schemas"]["AllowedMention"][];
+                    /**
+                     * @deprecated
+                     * @description Removed. Version 0.172.0 could keep a list of who may ask in
+                     *     a conversation; this version does not, and links an account
+                     *     in one conversation instead. A list naming anybody is
+                     *     refused, so a console from that version is not told a
+                     *     restriction was saved that nothing applies. Left out, or
+                     *     empty, it says nothing.
+                     */
+                    askers?: string[];
                     ticket?: components["schemas"]["TicketRule"];
                     /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. notice is a room that receives what agents choose to tell it with $fuseone.notify (NT-022); it is never a default, and a room that wants only notice hears about no run. */
                     wants?: ("parked" | "failed" | "finished" | "drifted" | "notice")[];
@@ -13811,6 +13851,33 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listChannelBindablePeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The people who may be linked here. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ChannelBindablePerson"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     bindChannelIdentity: {

@@ -5822,6 +5822,17 @@ paths:
                     an answer mentions nobody. Applies only where an answer is
                     said: a conversation that starts runs from mentions or
                     watched messages, or is told about finished runs.
+                askers:
+                  type: array
+                  items: { type: string }
+                  deprecated: true
+                  description: |
+                    Removed. Version 0.172.0 could keep a list of who may ask in
+                    a conversation; this version does not, and links an account
+                    in one conversation instead. A list naming anybody is
+                    refused, so a console from that version is not told a
+                    restriction was saved that nothing applies. Left out, or
+                    empty, it says nothing.
                 ticket:
                   $ref: '#/components/schemas/TicketRule'
                 wants:
@@ -5861,6 +5872,39 @@ paths:
         '204': { description: The conversation is removed. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/channels/{name}/bindable-people:
+    get:
+      tags: [admin]
+      operationId: listChannelBindablePeople
+      summary: Who may be linked to an account on this connection
+      description: |
+        The people a link on this connection, or in one of its conversations,
+        may name, for a picker. Answered to whoever may link there, judged where
+        the connection is stored: on the installation's connection every enabled
+        person; on a company's or an area's, the enabled people holding a grant
+        inside it, as a link there requires. Nothing about them beyond the id
+        and the name.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The people who may be linked here.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ChannelBindablePerson' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /admin/channels/{name}/identities/{account}:
     put:
@@ -10786,6 +10830,14 @@ components:
             the caller's area inherits it is not, and carries only the conversations
             the caller may see, with no identities or seen accounts.
 
+    ChannelBindablePerson:
+      type: object
+      required: [id, display]
+      properties:
+        id: { type: string }
+        display:
+          type: string
+          description: Who that is, for the screen. Two people can share it; the id cannot.
     ChannelIdentity:
       type: object
       description: |

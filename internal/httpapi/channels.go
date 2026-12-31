@@ -247,6 +247,9 @@ func (s *Server) PutConversation(
 	if s.channels == nil || req.Body == nil {
 		return nil, errNoAdministration
 	}
+	if namesAskers(req.Body.Askers) {
+		return badConversation(errAskersRemoved), nil
+	}
 	scope := domain.Scope{
 		Company: domain.CompanyID(req.Body.Company),
 		Area:    domain.AreaID(valueOr(req.Body.Area)),

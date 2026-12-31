@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
@@ -86,4 +87,23 @@ func identitiesIn(bound []admin.ChannelIdentity, channelName, conversation strin
 		return nil
 	}
 	return &out
+}
+
+// errAskersRemoved answers a console from 0.172.0 that sends who may ask in a conversation.
+const errAskersRemoved = "this version no longer keeps a list of who may ask in a conversation: " +
+	"link the account in the conversation instead, from an updated console"
+
+// namesAskers is whether a request names anybody in the list 0.172.0 kept. Saved without
+// it and answered with success, an administrator would believe a room restricted that
+// anybody linked asks in.
+func namesAskers(askers *[]string) bool {
+	if askers == nil {
+		return false
+	}
+	for _, one := range *askers {
+		if strings.TrimSpace(one) != "" {
+			return true
+		}
+	}
+	return false
 }
