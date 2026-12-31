@@ -1,7 +1,53 @@
 # NT-026 — Who may ask an agent from a conversation
 
 Proposed · 2026-12-30 · Tier A: it changes who may start a run, which is
-permissions and reach.
+permissions and reach. Revised the same day, before any release: the asker no
+longer needs `run:trigger` (see [Revision 1](#revision-1)).
+
+## Revision 1
+
+Delivery 1 merged (#564) asking a mention for `run:trigger` in the agent's
+scope. The read-only count before the release found the people it would stop
+were legitimate users: they administer one area and ask, from Slack, agents
+that another area maintains. Their only way to keep asking was a role in the
+agent's area, and the narrowest one, Author, would also let them publish those
+agents. A role that only starts runs would be a new role, added to work around
+the rule.
+
+The rule assumed that whoever uses an agent holds a role where it lives. An
+agent's area says who maintains it, not who uses it. So the permission check
+is withdrawn, and Slack keeps its own rule, stated rather than implied:
+
+- **A binding admits.** Binding a person is an administrator's act and, on a
+  company's or an area's connection, needs a grant inside its scope
+  (`bindingAllowed`). Being bound is what lets a person ask, as it was before
+  NT-026.
+- **A conversation's list restricts.** Where an administrator wants one agent
+  used by a few people, the `askers` list says so. Without a list there is
+  nothing extra to configure.
+- **A disabled or removed person asks nothing.** The binding outlives the
+  account, and before NT-026 nothing on the mention path asked the directory.
+  This stays: it needs no configuration and refuses only somebody nobody may
+  act as.
+- **Slack still asks less than the console**, deliberately: a person who holds
+  only Approver or Auditor may start a run from a conversation they are bound
+  to. What the run may do is unchanged: every effect goes through the Gate.
+
+Everything else in delivery 1 stands: one outcome per ask, the agent pinned
+where it was judged, the fixed reply and log code, the list and the
+protections on who sees it. The sections below are amended to match.
+
+What changes in the code, before 0.171.0 is cut:
+
+- `mayStart` in `internal/channel/asker.go` asks the directory only whether the
+  person is enabled, and refuses with `account_disabled`; `no_run_trigger` is
+  no longer written.
+- Eligibility (`auth.StartersNamed`, `admin.AskerRule`) drops the role filter
+  and the agent's scope: any grant in, above or inside the conversation's
+  scope, for an enabled user. The picker and the save keep sharing it, and the
+  save keeps judging under the connection's lock inside its transaction.
+- The contract's descriptions, the CHANGELOG's Unreleased notes, and the
+  tests, each sabotaged once.
 
 ## The problem
 
@@ -35,8 +81,10 @@ every mention in every conversation that starts from mentions.
 A mention starts a run only if all of these hold, in this order:
 
 1. the Slack account is bound to a platform user (unchanged);
-2. that person holds `run:trigger` in the scope of the agent being started;
+2. that person is enabled in the directory;
 3. if the conversation names who may ask, that person is on its list.
+
+(Revision 1 withdrew the original step 2, `run:trigger` in the agent's scope.)
 
 Each refusal is its own reason, so the person and the operator are told which
 rule refused them.
@@ -142,10 +190,9 @@ paused. A ticket's asks keep their own path.
 A conversation gains an optional `askers` field: platform user ids, not Slack
 account ids. The binding already joins the two.
 
-- **Empty means today's rule** with the new permission check: any bound person
-  holding `run:trigger` may ask.
-- **Filled restricts**, it never grants. A person on the list who is unbound,
-  disabled or without `run:trigger` is still refused.
+- **Empty means today's rule:** any bound person who is enabled may ask.
+- **Filled restricts**, it never grants. A person on the list who is unbound or
+  disabled is still refused.
 - **Only an administrator opens it.** Entries are never dropped automatically.
   A person who is disabled or removed stays on the list as an entry that admits
   nobody, and the console shows it as no longer able to ask. A list whose every
@@ -174,22 +221,15 @@ not do anywhere (`grants` in `internal/domain/access.go`).
 
 ### Who is eligible
 
-The conversation's scope and the agent's scope can differ. A company's
-conversation with no agent of its own can start agents of several areas, and a
-person who is Author only in one area may start that area's agent from it.
-Eligibility is therefore one rule, used in three places:
+Who may be put on a list, on save and in the console's picker: an enabled
+person holding any grant in the conversation's scope, in a scope above it, or
+in an area inside it. These are the people who could be bound to ask there. A
+person added who is not eligible refuses the save. An entry already stored is
+kept as it is, eligible or not, so saving an unrelated edit never fails because
+somebody lost a grant.
 
-- **At ask time:** `run:trigger` in the scope of the agent being started. This
-  is the check that decides.
-- **On save, and in the console's picker:** if the conversation names its
-  agent, `run:trigger` in that agent's scope. If it does not, `run:trigger` in
-  the conversation's scope, in a scope above it, or in an area inside it: a
-  person who could start at least one agent the conversation can reach. A
-  person added who is not eligible refuses the save. An entry already stored is
-  kept as it is, eligible or not, so saving an unrelated edit never fails
-  because somebody lost a grant.
-- **In the rollout count:** the agent's scope of each run the person actually
-  started, as below.
+Whether the conversation names its agent no longer matters here: with no
+permission asked at ask time, the agent's scope has nothing to add.
 
 ### The picker reads its own listing
 
@@ -214,8 +254,8 @@ new reasons:
 
 | Reason | When | What the person reads |
 |---|---|---|
-| `no_run_trigger` | bound, but no `run:trigger` in the agent's scope | You do not have permission to start this agent. Ask an administrator of its area. |
-| `not_an_asker` | holds the permission, but is not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
+| `account_disabled` | bound, but the directory no longer answers for the person: disabled or removed | This account cannot start agents. Ask an administrator. |
+| `not_an_asker` | enabled, but not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
 | `duplicate` | the key is `closed`: a redelivery after retention, or a second worker after a refusal | Nothing: it is settled as already said |
 
 The reply names neither the list nor the people on it. The worker logs the
@@ -238,9 +278,8 @@ the row from the fields it knows (`conversationRows` in
   Upgrade notes. Before that, rolling back loses no conversation
   configuration.
 
-The permission check has no stored state. A rollback removes it and Slack
-starts taking requests from bound people without `run:trigger` again, which is
-today's behaviour.
+The check of the directory has no stored state. A rollback removes it, and a
+disabled person still bound can ask again, which is the previous behaviour.
 
 `idem_outcomes` and its trigger are the database's, so the migration holds
 older binaries to them: an old worker cannot open a key a new worker closed. An
@@ -253,26 +292,14 @@ rather than settled. Neither needs a floor.
 
 ## Rollout
 
-The permission check refuses people who use Slack today: anybody bound who
-holds only Approver or Auditor where the agent lives.
+Nobody who asks today is refused, unless their account is disabled, so there is
+nothing to count or grant before the release.
 
-1. Before the release, count the people who started a run by mentioning the
-   bot in the last 30 days and lack `run:trigger` in the scope of that run's
-   agent. Counted from the runs they actually started, not from the
-   conversation's scope, because a company's conversation starts agents of
-   several areas. The count comes from the production database, read-only, and
-   stays out of the repository.
-2. If the count is not zero, the administrator decides, before the deploy,
-   whether to grant those people a role carrying `run:trigger` in the agent's
-   area, or to accept that they stop asking. No role carries `run:trigger`
-   alone. Author, the narrowest, also lets a person publish agents and cancel
-   runs in that area; Curator and Admin carry more. A narrower role is out of
-   scope here.
-3. Deploy to every replica before anybody fills a list. A replica still on the
+1. Deploy to every replica before anybody fills a list. A replica still on the
    old binary would ignore the list for the mentions it handles.
-4. After the deploy, ask once from a bound account without `run:trigger`,
-   expecting `no_run_trigger`. Then fill a list on one conversation and ask from
-   somebody bound and outside it, expecting `not_an_asker`.
+2. After the deploy, fill a list on one conversation and ask from somebody
+   bound and outside it, expecting `not_an_asker`. Then ask from somebody on
+   it, expecting a run.
 
 ## What does not change
 
@@ -287,7 +314,7 @@ holds only Approver or Auditor where the agent lives.
 
 **Delivery 1, the core and the API.** `idem_outcomes` with its trigger,
 backfill and migration, refusals that close the key, the duplicate settle,
-`run:trigger` at ask time, the `askers` field (stored, validated,
+the directory check at ask time, the `askers` field (stored, validated,
 absent-keeps, never emptied by a disabled entry), the eligible-people listing,
 the two refusals and the CHANGELOG floor. The outcome key lands in its own
 first commit, with its tests, before any change to who may ask: the new
@@ -295,14 +322,15 @@ refusals rely on it.
 
 Accepted when there are tests, each sabotaged once to prove it fails:
 
-- a bound person without `run:trigger` is refused with `no_run_trigger`;
-- a bound person with it, outside a filled list, is refused with
-  `not_an_asker`;
-- a listed person who lost `run:trigger` is refused;
-- an empty list admits any bound person holding `run:trigger`;
+- a bound person who is disabled or removed is refused with
+  `account_disabled`;
+- a bound person outside a filled list is refused with `not_an_asker`;
+- a bound person holding only Approver where the agent lives may ask where no
+  list restricts the conversation, and where one names them;
+- an empty list admits any bound person who is enabled;
 - a save without the field keeps the list, and an empty list clears it;
 - a retried ask whose run already exists under its key is settled as opened,
-  even after the person lost their binding, permission or place on the list;
+  even after the person lost their binding, account or place on the list;
 - contention tests against Postgres, two consumers on one ask with a reserved
   observer: one opening while the other refuses for a revoked binding, and one
   opening while the other is declined because the agent was paused. Each runs
@@ -326,19 +354,17 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   empty;
 - a save adding a person not eligible under the rule above is refused, while a
   stored entry that lost eligibility is kept;
-- in a company's conversation with no agent, a person who is Author in one
-  area is eligible on save and may start that area's agent, and is refused
-  another area's agent with `no_run_trigger`;
+- a person with any grant in, above or inside the conversation's scope is
+  eligible on save; a person with grants only in a sibling area is not;
 - the eligible-people listing answers an area's Admin and Curator for their
   area, returns only id and display name, and refuses a sibling area;
 - a watched message and a ticket start as before, whatever the list holds.
 
 **Delivery 2, the console.** A people picker for **Who may ask here** in the
 conversation editor, shown only where the mode starts from mentions. Empty, it
-reads "Anybody linked who may start this agent". The strip **Who can decide
-from here** becomes **Linked accounts**, with one sentence: a link lets a person
-act from Slack; asking also needs permission to start the agent
-(`run:trigger`), and deciding needs permission to approve (`approval:act`).
+reads "Anybody linked may ask". The strip **Who can decide from here** becomes
+**Linked accounts**, with one sentence: a link lets a person ask from Slack, and
+deciding also needs permission to approve (`approval:act`).
 pt-BR and en-US. The manual section on mentions in `slack-channels.md`.
 
 ## Out of scope
@@ -346,7 +372,8 @@ pt-BR and en-US. The manual section on mentions in `slack-channels.md`.
 - A list per agent rather than per conversation.
 - Slack user groups as askers.
 - Limiting who may decide from one conversation.
-- Requiring `run:trigger` of a watched message's or a ticket's Run as.
+- Requiring `run:trigger` of an asker, or of a watched message's or a
+  ticket's Run as (Revision 1).
 
 ## Decisions
 
@@ -356,6 +383,9 @@ Kleber, 2026-12-30:
    scope: Admin and Curator, of the platform, a company or an area. A curator
    can already delete and recreate the conversation, so leaving them out would
    protect nothing (see [Who edits the list](#who-edits-the-list)).
-2. **Require `run:trigger` of the asker:** yes.
+2. **Require `run:trigger` of the asker:** yes. **Withdrawn the same day
+   (Revision 1):** the count showed it stops legitimate users, and the
+   narrowest role that satisfies it also lets them publish the agents they
+   ask. A binding admits, a list restricts.
 3. **A refusal records the missing permission:** yes, as its own reason in
    `channel_inbox`.
