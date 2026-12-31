@@ -272,7 +272,7 @@ new reasons:
 |---|---|---|
 | `account_disabled` | bound, but not to an enabled person: disabled, removed, a service account or an agent | This account cannot start agents. Ask an administrator. |
 | `not_an_asker` | enabled, but not on this conversation's list | This conversation takes requests only from the people its administrators chose. |
-| `duplicate` | the key is `closed`: a redelivery after retention, or a second worker after a refusal | Nothing: it is settled as already said |
+| `duplicate` | a pending row meets a key already `closed`, as a redelivery after retention does; two workers racing for one row do not, since the loser claims nothing and the row keeps the winner's reason | Nothing: it is settled as already said |
 
 The reply names neither the list nor the people on it. The worker logs the
 refusal with the channel account and the reason, never the text.
@@ -308,8 +308,10 @@ rather than settled. Neither needs a floor.
 
 ## Rollout
 
-Nobody who asks today is refused, unless their account is disabled, so there is
-nothing to count or grant before the release.
+No person who asks today is refused unless their account is disabled, so there
+is nothing to count or grant before the release. A Slack account linked to a
+service account or an agent, which the previous release let start runs, is
+refused too.
 
 1. Deploy to every replica before anybody fills a list. A replica still on the
    old binary would ignore the list for the mentions it handles.
