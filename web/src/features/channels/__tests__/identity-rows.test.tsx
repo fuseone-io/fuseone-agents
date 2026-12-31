@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { ChannelIdentityStrip } from "@/features/channels/channel-identity-strip";
+import { setLocale } from "@/i18n";
 
 /*
 A binding the runtime refuses is shown as refused.
@@ -89,5 +90,23 @@ describe("who can decide", () => {
 
     expect(screen.getByLabelText(/conta/i)).toHaveValue("U777");
     expect(screen.queryByText(/vinculado/i)).not.toBeInTheDocument();
+  });
+});
+
+/*
+A link lets a person ask from Slack; deciding also needs permission to approve
+(NT-026). Titled "who can decide", the strip told an administrator that linking
+somebody made them a decider, which it never did.
+*/
+describe("the strip of linked accounts", () => {
+  it.each([
+    ["pt-BR", "Contas vinculadas", /Decidir também exige permissão para aprovar/],
+    ["en-US", "Linked accounts", /Deciding also needs permission to approve/],
+  ] as const)("is titled by what a link does in %s", (locale, title, sentence) => {
+    setLocale(locale);
+    show([{ account: "U505", principal: "usr_ana", display: "Ana" }]);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByText(sentence)).toBeInTheDocument();
   });
 });
