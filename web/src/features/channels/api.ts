@@ -261,3 +261,53 @@ export function useUnbindIdentity() {
       void client.invalidateQueries({ queryKey: channelKeys.all }),
   });
 }
+
+export interface ConversationBindingInput extends BindingInput {
+  conversation: string;
+}
+
+/**
+ * Says who a channel account is in one conversation only. The person may ask
+ * there, and decide there if they may approve, and nowhere else on the
+ * connection: the link is stored at the conversation's address.
+ */
+export function useBindConversationIdentity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: ConversationBindingInput) =>
+      unwrap(
+        await api.PUT(
+          "/admin/channels/{name}/conversations/{conversation}/identities/{account}",
+          {
+            params: { path: conversationPath(input) },
+            body: { principal: input.principal },
+          },
+        ),
+      ),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: channelKeys.all }),
+  });
+}
+
+export function useUnbindConversationIdentity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Omit<ConversationBindingInput, "principal">) =>
+      unwrap(
+        await api.DELETE(
+          "/admin/channels/{name}/conversations/{conversation}/identities/{account}",
+          { params: { path: conversationPath(input) } },
+        ),
+      ),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: channelKeys.all }),
+  });
+}
+
+function conversationPath(input: Omit<ConversationBindingInput, "principal">) {
+  return {
+    name: input.channel,
+    conversation: input.conversation,
+    account: input.account,
+  };
+}

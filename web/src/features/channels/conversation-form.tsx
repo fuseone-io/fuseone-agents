@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useSaveConversation } from "@/features/channels/api";
+import { ConversationIdentities } from "@/features/channels/conversation-identities";
 import { ConversationFormFields } from "@/features/channels/conversation-form-fields";
 import {
   conversationSchema,
@@ -69,16 +70,14 @@ export function ConversationForm({
 
   async function submit(values: ConversationValues) {
     // The server reads an id it has, in the same scope, as an update. Added
-    // from here it would replace that conversation, its list among the rest,
-    // with a form that started from nothing (NT-026).
+    // from here it would replace that conversation with a form that started
+    // from nothing.
     if (!conversation && taken.includes(values.conversation.trim())) {
       form.setError("conversation", { message: "channels.conversationTaken" });
       return;
     }
     try {
-      await save.mutateAsync(
-        conversationInput(channel, values),
-      );
+      await save.mutateAsync(conversationInput(channel, values));
       toast.success(t("channels.conversationSaved"));
       onClose();
     } catch (error) {
@@ -128,7 +127,16 @@ export function ConversationForm({
             scope={scope}
             reportsOnly={reportsOnly}
             startsNothing={startsNothing}
-          />
+          >
+            {/* A link needs a stored conversation to point at, and the
+                installation's starts nothing anybody could ask in. */}
+            {conversation && !reportsOnly && (
+              <ConversationIdentities
+                channel={channel}
+                conversation={conversation.id}
+              />
+            )}
+          </ConversationFormFields>
 
           <PropertiesSheetFooter>
             <Button type="button" variant="outline" onClick={onClose}>

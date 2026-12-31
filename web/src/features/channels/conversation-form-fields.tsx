@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { PropertiesSheetBody } from "@/components/shared/properties-sheet";
 import { saysAnswers } from "@/features/channels/allowed-mentions";
@@ -29,6 +30,7 @@ export function ConversationFormFields({
   scope,
   reportsOnly,
   startsNothing,
+  children,
 }: {
   form: UseFormReturn<ConversationValues>;
   channel: string;
@@ -37,6 +39,8 @@ export function ConversationFormFields({
   scope: string;
   reportsOnly: boolean;
   startsNothing: boolean;
+  /** What follows the fields, inside the same scrolling body. */
+  children?: ReactNode;
 }) {
   return (
     <PropertiesSheetBody className="space-y-4">
@@ -68,6 +72,7 @@ export function ConversationFormFields({
       {!reportsOnly && startsTickets(mode) && (
         <ConversationTicketFields form={form} channel={channel} />
       )}
+      {children}
     </PropertiesSheetBody>
   );
 }
