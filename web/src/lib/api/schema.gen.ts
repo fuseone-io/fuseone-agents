@@ -3607,6 +3607,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/channels/{name}/conversations/{conversation}/identities/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say who a channel account is, in one conversation only
+         * @description A binding made inside a conversation: the account speaks for that
+         *     person there and nowhere else on the connection. Mentions and
+         *     approval buttons in any other conversation, and private messages,
+         *     are from an account nobody linked.
+         *
+         *     It lends the same authority as a binding on the connection, so it is
+         *     made by whoever may bind there. One account is one person: an account
+         *     already bound on the connection, or bound in another conversation to
+         *     somebody else, is refused.
+         */
+        put: operations["bindConversationIdentity"];
+        post?: never;
+        /** Withdraw a binding made in one conversation */
+        delete: operations["unbindConversationIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/channels/{name}/conversations/{conversation}/test": {
         parameters: {
             query?: never;
@@ -6624,6 +6653,12 @@ export interface components {
              *     when it may mention nobody.
              */
             allowedMentions?: components["schemas"]["AllowedMention"][];
+            /**
+             * @description The accounts bound inside this conversation only, given to whoever
+             *     may change the connection's bindings. Absent when there are none or
+             *     the reader may not see them.
+             */
+            identities?: components["schemas"]["ChannelIdentity"][];
             ticket?: components["schemas"]["TicketRule"];
             sources?: string[];
             agent?: string;
@@ -13823,6 +13858,64 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The binding is withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    bindConversationIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                /** @description The conversation as the channel knows it, e.g. a Slack channel id. */
+                conversation: string;
+                /** @description The Slack user id, never a display name. */
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Who this account speaks for in this conversation. */
+                    principal: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The account is bound in this conversation. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    unbindConversationIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                conversation: string;
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The binding in this conversation is withdrawn. */
             204: {
                 headers: {
                     [name: string]: unknown;

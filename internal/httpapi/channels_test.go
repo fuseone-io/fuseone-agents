@@ -418,6 +418,35 @@ func (c *channelSpy) UnbindIdentityIf(
 	return nil
 }
 
+func (c *channelSpy) BindInConversation(
+	ctx context.Context, id admin.ConversationIdentity, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
+) error {
+	if allow != nil {
+		kind, stored, _ := c.ChannelStoredAt(ctx, id.Channel)
+		if err := allow(kind, stored); err != nil {
+			return err
+		}
+	}
+	c.bound = append(c.bound, admin.ChannelIdentity{
+		Channel: id.Channel, Conversation: id.Conversation, Account: id.Account,
+		Principal: id.Principal, Display: id.Display,
+	})
+	return nil
+}
+
+func (c *channelSpy) UnbindInConversation(
+	ctx context.Context, channelName, conversation, _ string, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
+) error {
+	if allow != nil {
+		kind, stored, _ := c.ChannelStoredAt(ctx, channelName)
+		if err := allow(kind, stored); err != nil {
+			return err
+		}
+	}
+	c.unbound = channelName + "/" + conversation
+	return nil
+}
+
 func watchConversation(runAs string) openapi.PutConversationRequestObject {
 	mode := openapi.Watch
 	sources := []string{"B-alerts"}
@@ -813,6 +842,30 @@ func TestListChannels_showsUnboundSeenAccountsAsBindingHints(t *testing.T) {
 	}
 	if (*seen)[0].Account != "U777" || valueOr((*seen)[0].Conversation) != "C-alerts" {
 		t.Fatalf("seen = %+v, want the unbound account with its last conversation", (*seen)[0])
+	}
+}
+
+// An account linked in one conversation is linked: suggesting it for the connection would
+// offer to bind it a second time, which the store refuses, with nothing saying why.
+func TestListChannels_anAccountLinkedInAConversation_isNotSuggested(t *testing.T) {
+	t.Parallel()
+	spy := &channelSpy{
+		listed: []admin.Channel{{Name: "acme-slack", Kind: "slack"}},
+		bound: []admin.ChannelIdentity{
+			{Channel: "acme-slack", Conversation: "C-sec", Account: "U024", Principal: "usr_ana"},
+		},
+		seen: []admin.ChannelAccountSeen{{Channel: "acme-slack", Account: "U024"}},
+	}
+	s := NewServer(ledger.NewMemory(), "test").
+		WithChannels(spy, nil).
+		WithChannelListing(&listerSpy{})
+
+	resp, err := s.ListChannels(as(domain.RoleCurator), openapi.ListChannelsRequestObject{})
+	if err != nil {
+		t.Fatalf("ListChannels: %v", err)
+	}
+	if seen := resp.(openapi.ListChannels200JSONResponse).Items[0].SeenAccounts; seen != nil && len(*seen) != 0 {
+		t.Fatalf("seen = %+v, want the account linked in a conversation left out", *seen)
 	}
 }
 

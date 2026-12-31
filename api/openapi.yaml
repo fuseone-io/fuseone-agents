@@ -5925,6 +5925,74 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /admin/channels/{name}/conversations/{conversation}/identities/{account}:
+    put:
+      tags: [admin]
+      operationId: bindConversationIdentity
+      summary: Say who a channel account is, in one conversation only
+      description: |
+        A binding made inside a conversation: the account speaks for that
+        person there and nowhere else on the connection. Mentions and
+        approval buttons in any other conversation, and private messages,
+        are from an account nobody linked.
+
+        It lends the same authority as a binding on the connection, so it is
+        made by whoever may bind there. One account is one person: an account
+        already bound on the connection, or bound in another conversation to
+        somebody else, is refused.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - name: conversation
+          in: path
+          required: true
+          description: The conversation as the channel knows it, e.g. a Slack channel id.
+          schema: { type: string }
+        - name: account
+          in: path
+          required: true
+          description: The Slack user id, never a display name.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [principal]
+              properties:
+                principal:
+                  type: string
+                  description: Who this account speaks for in this conversation.
+      responses:
+        '204': { description: The account is bound in this conversation. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [admin]
+      operationId: unbindConversationIdentity
+      summary: Withdraw a binding made in one conversation
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+        - name: conversation
+          in: path
+          required: true
+          schema: { type: string }
+        - name: account
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: The binding in this conversation is withdrawn. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /admin/channels/{name}/conversations/{conversation}/test:
     post:
       tags: [admin]
@@ -10911,6 +10979,13 @@ components:
           description: |
             The people and groups an agent's answer may mention here. Absent
             when it may mention nobody.
+        identities:
+          type: array
+          items: { $ref: '#/components/schemas/ChannelIdentity' }
+          description: |
+            The accounts bound inside this conversation only, given to whoever
+            may change the connection's bindings. Absent when there are none or
+            the reader may not see them.
         ticket:
           $ref: '#/components/schemas/TicketRule'
         sources:
