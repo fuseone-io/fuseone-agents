@@ -100,7 +100,7 @@ func TestListEligibleAskers_answersAnAreasCuratorForTheirArea(t *testing.T) {
 	spy := &eligibleAskersSpy{}
 	s := NewServer(ledger.NewMemory(), "test").WithEligibleAskers(spy)
 	resp, err := s.ListEligibleAskers(curatorOf(ops), openapi.ListEligibleAskersRequestObject{
-		Params: openapi.ListEligibleAskersParams{Company: "acme", Area: ptr("ops"), Agent: ptr("triagem")},
+		Params: openapi.ListEligibleAskersParams{Company: "acme", Area: ptr("ops")},
 	})
 	if err != nil {
 		t.Fatalf("ListEligibleAskers: %v", err)
@@ -109,7 +109,7 @@ func TestListEligibleAskers_answersAnAreasCuratorForTheirArea(t *testing.T) {
 	if !ok || len(got.Items) != 1 || got.Items[0].Id != "usr_ana" || got.Items[0].Display != "Ana" {
 		t.Fatalf("response = %+v, want Ana by id and name", resp)
 	}
-	if spy.asked.Scope != ops || spy.asked.Agent != "triagem" {
+	if spy.asked.Scope != ops {
 		t.Errorf("asked about %+v, want the conversation the picker described", spy.asked)
 	}
 }

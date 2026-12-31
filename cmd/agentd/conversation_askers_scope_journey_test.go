@@ -262,7 +262,9 @@ func TestConversationAskers_invalidPickerScope_answersNobody(t *testing.T) {
 	}
 }
 
-func TestConversationAskers_namedAgent_pickerAndSaveAgree(t *testing.T) {
+// NT-026, Revision 1: the agent a conversation names does not narrow who may be named. The
+// conversation's scope decides, for the picker and the save alike.
+func TestConversationAskers_namedAgent_judgedByTheConversationsScope(t *testing.T) {
 	w := newReviewWorld(t)
 	definition, err := spec.Parse("helper.agent.md", []byte("---\nid: helper\nname: Helper\narea: cx\nprovider: openai\nmodel: test-model\ntools:\n  - crm.lookup\nbudget:\n  micros: 500000\n  steps: 60\ntriggers:\n  - { type: channel }\n---\n\nAnswer what you are asked.\n"))
 	if err != nil {
@@ -275,23 +277,17 @@ func TestConversationAskers_namedAgent_pickerAndSaveAgree(t *testing.T) {
 		path    string
 		cx, ops bool
 	}{
-		{"acme", true, true}, {"acme&agent=helper", true, false}, {"acme&area=ops&agent=helper", false, false}, {"acme&agent=unknown", false, false},
+		{"acme", true, true}, {"acme&area=cx", true, false}, {"acme&area=ops", false, true},
 	} {
 		r := w.get(t, reviewCompany, domain.RoleAdmin, reviewPicker+tc.path)
 		if r.Code != 200 || strings.Contains(r.Body.String(), w.cx) != tc.cx || strings.Contains(r.Body.String(), w.ops) != tc.ops {
 			t.Errorf("picker %s=%d %s", tc.path, r.Code, r.Body)
 		}
-		if !tc.cx && !tc.ops && strings.TrimSpace(r.Body.String()) != "{\"items\":[]}" {
-			t.Errorf("unexpected empty result %s", r.Body)
-		}
 	}
-	for _, tc := range []struct {
-		who  string
-		want int
-	}{{w.cx, 204}, {w.ops, 400}} {
-		r := w.put(t, reviewCompany, domain.RoleAdmin, "C-company", reviewCompany, map[string]any{"agent": "helper", "askers": []string{tc.who}})
-		if r.Code != tc.want {
-			t.Errorf("PUT=%d %s", r.Code, r.Body)
+	for _, who := range []string{w.cx, w.ops} {
+		r := w.put(t, reviewCompany, domain.RoleAdmin, "C-company", reviewCompany, map[string]any{"agent": "helper", "askers": []string{who}})
+		if r.Code != 204 {
+			t.Errorf("PUT naming %s for a conversation of helper = %d %s", who, r.Code, r.Body)
 		}
 	}
 }

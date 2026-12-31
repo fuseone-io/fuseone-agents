@@ -44,7 +44,6 @@ func (s *Server) ListEligibleAskers(
 			Company: domain.CompanyID(req.Params.Company),
 			Area:    domain.AreaID(valueOr(req.Params.Area)),
 		},
-		Agent: domain.AgentID(valueOr(req.Params.Agent)),
 	}
 	// The save's door, at the scope asked about: whoever may save a list there may see who it
 	// may hold, and nobody else, an Author included. Then the save's scope check, so a scope
