@@ -50,7 +50,7 @@ func (f *contendedAgent) IsPaused(context.Context, domain.AgentID) (bool, error)
 	return f.paused.Load(), nil
 }
 
-func (f *contendedAgent) binding(context.Context, string, string) (domain.UserID, bool, error) {
+func (f *contendedAgent) binding(context.Context, string, string, string) (domain.UserID, bool, error) {
 	return "usr_ana", !f.revoked.Load(), nil
 }
 

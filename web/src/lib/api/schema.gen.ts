@@ -3552,36 +3552,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/conversation-askers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Who may be named to ask in a conversation
-         * @description The people who may be put on a conversation's list of who may ask:
-         *     enabled people holding any role in its scope, a scope above it or an
-         *     area inside it, whatever agent it names. The same rule a save checks
-         *     the people it adds against, so the picker offers who the save
-         *     accepts.
-         *
-         *     Id and display name and nothing else: picking somebody needs their
-         *     name, not the directory. Authorised as a save there is: the right to
-         *     configure a conversation in the scope asked about, and for the
-         *     installation the authority over every company too. A scope no
-         *     conversation can be saved for is refused before anybody is read.
-         */
-        get: operations["listEligibleAskers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/channels/{name}/conversations/{conversation}": {
         parameters: {
             query?: never;
@@ -3601,6 +3571,31 @@ export interface paths {
         post?: never;
         /** Stop reporting to a conversation */
         delete: operations["deleteConversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/channels/{name}/bindable-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may be linked to an account on this connection
+         * @description The people a link on this connection, or in one of its conversations,
+         *     may name, for a picker. Answered to whoever may link there, judged where
+         *     the connection is stored: on the installation's connection every enabled
+         *     person; on a company's or an area's, the enabled people holding a grant
+         *     inside it, as a link there requires. Nothing about them beyond the id
+         *     and the name.
+         */
+        get: operations["listChannelBindablePeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3632,6 +3627,35 @@ export interface paths {
         post?: never;
         /** Withdraw a binding */
         delete: operations["unbindChannelIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/channels/{name}/conversations/{conversation}/identities/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say who a channel account is, in one conversation only
+         * @description A binding made inside a conversation: the account speaks for that
+         *     person there and nowhere else on the connection. Mentions and
+         *     approval buttons in any other conversation, and private messages,
+         *     are from an account nobody linked.
+         *
+         *     It lends the same authority as a binding on the connection, so it is
+         *     made by whoever may bind there. One account is one person: an account
+         *     already bound on the connection, or bound in another conversation to
+         *     somebody else, is refused.
+         */
+        put: operations["bindConversationIdentity"];
+        post?: never;
+        /** Withdraw a binding made in one conversation */
+        delete: operations["unbindConversationIdentity"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6502,6 +6526,11 @@ export interface components {
             /** @description Whether the caller may change or remove it. A connection listed because the caller's area inherits it is not, and carries only the conversations the caller may see, with no identities or seen accounts. */
             editable?: boolean;
         };
+        ChannelBindablePerson: {
+            id: string;
+            /** @description Who that is, for the screen. Two people can share it; the id cannot. */
+            display: string;
+        };
         /** @description Which platform user a channel account speaks for. */
         ChannelIdentity: {
             account: string;
@@ -6655,18 +6684,11 @@ export interface components {
              */
             allowedMentions?: components["schemas"]["AllowedMention"][];
             /**
-             * @description The platform users who may start a run here by mentioning the bot,
-             *     given only to whoever may configure this conversation. Absent when
-             *     the list is open or when the reader may not see it: read
-             *     restrictedAskers to tell the two apart.
+             * @description The accounts bound inside this conversation only, given to whoever
+             *     may change the connection's bindings. Absent when there are none or
+             *     the reader may not see them.
              */
-            askers?: string[];
-            /**
-             * @description True when only the people on a list may start a run here by
-             *     mentioning the bot, whether or not the reader is shown the list.
-             *     Absent when anybody linked may ask.
-             */
-            restrictedAskers?: boolean;
+            identities?: components["schemas"]["ChannelIdentity"][];
             ticket?: components["schemas"]["TicketRule"];
             sources?: string[];
             agent?: string;
@@ -13683,36 +13705,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    listEligibleAskers: {
-        parameters: {
-            query: {
-                company: string;
-                area?: components["parameters"]["Area"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Who may be named there. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: {
-                            id: string;
-                            display: string;
-                        }[];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
     putConversation: {
         parameters: {
             query?: never;
@@ -13808,15 +13800,13 @@ export interface operations {
                      */
                     allowedMentions?: components["schemas"]["AllowedMention"][];
                     /**
-                     * @description The platform users who may start a run here by mentioning
-                     *     the bot. It restricts and never grants: a person on it
-                     *     still needs a linked account and an enabled user. Left
-                     *     out, the stored list is kept; an empty list opens the
-                     *     conversation to anybody linked. A person added must hold a
-                     *     role in this conversation's scope, a scope above it or an
-                     *     area inside it; an entry already stored is kept as it is.
-                     *     A list whose every entry is blank is refused. Watched
-                     *     messages and tickets do not read it.
+                     * @deprecated
+                     * @description Removed. Version 0.172.0 could keep a list of who may ask in
+                     *     a conversation; this version does not, and links an account
+                     *     in one conversation instead. A list naming anybody is
+                     *     refused, so a console from that version is not told a
+                     *     restriction was saved that nothing applies. Left out, or
+                     *     empty, it says nothing.
                      */
                     askers?: string[];
                     ticket?: components["schemas"]["TicketRule"];
@@ -13861,6 +13851,33 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listChannelBindablePeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The people who may be linked here. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ChannelBindablePerson"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     bindChannelIdentity: {
@@ -13916,6 +13933,66 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    bindConversationIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                /** @description The conversation as the channel knows it, e.g. a Slack channel id. */
+                conversation: string;
+                /** @description The Slack user id, never a display name. */
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Who this account speaks for in this conversation. */
+                    principal: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The account is bound in this conversation. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unbindConversationIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                conversation: string;
+                account: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The binding in this conversation is withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     testConversation: {

@@ -101,8 +101,6 @@ export interface ConversationInput {
   finishedAnswerOnly?: boolean;
   formattedAnswers?: boolean;
   allowedMentions?: { id: string; label?: string }[];
-  /** Left out keeps the stored list (NT-026): sent only when it changed. */
-  askers?: string[];
   sources?: string[];
   agent?: string;
   runAs?: string;
@@ -129,23 +127,6 @@ export function useSaveConversation() {
       ),
     onSuccess: () =>
       void client.invalidateQueries({ queryKey: channelKeys.all }),
-  });
-}
-
-/**
- * The people who may be put on a conversation's list of askers, for its scope.
- * Asked for only while the field is shown.
- */
-export function useEligibleAskers(company: string, area: string, enabled: boolean) {
-  return useQuery({
-    queryKey: [...channelKeys.all, "askers", company, area] as const,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/admin/conversation-askers", {
-          params: { query: { company, area: area || undefined } },
-        }),
-      ),
-    enabled: enabled && company !== "",
   });
 }
 
@@ -279,4 +260,84 @@ export function useUnbindIdentity() {
     onSuccess: () =>
       void client.invalidateQueries({ queryKey: channelKeys.all }),
   });
+}
+
+export interface ConversationBindingInput extends BindingInput {
+  conversation: string;
+}
+
+/**
+ * Says who a channel account is in one conversation only. The person may ask
+ * there, and decide there if they may approve, and nowhere else on the
+ * connection: the link is stored at the conversation's address.
+ */
+export function useBindConversationIdentity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: ConversationBindingInput) =>
+      unwrap(
+        await api.PUT(
+          "/admin/channels/{name}/conversations/{conversation}/identities/{account}",
+          {
+            params: { path: conversationPath(input) },
+            body: { principal: input.principal },
+          },
+        ),
+      ),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: channelKeys.all }),
+  });
+}
+
+export function useUnbindConversationIdentity() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Omit<ConversationBindingInput, "principal">) =>
+      unwrap(
+        await api.DELETE(
+          "/admin/channels/{name}/conversations/{conversation}/identities/{account}",
+          { params: { path: conversationPath(input) } },
+        ),
+      ),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: channelKeys.all }),
+  });
+}
+
+function conversationPath(input: Omit<ConversationBindingInput, "principal">) {
+  return {
+    name: input.channel,
+    conversation: input.conversation,
+    account: input.account,
+  };
+}
+
+/**
+ * Who a link on this connection, or in one of its conversations, may name:
+ * answered to whoever may link there, which the directory itself is not.
+ */
+export function useBindablePeople(channel: string) {
+  return useQuery({
+    queryKey: [...channelKeys.all, channel, "bindable-people"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/admin/channels/{name}/bindable-people", {
+          params: { path: { name: channel } },
+        }),
+      ),
+  });
+}
+
+/**
+ * Whether the person chosen is one the picker shows now. A list that failed
+ * to read again keeps its last answer, and the picker hides: a choice made
+ * before is then nobody on screen, and no link names them.
+ */
+export function useOfferedPerson(channel: string, principal: string) {
+  const { data, error } = useBindablePeople(channel);
+  return (
+    !error &&
+    principal !== "" &&
+    (data?.items ?? []).some((one) => one.id === principal)
+  );
 }

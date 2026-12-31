@@ -113,7 +113,7 @@ func TestChannelWriters_anAreasAdministrator_attachesRoomsAndBindsTheAreasPeople
 		body: map[string]any{"principal": over}}); got.Code != http.StatusBadRequest {
 		t.Errorf("bind a person over acme/cx = %d, want refused", got.Code)
 	}
-	who, bound, err := admin.NewChannelDoor(pool, w.store).PrincipalFor(t.Context(), "cx-room-slack", "U-inside")
+	who, bound, err := admin.NewChannelDoor(pool, w.store).PrincipalFor(t.Context(), "cx-room-slack", "C-any", "U-inside")
 	if err != nil || !bound || string(who) != inside {
 		t.Errorf("the door's binding = %s, %v, %v; want the person inside", who, bound, err)
 	}

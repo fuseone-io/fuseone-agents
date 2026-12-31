@@ -172,5 +172,9 @@ func (c *Channels) identitiesOn(ctx context.Context, db settings.DB, name string
 			out = append(out, identityOfRow(row))
 		}
 	}
-	return out, nil
+	inConversations, err := c.conversationBindingsOf(ctx, db, name)
+	if err != nil {
+		return nil, err
+	}
+	return append(out, inConversations...), nil
 }

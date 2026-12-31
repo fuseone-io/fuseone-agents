@@ -66,9 +66,6 @@ func NewChannelFacts(pool *pgxpool.Pool, store *settings.Store) *ChannelFacts {
 type Channels struct {
 	*ChannelFacts
 	drivers Drivers
-	// askers judges the people a save adds to who may ask (NT-026); without
-	// it a save adds nobody.
-	askers AskerCheck
 }
 
 /*
@@ -144,10 +141,6 @@ type Conversation struct {
 	// AllowedMentions are the people and groups an agent's answer may call
 	// here. Kept only where an answer arrives.
 	AllowedMentions []channel.AllowedMention
-	// Askers are who may start a run here by mentioning the bot (NT-026): a
-	// filled list restricts the people a binding admits. Nil keeps what is
-	// stored; an empty list clears it.
-	Askers *[]domain.UserID
 	// Ticket is the admission rule for governed roots. It is present only for
 	// ticket mode and never inferred from watch sources.
 	Ticket  *channel.TicketRule
@@ -258,7 +251,6 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 			FinishedAnswerOnly bool                     `json:"finishedAnswerOnly"`
 			FormattedAnswers   bool                     `json:"formattedAnswers"`
 			AllowedMentions    []channel.AllowedMention `json:"allowedMentions"`
-			Askers             []domain.UserID          `json:"askers"`
 			Ticket             *channel.TicketRule      `json:"ticket"`
 			Wants              []string                 `json:"wants"`
 		}
@@ -272,14 +264,9 @@ func conversationRows(channelName string, stored []settings.Setting) []storedCon
 			// edits one configuration believing it is another.
 			continue
 		}
-		var askers *[]domain.UserID
-		if len(v.Askers) > 0 {
-			askers = &v.Askers
-		}
 		out = append(out, storedConversation{
 			name: s.Name, keyVersion: v.KeyVersion, conv: Conversation{
-				Askers: askers,
-				ID:     id, Label: v.Label, Scope: s.Scope,
+				ID: id, Label: v.Label, Scope: s.Scope,
 				// As stored. Read through the display normalisation, a mode this
 				// version cannot name came back as "mentions", and saving any
 				// unrelated edit from that reading turned a room that started
@@ -611,14 +598,7 @@ func (c *Channels) PutConversation(
 		}
 	}
 
-	askers, err := c.askersToStore(ctx, tx, conv,
-		previousAskers(conversationRows(channelName, stored), name, replaced))
-	if err != nil {
-		return err
-	}
-
 	body := map[string]any{
-		"askers":  askers,
 		"channel": channelName, "label": conv.Label, "wants": conv.Wants,
 		"mode": mode, "sources": sources,
 		"agent": string(conv.Agent), "runAs": string(conv.RunAs),
@@ -671,9 +651,7 @@ func (c *Channels) PutConversation(
 			"formattedAnswers":   conv.FormattedAnswers,
 			// Whom an agent may call from here is a reach somebody gave it.
 			"allowedMentions": allowed,
-			// Who may start runs from here is a door somebody narrowed or opened.
-			"askers": askers,
-			"ticket": conv.Ticket,
+			"ticket":          conv.Ticket,
 		},
 	}); err != nil {
 		return err
@@ -766,6 +744,9 @@ func (c *Channels) RemoveChannel(ctx context.Context, r ChannelRemoval) error {
 		return fmt.Errorf("admin: list conversations: %w", err)
 	}
 	for _, one := range conversationRows(name, rooms) {
+		if err := withdrawConversationBindings(ctx, tx, one.name, by); err != nil {
+			return err
+		}
 		if err := c.settings.DeleteTx(ctx, tx, conversationScopeKind(one.conv.Scope),
 			one.conv.Scope, channel.KindConversation, one.name); err != nil {
 			return err
@@ -831,6 +812,9 @@ func (c *Channels) DeleteConversation(
 	for _, one := range conversationRows(ref.Channel, stored) {
 		if one.conv.ID != ref.ID || one.conv.Scope != ref.Scope {
 			continue
+		}
+		if err := withdrawConversationBindings(ctx, tx, one.name, by); err != nil {
+			return err
 		}
 		if err := c.settings.DeleteTx(ctx, tx, conversationScopeKind(ref.Scope),
 			ref.Scope, channel.KindConversation, one.name); err != nil {

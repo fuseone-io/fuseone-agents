@@ -28,8 +28,13 @@ type Interaction struct {
 	// User is the account that pressed, as the channel knows it. Never a
 	// display name, which people change and which two people can share.
 	User string
-	// Conversation is where it was pressed, for the record.
+	// Conversation is where it was pressed, for the record: its name when
+	// Slack sends one.
 	Conversation string
+	// ConversationID is where it was pressed, as the channel's id: what a
+	// binding made inside a conversation is looked up by. A name is not an id,
+	// and two rooms can be renamed into each other's.
+	ConversationID string
 
 	RunID    domain.RunID
 	AtSeq    int64
@@ -83,9 +88,10 @@ func ReadInteractionPayload(raw []byte) (Interaction, error) {
 	}
 
 	action := Interaction{
-		User:         payload.User.ID,
-		Conversation: conversationOf(payload.Channel.Name, payload.Channel.ID),
-		ResponseURL:  payload.ResponseURL,
+		User:           payload.User.ID,
+		Conversation:   conversationOf(payload.Channel.Name, payload.Channel.ID),
+		ConversationID: payload.Channel.ID,
+		ResponseURL:    payload.ResponseURL,
 	}
 	if err := action.readValue(payload.Actions[0].Value); err != nil {
 		return Interaction{}, err

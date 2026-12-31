@@ -810,7 +810,7 @@ func consumerWith(
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).
-		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
+		Binding(func(_ context.Context, _, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		}).
 		WithDirectory(p).
@@ -827,7 +827,7 @@ func consumerLike(t *testing.T, p *consumerParts, owner string) *channel.Consume
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).
-		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
+		Binding(func(_ context.Context, _, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		}).
 		WithDirectory(p).
@@ -870,18 +870,16 @@ func (p *consumerParts) StartableFromConversation(
 }
 
 type conversationStub struct {
-	scope  domain.Scope
-	agent  domain.AgentID
-	mode   string
-	askers []domain.UserID
-	err    error
+	scope domain.Scope
+	agent domain.AgentID
+	mode  string
+	err   error
 }
 
 func (s *conversationStub) Resolve(context.Context, channel.Via, string) (channel.Mapped, error) {
 	return channel.Mapped{
 		Scope: s.scope, Agent: s.agent,
-		Mode:   channel.ConversationMode(s.mode),
-		Askers: s.askers,
+		Mode: channel.ConversationMode(s.mode),
 	}, s.err
 }
 

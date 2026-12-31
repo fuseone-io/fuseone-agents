@@ -52,7 +52,7 @@ unbound account is refused whether or not a conversation would have chosen an
 agent for them.
 */
 func (c *Consumer) onBehalfOf(ctx context.Context, a Claimed) (domain.UserID, Refusal, error) {
-	asker, bound, err := c.bindings(ctx, a.Channel, a.AskedBy)
+	asker, bound, err := c.bindings(ctx, a.Channel, a.Conversation, a.AskedBy)
 	if err != nil {
 		// A store that was away is not an account nobody bound. Folded
 		// together, the refusal below would tell somebody their account is not
@@ -109,14 +109,10 @@ func (c *Consumer) mentioned(
 			Reason: "not_this_agent",
 		}, nil
 	}
-	// The account before the list: the list restricts and never grants, and a
-	// binding to nobody a run may act for is told so, listed or not (NT-026).
+	// A binding to nobody a run may act for is told so (NT-026).
 	refusal, err = c.mayStart(ctx, asker)
 	if err != nil || refusal.Why != "" {
 		return "", Ask{}, refusal, err
-	}
-	if !mayAskHere(mapped.Askers, asker) {
-		return "", Ask{}, notAnAsker, nil
 	}
 	return asker, ask, Refusal{}, nil
 }

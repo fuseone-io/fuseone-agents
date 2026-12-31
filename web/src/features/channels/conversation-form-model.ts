@@ -139,7 +139,6 @@ export const conversationSchema = z
     finishedAnswerOnly: z.boolean(),
     formattedAnswers: z.boolean(),
     allowedMentions: z.string(),
-    askers: z.array(z.string()),
     sources: z.string(),
     agent: z.string(),
     runAs: z.string(),

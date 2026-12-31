@@ -148,9 +148,7 @@ type Server struct {
 	// accounts is the half of it that signs in with a password.
 	people   People
 	eligible EligibleApprovers
-	// eligibleAskers answers the people a conversation's askers picker offers (NT-026).
-	eligibleAskers EligibleAskers
-	accounts       Accounts
+	accounts Accounts
 	// regressions is the corpus a future version is checked against, and
 	// batteries is where the last run of it against a version is found.
 	regressions Regressions

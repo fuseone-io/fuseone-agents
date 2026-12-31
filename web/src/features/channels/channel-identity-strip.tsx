@@ -4,15 +4,12 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BindablePersonSelect } from "@/features/channels/bindable-person-select";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { usePeople } from "@/features/admin/people-api";
-import { useBindIdentity, useUnbindIdentity } from "@/features/channels/api";
+  useBindIdentity,
+  useOfferedPerson,
+  useUnbindIdentity,
+} from "@/features/channels/api";
 import {
   IdentityChips,
   SeenAccounts,
@@ -36,7 +33,7 @@ export function ChannelIdentityStrip({
   const { t } = useTranslation();
   const [account, setAccount] = useState("");
   const [principal, setPrincipal] = useState("");
-  const people = usePeople().data?.items ?? [];
+  const offered = useOfferedPerson(channel, principal);
   const bind = useBindIdentity();
   const unbind = useUnbindIdentity();
 
@@ -97,25 +94,15 @@ export function ChannelIdentityStrip({
           aria-label={t("channels.account")}
           className="h-8 w-36 font-mono"
         />
-        <Select value={principal} onValueChange={setPrincipal}>
-          <SelectTrigger
-            className="h-8 min-w-36 flex-1"
-            aria-label={t("channels.person")}
-          >
-            <SelectValue placeholder={t("channels.pickPerson")} />
-          </SelectTrigger>
-          <SelectContent>
-            {people.map((person) => (
-              <SelectItem key={person.id} value={person.id}>
-                {person.display}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <BindablePersonSelect
+          channel={channel}
+          value={principal}
+          onChange={setPrincipal}
+        />
         <Button
           variant="outline"
           size="sm"
-          disabled={!account.trim() || !principal || bind.isPending}
+          disabled={!account.trim() || !offered || bind.isPending}
           onClick={() => void add()}
         >
           <Plus className="size-3.5" aria-hidden />

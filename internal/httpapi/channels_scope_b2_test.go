@@ -114,7 +114,7 @@ not one inside it. On the platform's connection they bind nobody.
 func TestBindChannelIdentity_onAnAreasConnection_onlyPeopleInsideTheArea(t *testing.T) {
 	t.Parallel()
 	person := func(id string, at domain.Scope) domain.Person {
-		return domain.Person{ID: id, Grants: []domain.HeldGrant{{Grant: domain.Grant{Scope: at, Role: domain.RoleApprover}}}}
+		return domain.Person{ID: id, Kind: domain.PrincipalUser, Grants: []domain.HeldGrant{{Grant: domain.Grant{Scope: at, Role: domain.RoleApprover}}}}
 	}
 	spy := &channelSpy{listed: []admin.Channel{
 		{Name: "cx-slack", At: settings.ScopeArea, Stored: cxScope},

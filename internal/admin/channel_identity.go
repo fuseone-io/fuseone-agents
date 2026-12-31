@@ -50,6 +50,11 @@ type ChannelIdentity struct {
 	Principal domain.UserID
 	// Display is who that is, for the screen. A convenience and never the key.
 	Display string
+	// Conversation is the one conversation a binding made inside it speaks in,
+	// and empty for a binding on the connection, which speaks in all of them.
+	// Left out of the encoding when empty, so a connection's revision does not
+	// change for the bindings it already had.
+	Conversation string `json:"Conversation,omitempty"`
 	/*
 		Unreadable marks a row that is stored and speaks for nobody.
 
@@ -128,13 +133,8 @@ person. Who may make it depends on whose connection it is on.
 func (c *Channels) BindIdentityIf(
 	ctx context.Context, id ChannelIdentity, by domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
 ) error {
-	switch {
-	case strings.TrimSpace(id.Account) == "":
-		return ErrNoAccount
-	case strings.TrimSpace(string(id.Principal)) == "":
-		return ErrNoPrincipal
-	case strings.Contains(id.Account, "/"):
-		return ErrAccountSeparator
+	if err := bindable(id.Account, id.Principal); err != nil {
+		return err
 	}
 
 	value, err := json.Marshal(map[string]string{
@@ -157,7 +157,12 @@ func (c *Channels) BindIdentityIf(
 		if err := connectionAllowed(ctx, conn, id.Channel, allow); err != nil {
 			return err
 		}
-		return lockIdentity(ctx, conn, key)
+		if err := lockIdentity(ctx, conn, key); err != nil {
+			return err
+		}
+		// One account is one person, linked on the connection or in its
+		// conversations, never both. The schema holds it whatever this reads.
+		return c.notLinkedInAConversation(ctx, conn, id.Channel, id.Account)
 	}
 	return writeGuarded(ctx, c.pool, c.settings, guard, folded{
 		by: by, scope: domain.Scope{},
@@ -275,16 +280,26 @@ func (c *Channels) UnbindIdentityIf(
 	return tx.Commit(ctx)
 }
 
-// Identities lists every binding, for the screen that manages them.
+// Identities lists every binding, on connections and in conversations, for the screen
+// that manages them.
 func (c *ChannelFacts) Identities(ctx context.Context) ([]ChannelIdentity, error) {
 	stored, err := c.settings.List(ctx, KindChannelIdentity)
 	if err != nil {
 		return nil, fmt.Errorf("admin: list channel identities: %w", err)
 	}
+	inConversations, err := c.settings.List(ctx, KindConversationIdentity)
+	if err != nil {
+		return nil, fmt.Errorf("admin: list bindings in conversations: %w", err)
+	}
 
-	out := make([]ChannelIdentity, 0, len(stored))
+	out := make([]ChannelIdentity, 0, len(stored)+len(inConversations))
 	for _, s := range stored {
 		out = append(out, identityOfRow(s))
+	}
+	for _, s := range inConversations {
+		if one, ok := conversationIdentityOfRow(s, conversationKeyChannel(s.Name)); ok {
+			out = append(out, one)
+		}
 	}
 	return out, nil
 }
@@ -375,7 +390,11 @@ func keyAccount(key string) string {
 }
 
 /*
-PrincipalFor answers who an account speaks for, or nobody.
+PrincipalFor answers who an account speaks for in a conversation, or nobody.
+
+A binding on the connection speaks in every conversation, and is read first. A
+binding made in a conversation speaks only there, so it is read only for the
+conversation the account wrote or pressed in.
 
 Nobody is the ordinary answer and not an error: most people in a workspace have
 never been bound, and a message from one of them is somebody the platform does
@@ -388,12 +407,15 @@ would be closed telling somebody their account is not linked — which is a
 sentence they would act on, about a state that was never true.
 */
 func (c *ChannelFacts) PrincipalFor(
-	ctx context.Context, channelName, account string,
+	ctx context.Context, channelName, conversation, account string,
 ) (domain.UserID, bool, error) {
 	s, err := c.settings.Get(ctx, settings.ScopeInstallation, domain.Scope{},
 		KindChannelIdentity, identityKey(channelName, account))
 	if errors.Is(err, settings.ErrNotFound) {
-		return "", false, nil
+		if conversation == "" {
+			return "", false, nil
+		}
+		return c.conversationPrincipal(ctx, channelName, conversation, account)
 	}
 	if err != nil {
 		return "", false, fmt.Errorf("admin: read the binding for %s: %w", account, err)
@@ -463,12 +485,12 @@ func NewChannelDoor(pool *pgxpool.Pool, store *settings.Store) *ChannelDoor {
 	return &ChannelDoor{facts: NewChannelFacts(pool, store)}
 }
 
-// PrincipalFor answers who an account speaks for, and no is an answer: a
-// stranger naming an unbound account is the ordinary case at this door.
+// PrincipalFor answers who an account speaks for in a conversation, and no is
+// an answer: a stranger naming an unbound account is the ordinary case at this door.
 func (c *ChannelDoor) PrincipalFor(
-	ctx context.Context, channelName, account string,
+	ctx context.Context, channelName, conversation, account string,
 ) (domain.UserID, bool, error) {
-	return c.facts.PrincipalFor(ctx, channelName, account)
+	return c.facts.PrincipalFor(ctx, channelName, conversation, account)
 }
 
 func (c *ChannelDoor) Secrets(

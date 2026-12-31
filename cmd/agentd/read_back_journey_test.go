@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -82,8 +83,25 @@ func readBackWorldOn(t *testing.T, pool *pgxpool.Pool) *readBackWorld {
 		WithAdministration(admin.NewCurator(pool), nil, admin.NewIntegrations(pool, store)).
 		WithChannels(admin.NewChannels(pool, store, readBackDrivers{}), nil).
 		WithConnectorInstances(admin.NewConnectorInstances(pool, store)).
-		WithPolicies(policy.NewStore(pool))
+		WithPolicies(policy.NewStore(pool)).
+		WithPeople(readBackPeople{})
 	return &readBackWorld{route: apiHandlerFor(api), store: store}
+}
+
+// readBackPeople is the directory these journeys link accounts to: Ana, enabled, as a
+// link names somebody the directory has, which production always wires.
+type readBackPeople struct{}
+
+func (readBackPeople) People(context.Context) ([]domain.Person, error) {
+	return []domain.Person{{ID: "usr_ana", Display: "Ana", Kind: domain.PrincipalUser}}, nil
+}
+
+func (readBackPeople) SetGrants(context.Context, string, []domain.Grant, string) error {
+	return errors.New("read-back journeys change no grants")
+}
+
+func (readBackPeople) RemoveLocal(context.Context, auth.Removal) error {
+	return errors.New("read-back journeys remove nobody")
 }
 
 type readBackDrivers struct{}

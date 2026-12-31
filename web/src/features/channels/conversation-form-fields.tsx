@@ -1,8 +1,8 @@
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { PropertiesSheetBody } from "@/components/shared/properties-sheet";
 import { saysAnswers } from "@/features/channels/allowed-mentions";
 import { ConversationAllowedMentionsField } from "@/features/channels/conversation-allowed-mentions-field";
-import { ConversationAskersField } from "@/features/channels/conversation-askers-field";
 import { ConversationAgentField } from "@/features/channels/conversation-agent-field";
 import { ConversationNoticeAgentField } from "@/features/channels/conversation-notice-agent-field";
 import { ConversationNoticeReach } from "@/features/channels/conversation-notice-reach";
@@ -30,7 +30,7 @@ export function ConversationFormFields({
   scope,
   reportsOnly,
   startsNothing,
-  unreadAskers,
+  children,
 }: {
   form: UseFormReturn<ConversationValues>;
   channel: string;
@@ -39,7 +39,8 @@ export function ConversationFormFields({
   scope: string;
   reportsOnly: boolean;
   startsNothing: boolean;
-  unreadAskers: boolean;
+  /** What follows the fields, inside the same scrolling body. */
+  children?: ReactNode;
 }) {
   return (
     <PropertiesSheetBody className="space-y-4">
@@ -57,9 +58,6 @@ export function ConversationFormFields({
         <ConversationNoticeReach form={form} scope={scope} />
       )}
       {!reportsOnly && startsFromMentions(mode) && (
-        <ConversationAskersField form={form} scope={scope} unread={unreadAskers} />
-      )}
-      {!reportsOnly && startsFromMentions(mode) && (
         <ConversationThreadContextField form={form} />
       )}
       {!reportsOnly && startsFromWatch(mode) && (
@@ -74,6 +72,7 @@ export function ConversationFormFields({
       {!reportsOnly && startsTickets(mode) && (
         <ConversationTicketFields form={form} channel={channel} />
       )}
+      {children}
     </PropertiesSheetBody>
   );
 }

@@ -103,7 +103,6 @@ func (c *Configured) Resolve(ctx context.Context, via Via, id string) (Mapped, e
 		// runs from by typing in it.
 		found = append(found, Mapped{
 			Scope: one.scope, Agent: one.value.Agent, Mode: one.value.Mode,
-			Askers: one.value.Askers,
 		})
 	}
 

@@ -41,7 +41,7 @@ func TestSocketReceiver_aButtonPressed_isDecidedAndAnswered(t *testing.T) {
 		t.Fatalf("ack = %s, want the press acknowledged", ack)
 	}
 	want := slack.Interaction{
-		User: "U-approver", Conversation: "#ops", RunID: "run_7", AtSeq: 12, Approved: true,
+		User: "U-approver", Conversation: "#ops", ConversationID: "C-ops", RunID: "run_7", AtSeq: 12, Approved: true,
 		ResponseURL: pressResponseURL,
 	}
 	if decisions.calls != 1 || decisions.got != want {

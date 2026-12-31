@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -418,6 +419,43 @@ func (c *channelSpy) UnbindIdentityIf(
 	return nil
 }
 
+func (c *channelSpy) BindInConversation(
+	ctx context.Context, id admin.ConversationIdentity, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
+) error {
+	// As the store does: a connection it has not got is refused before anybody is asked.
+	if !c.has(id.Channel) {
+		return fmt.Errorf("%w: %s", admin.ErrNoConnection, id.Channel)
+	}
+	if allow != nil {
+		kind, stored, _ := c.ChannelStoredAt(ctx, id.Channel)
+		if err := allow(kind, stored); err != nil {
+			return err
+		}
+	}
+	c.bound = append(c.bound, admin.ChannelIdentity{
+		Channel: id.Channel, Conversation: id.Conversation, Account: id.Account,
+		Principal: id.Principal, Display: id.Display,
+	})
+	return nil
+}
+
+func (c *channelSpy) UnbindInConversation(
+	ctx context.Context, channelName, conversation, _ string, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
+) error {
+	// As the store does: a connection it has not got is refused before anybody is asked.
+	if !c.has(channelName) {
+		return fmt.Errorf("%w: %s", admin.ErrNoConnection, channelName)
+	}
+	if allow != nil {
+		kind, stored, _ := c.ChannelStoredAt(ctx, channelName)
+		if err := allow(kind, stored); err != nil {
+			return err
+		}
+	}
+	c.unbound = channelName + "/" + conversation
+	return nil
+}
+
 func watchConversation(runAs string) openapi.PutConversationRequestObject {
 	mode := openapi.Watch
 	sources := []string{"B-alerts"}
@@ -816,6 +854,30 @@ func TestListChannels_showsUnboundSeenAccountsAsBindingHints(t *testing.T) {
 	}
 }
 
+// An account linked in one conversation is linked: suggesting it for the connection would
+// offer to bind it a second time, which the store refuses, with nothing saying why.
+func TestListChannels_anAccountLinkedInAConversation_isNotSuggested(t *testing.T) {
+	t.Parallel()
+	spy := &channelSpy{
+		listed: []admin.Channel{{Name: "acme-slack", Kind: "slack"}},
+		bound: []admin.ChannelIdentity{
+			{Channel: "acme-slack", Conversation: "C-sec", Account: "U024", Principal: "usr_ana"},
+		},
+		seen: []admin.ChannelAccountSeen{{Channel: "acme-slack", Account: "U024"}},
+	}
+	s := NewServer(ledger.NewMemory(), "test").
+		WithChannels(spy, nil).
+		WithChannelListing(&listerSpy{})
+
+	resp, err := s.ListChannels(as(domain.RoleCurator), openapi.ListChannelsRequestObject{})
+	if err != nil {
+		t.Fatalf("ListChannels: %v", err)
+	}
+	if seen := resp.(openapi.ListChannels200JSONResponse).Items[0].SeenAccounts; seen != nil && len(*seen) != 0 {
+		t.Fatalf("seen = %+v, want the account linked in a conversation left out", *seen)
+	}
+}
+
 // Binding is what turns a Slack account into somebody's authority, so the list
 // has to say which accounts a channel already trusts — an administrator
 // reviewing this needs to see it without opening anything.
@@ -1205,4 +1267,13 @@ func TestPutConversation_allowedMentions_areStoredAndListed(t *testing.T) {
 		(*listed)[1].Label != nil {
 		t.Errorf("listed = %+v, want what was stored", listed)
 	}
+}
+
+func (c *channelSpy) has(name string) bool {
+	for _, one := range c.listed {
+		if one.Name == name {
+			return true
+		}
+	}
+	return false
 }

@@ -35,6 +35,8 @@ type ChannelAdmin interface {
 	SeenAccounts(ctx context.Context) ([]admin.ChannelAccountSeen, error)
 	BindIdentityIf(ctx context.Context, id admin.ChannelIdentity, by domain.UserID, allow func(settings.ScopeKind, domain.Scope) error) error
 	UnbindIdentityIf(ctx context.Context, channelName, account string, by domain.UserID, allow func(settings.ScopeKind, domain.Scope) error) error
+	BindInConversation(ctx context.Context, id admin.ConversationIdentity, by domain.UserID, allow func(settings.ScopeKind, domain.Scope) error) error
+	UnbindInConversation(ctx context.Context, channelName, conversation, account string, by domain.UserID, allow func(settings.ScopeKind, domain.Scope) error) error
 }
 
 // Announcer posts one message, for proving the wiring.
@@ -245,6 +247,9 @@ func (s *Server) PutConversation(
 	if s.channels == nil || req.Body == nil {
 		return nil, errNoAdministration
 	}
+	if namesAskers(req.Body.Askers) {
+		return badConversation(errAskersRemoved), nil
+	}
 	scope := domain.Scope{
 		Company: domain.CompanyID(req.Body.Company),
 		Area:    domain.AreaID(valueOr(req.Body.Area)),
@@ -315,7 +320,6 @@ func (s *Server) PutConversation(
 		FinishedAnswerOnly: orDefault(req.Body.FinishedAnswerOnly, false),
 		FormattedAnswers:   orDefault(req.Body.FormattedAnswers, false),
 		AllowedMentions:    allowedMentionsOf(req.Body.AllowedMentions),
-		Askers:             askersIn(req.Body.Askers),
 		Ticket:             ticketRuleOf(req.Body.Ticket),
 		Wants:              wantsOf(req.Body.Wants),
 		Enabled:            orDefault(req.Body.Enabled, true),
@@ -506,35 +510,21 @@ func channelFrom(
 		out.Workspace = ptr(c.Workspace)
 	}
 	identities := make([]openapi.ChannelIdentity, 0)
+	// Bound anywhere on this connection is not a hint to bind again: a seen
+	// account linked in a conversation stays out of the suggestions too.
+	boundHere := make(map[string]struct{})
 	for _, id := range bound {
 		if id.Channel != c.Name {
 			continue
 		}
-		item := openapi.ChannelIdentity{
-			Account: id.Account, Principal: string(id.Principal),
+		boundHere[id.Account] = struct{}{}
+		// A binding made in a conversation is shown on its conversation, not
+		// as one that speaks in all of them.
+		if id.Conversation == "" {
+			identities = append(identities, identityOut(id))
 		}
-		if id.Display != "" {
-			item.Display = ptr(id.Display)
-		}
-		if id.Unreadable {
-			// Shown as broken rather than hidden. The runtime refuses an ask
-			// on this row and names it, and an operator sent to fix it needs
-			// to be able to see it.
-			item.Unreadable = ptr(true)
-		}
-		if id.Misplaced {
-			// Same reason, other fault: this one is readable and stored where
-			// nothing reads it, so it grants nobody anything while looking
-			// exactly like a binding that does.
-			item.Misplaced = ptr(true)
-		}
-		identities = append(identities, item)
 	}
 	out.Identities = &identities
-	boundHere := make(map[string]struct{}, len(identities))
-	for _, id := range identities {
-		boundHere[id.Account] = struct{}{}
-	}
 	seenAccounts := make([]openapi.ChannelSeenAccount, 0)
 	for _, account := range seen {
 		if account.Channel != c.Name {
@@ -581,7 +571,7 @@ func channelFrom(
 			item.FormattedAnswers = ptr(true)
 		}
 		item.AllowedMentions = allowedMentionsOut(conv.AllowedMentions)
-		item.Askers, item.RestrictedAskers = askersSeenBy(reader, conv)
+		item.Identities = identitiesIn(bound, c.Name, conv.ID)
 		if conv.DirectApprovals {
 			item.DirectApprovals = ptr(true)
 		}
@@ -823,13 +813,16 @@ func (s *Server) BindChannelIdentity(
 	}
 	caller := callerOf(ctx)
 	var refused *openapi.ForbiddenApplicationProblemPlusJSONResponse
-
-	err := s.channels.BindIdentityIf(ctx, admin.ChannelIdentity{
+	allow, err := s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused)
+	if err != nil {
+		return nil, err
+	}
+	err = s.channels.BindIdentityIf(ctx, admin.ChannelIdentity{
 		Channel:   req.Name,
 		Account:   req.Account,
 		Principal: domain.UserID(req.Body.Principal),
 		Display:   s.displayOf(ctx, req.Body.Principal),
-	}, caller, s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused))
+	}, caller, allow)
 	if refused != nil {
 		return openapi.BindChannelIdentity403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
 	}
@@ -887,4 +880,27 @@ func (s *Server) displayOf(ctx context.Context, principal string) string {
 		}
 	}
 	return ""
+}
+
+// identityOut is one binding as the screen shows it.
+func identityOut(id admin.ChannelIdentity) openapi.ChannelIdentity {
+	item := openapi.ChannelIdentity{
+		Account: id.Account, Principal: string(id.Principal),
+	}
+	if id.Display != "" {
+		item.Display = ptr(id.Display)
+	}
+	if id.Unreadable {
+		// Shown as broken rather than hidden. The runtime refuses an ask
+		// on this row and names it, and an operator sent to fix it needs
+		// to be able to see it.
+		item.Unreadable = ptr(true)
+	}
+	if id.Misplaced {
+		// Same reason, other fault: this one is readable and stored where
+		// nothing reads it, so it grants nobody anything while looking
+		// exactly like a binding that does.
+		item.Misplaced = ptr(true)
+	}
+	return item
 }

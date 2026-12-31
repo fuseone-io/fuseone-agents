@@ -91,34 +91,44 @@ O agente escolhido **seleciona, não autoriza**. A run continua acontecendo em
 nome da pessoa cuja conta Slack está vinculada a um usuário da plataforma;
 quem não tem vínculo continua sendo recusado.
 
-### Quem pode pedir aqui
+### Vincular uma conta em uma conversa
 
 Qualquer pessoa cuja conta Slack esteja vinculada a um usuário ativo da
 plataforma pode pedir numa conversa que inicia por menções. O vínculo é a
 permissão: pedir não exige papel onde o agente fica.
 
-Uma conversa pode restringir isso com **Quem pode pedir aqui**, que aparece no
-editor dela nos modos "só menções" e "ambos". As pessoas são adicionadas entre
-quem tem papel no escopo da conversa, num escopo acima dele ou numa área dentro
-dele, e removidas uma a uma. A lista restringe e nunca concede: quem está nela
-ainda precisa de uma conta vinculada e ativa. Vazia, qualquer pessoa vinculada
-pode pedir. Watched messages e tickets não a leem, e ela não diz nada sobre quem
-pode decidir uma aprovação.
+Um vínculo feito em **Contas vinculadas**, no card da conexão, vale para todas
+as conversas daquela conexão. Para deixar alguém pedir só em uma conversa, abra
+essa conversa e use **Contas vinculadas nesta conversa**: digite a conta Slack,
+escolha a pessoa e clique em **Vincular**. A pessoa pode pedir ali, e decidir
+aprovações ali se puder aprovar, e em nenhum outro lugar: em outra conversa, ou
+numa mensagem direta, ela é recusada como não vinculada.
 
-Uma entrada que o seletor não oferece mais aparece como "Não oferecido pelo
-seletor" e fica até alguém removê-la. Essa pessoa pode ter sido desativada, e é
-recusada, ou pode ter perdido o papel aqui e ainda conseguir pedir. Salvar a
-conversa só envia a lista quando você a mudou, então uma edição sem relação
-nunca desfaz uma mudança que outro administrador fez nesse meio-tempo. A lista
-de conversas marca como "Restrito" uma sala que tem lista.
+- A seção aparece depois que a conversa é salva, e não aparece numa sala da
+  instalação inteira.
+- Quem pode vincular numa conversa é quem pode vincular na conexão, conforme o
+  lugar onde a conexão está guardada. Na conexão da instalação, é quem configura
+  na área da plataforma: os administradores e curadores dela. Na conexão de uma
+  company ou de uma área, quem configura ali, e só pode ser vinculado quem tem
+  um papel dentro dela; o seletor de pessoas oferece exatamente essas pessoas.
+- Uma conta Slack fala por uma pessoa só. Uma conta já vinculada na conexão não
+  pode ser vinculada também numa conversa, uma conta vinculada numa conversa não
+  pode ser vinculada na conexão até esses vínculos serem removidos, e uma conta
+  vinculada numa conversa não pode ser vinculada a outra pessoa em outra
+  conversa.
+- Remover a conversa remove os vínculos feitos nela.
+- Uma versão anterior à 0.173.0 não lê esses vínculos: depois de um rollback,
+  quem está vinculado só numa conversa é recusado até esta versão voltar.
+  Vincular essas contas na conexão pela versão anterior também é recusado,
+  enquanto os vínculos nas conversas existirem.
 
-Três recusas dizem a uma pessoa por que a menção dela não iniciou nada:
+Duas recusas dizem a uma pessoa por que a menção dela não iniciou nada:
 
 | O que o bot diz | Por quê |
 |---|---|
-| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | A conta Slack não está vinculada. Vincule em **Contas vinculadas**, no workspace |
+| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | A conta Slack não está vinculada na conexão, nem nesta conversa |
 | "This account cannot start agents. Ask an administrator." | O usuário vinculado está desativado ou foi removido, ou é uma conta de serviço ou um agente |
-| "This conversation takes requests only from the people its administrators chose." | A conversa tem lista e a pessoa não está nela |
+
 
 Menções só iniciam agentes nos modos "só menções" e "ambos". Numa conversa em
 modo "watched messages", mencionar o bot é recusado com o motivo — o modo diz

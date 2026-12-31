@@ -65,7 +65,7 @@ is a channel people stop using.
 func (h *TicketHandler) close(
 	ctx context.Context, arrival Claimed, held ticket.Ticket,
 ) (TicketResult, error) {
-	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Source.User)
+	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Conversation, arrival.Source.User)
 	if err != nil {
 		return TicketResult{}, fmt.Errorf("channel: resolve who closed the ticket: %w", err)
 	}

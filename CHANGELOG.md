@@ -30,6 +30,61 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Migration 0136** adds the links made in one conversation, and moves two rules into the
+  database, where every writer meets them under any isolation level, an older binary included:
+  an account speaks for one person on a connection, linked on the connection or in its
+  conversations and never both; and a link in a conversation needs the conversation and goes with
+  it. Three tables keep this (`channel_account_holders`, `channel_conversation_names`,
+  `channel_conversation_binding_names`), filled from the links and conversations already stored.
+  The migration locks `settings` against writes while it fills them, so a writer of the previous
+  version waits for it, or it for them, for as long as the fill takes.
+- **Who may ask here is gone.** A console from 0.172.0 that sends a list of who may ask in a
+  conversation is refused with a 400 saying so, and nothing is saved; an empty list is accepted.
+  A list stored by 0.171.0 or 0.172.0 is no longer applied: before upgrading, check that no
+  conversation carries one, and link those people in the conversation instead.
+- **A rollback below this version** forgets the links made in a conversation: an older binary
+  does not read them, so those people are refused, never let through, until this version is back.
+  The database still holds the rules above against it: linking such an account on the connection
+  from the older binary fails while its links in conversations exist.
+
+### Added
+
+- **Link a Slack account in one conversation.** The conversation's editor has **Linked accounts in
+  this conversation**. A person linked there may ask in that conversation, and decide approvals
+  there if they may approve, and is refused everywhere else, direct messages included. Links on the
+  connection still reach every conversation. Who may link is whoever may link on the connection.
+- `PUT` and `DELETE /admin/channels/{name}/conversations/{conversation}/identities/{account}`, and
+  `identities` on each conversation in the channel list.
+- `GET /admin/channels/{name}/bindable-people`: the people a link on that connection may name,
+  answered to whoever may link there.
+- A connection the channel list does not show the caller, a sibling area's, is answered by these
+  three routes as one that does not exist: the same 404, word for word. Removing a link from a
+  connection that no longer exists is done (204) for whoever has authority over the installation,
+  and the same 404 for anybody else.
+
+### Fixed
+
+- The person picker for linked accounts was empty for an area's administrators and curators: it
+  read the directory, which is answered at the installation only. It now offers the people who may
+  be linked on that connection, and says so when they cannot be read.
+- Two people of one name are told apart by their id in that picker.
+- A link names somebody the picker would offer: an enabled person. On the installation's connection
+  an id that named nobody, or a disabled person or a service account, was linked and answered with
+  success; it is refused now. A person with no role there may still be linked.
+- The console no longer sends a link for a person chosen before the picker failed to read again
+  and hid.
+- Linking on a company's or an area's connection no longer asks the pool for a second connection
+  while its transaction holds one; with the pool spent, it could wait out its deadline.
+
+### Removed
+
+- **Who may ask here**, in the console and the API: `restrictedAskers` and `askers` on a
+  conversation as read, and `GET /admin/conversation-askers`. `askers` stays in a conversation's
+  `PUT` only to be refused when it names anybody. The refusal "This conversation takes requests
+  only from the people its administrators chose" is no longer sent.
+
 ## [0.172.0] — 2026-12-31
 
 The console half of who may ask in a conversation (NT-026, delivery 2). No migration and no new

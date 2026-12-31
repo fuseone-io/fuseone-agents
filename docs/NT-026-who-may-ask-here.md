@@ -1,5 +1,8 @@
 # NT-026 — Who may ask an agent from a conversation
 
+> **Replaced.** The list of who may ask was removed in the release after 0.172.0. A Slack account is
+> now linked in one conversation instead; see the manual, *Linking an account in one conversation*.
+
 Proposed · 2026-12-30 · Tier A: it changes who may start a run, which is
 permissions and reach. Revised the same day, before any release: the asker no
 longer needs `run:trigger` (see [Revision 1](#revision-1)).

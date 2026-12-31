@@ -44,7 +44,7 @@ type Consumer struct {
 	answers      Answers
 	outcomes     Outcomes
 	content      engine.ContentStore
-	bindings     func(ctx context.Context, channel, account string) (domain.UserID, bool, error)
+	bindings     func(ctx context.Context, channel, conversation, account string) (domain.UserID, bool, error)
 	tickets      *TicketHandler
 	ceiling      Ceiling
 	keys         Keys
