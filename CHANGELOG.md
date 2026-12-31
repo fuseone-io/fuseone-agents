@@ -30,6 +30,11 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.173.0] — 2026-12-31
+
+Link a Slack account in one conversation, in place of who may ask here, which is removed.
+Migration 0136; a rollback below this version refuses the people linked only in a conversation.
+
 ### Upgrade notes
 
 - **Migration 0136** adds the links made in one conversation, and moves two rules into the
@@ -62,7 +67,8 @@ field" is a commit message.
 - A connection the channel list does not show the caller, a sibling area's, is answered by these
   three routes as one that does not exist: the same 404, word for word. Removing a link from a
   connection that no longer exists is done (204) for whoever has authority over the installation,
-  and the same 404 for anybody else.
+  and the same 404 for anybody else who may configure a connection somewhere; a caller who may
+  configure none is refused (403) before any connection is looked up, as before.
 
 ### Fixed
 
