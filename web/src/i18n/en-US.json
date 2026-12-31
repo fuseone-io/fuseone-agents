@@ -1081,6 +1081,7 @@
     "conversationTaken": "This conversation is already configured on this connection. Edit it from the list.",
     "linkedAccounts": "Linked accounts",
     "linkedAccountsExplains": "An account linked here lets a person ask from Slack in every conversation. Deciding also needs permission to approve.",
+    "bindablePeopleUnavailable": "The people who may be linked could not be read.",
     "conversationLinkedAccounts": "Linked accounts in this conversation",
     "conversationLinkedAccountsExplains": "An account linked here lets the person ask in this conversation only, and decide here if they may approve. No role in the area is needed.",
     "workspace": "Workspace",

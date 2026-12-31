@@ -311,3 +311,19 @@ function conversationPath(input: Omit<ConversationBindingInput, "principal">) {
     account: input.account,
   };
 }
+
+/**
+ * Who a link on this connection, or in one of its conversations, may name:
+ * answered to whoever may link there, which the directory itself is not.
+ */
+export function useBindablePeople(channel: string) {
+  return useQuery({
+    queryKey: [...channelKeys.all, channel, "bindable-people"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/admin/channels/{name}/bindable-people", {
+          params: { path: { name: channel } },
+        }),
+      ),
+  });
+}

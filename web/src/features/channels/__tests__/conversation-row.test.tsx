@@ -139,4 +139,3 @@ describe("an event this console does not know", () => {
     expect(screen.getByText("a-future-event")).toBeInTheDocument();
   });
 });
-

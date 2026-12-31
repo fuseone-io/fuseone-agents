@@ -48,7 +48,14 @@ function channelsRead(identities: unknown[]) {
   };
 }
 
-function stubApi(requests: Request_[], identities: unknown[] = []) {
+const lara = { id: "usr_lara", display: "Lara" };
+const admin = { id: "usr_admin", display: "Security Admin" };
+
+function stubApi(
+  requests: Request_[],
+  identities: unknown[] = [],
+  people: unknown[] = [lara, admin],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request) => {
@@ -59,13 +66,8 @@ function stubApi(requests: Request_[], identities: unknown[] = []) {
       if (method !== "GET") return new Response(null, { status: 204 });
       const body = url.includes("/api/v1/me")
         ? { id: "usr_root", display: "Root", kind: "local", grants: [], can: [] }
-        : url.includes("/admin/people")
-          ? {
-              items: [
-                { id: "usr_lara", display: "Lara" },
-                { id: "usr_admin", display: "Security Admin" },
-              ],
-            }
+        : url.includes("/admin/channels/acme-slack/bindable-people")
+          ? { items: people }
           : url.includes("/admin/channels")
             ? channelsRead(identities)
             : { items: [] };
@@ -194,5 +196,53 @@ describe("linking an account inside one conversation", () => {
     expect(
       screen.queryByRole("region", { name: "Contas vinculadas nesta conversa" }),
     ).toBeNull();
+  });
+
+  /*
+   * A link lends the person's authority, so two people of one name are told
+   * apart by what cannot be shared: the second Ana is the one linked.
+   */
+  it("tells two people of one name apart and links the one chosen", async () => {
+    const requests: Request_[] = [];
+    const twins = [
+      { id: "usr_ana1", display: "Ana Silva" },
+      { id: "usr_ana2", display: "Ana Silva" },
+    ];
+    stubApi(requests, [], twins);
+    const user = userEvent.setup();
+    renderForm(conversation);
+
+    const here = await screen.findByRole("region", {
+      name: "Contas vinculadas nesta conversa",
+    });
+    await user.type(within(here).getByLabelText("Conta no canal"), "U-ANA");
+    await user.click(within(here).getByRole("combobox", { name: "Pessoa" }));
+    await user.click(await screen.findByRole("option", { name: "Ana Silva (usr_ana2)" }));
+    await user.click(within(here).getByRole("button", { name: "Vincular" }));
+
+    await waitFor(() =>
+      expect(requests.find((one) => one.method === "PUT")?.body).toEqual({
+        principal: "usr_ana2",
+      }),
+    );
+  });
+
+  /*
+   * A picker that could not be read says so, rather than offering nobody as
+   * though nobody could be linked.
+   */
+  it("says the people could not be read instead of offering nobody", async () => {
+    stubApi([]);
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: Request) =>
+      input.url.includes("/bindable-people")
+        ? new Response("{}", { status: 503 })
+        : fetcher(input),
+    );
+    renderForm(conversation);
+
+    expect(
+      await screen.findByText("Não foi possível ler quem pode ser vinculado."),
+    ).toBeInTheDocument();
   });
 });

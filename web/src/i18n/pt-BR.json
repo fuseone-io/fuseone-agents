@@ -1081,6 +1081,7 @@
     "conversationTaken": "Esta conversa já está configurada nesta conexão. Edite-a pela lista.",
     "linkedAccounts": "Contas vinculadas",
     "linkedAccountsExplains": "Uma conta vinculada aqui permite que a pessoa peça pelo Slack em todas as conversas. Decidir também exige permissão para aprovar.",
+    "bindablePeopleUnavailable": "Não foi possível ler quem pode ser vinculado.",
     "conversationLinkedAccounts": "Contas vinculadas nesta conversa",
     "conversationLinkedAccountsExplains": "Uma conta vinculada aqui permite que a pessoa peça só nesta conversa, e decida aqui se puder aprovar. Não precisa de papel na área.",
     "workspace": "Workspace",
