@@ -39,6 +39,41 @@ func (s *Server) conversationConfigurer(
 }
 
 /*
+conversationWriter is the whole door to a conversation of scope: its configurer,
+and for a room that hears the whole installation, the authority above every
+company as well.
+
+A room for the whole installation reads every company's runs into one place,
+which is the disclosure the conversation scope exists to prevent, arriving as a
+notification. Configuring channels is a curator's act and a curator granted on
+one company holds it, so without the second check a company-level configurer
+could build a room receiving another company's runs.
+
+The save asks it, and so does the askers picker (NT-026), so the picker answers
+exactly who may save there; mayWriteConversation is the same door for a row
+already read.
+*/
+func (s *Server) conversationWriter(
+	ctx context.Context, scope domain.Scope,
+) (domain.UserID, *openapi.ForbiddenApplicationProblemPlusJSONResponse) {
+	caller, resp := s.conversationConfigurer(ctx, scope)
+	if resp != nil || !scope.IsInstallation() {
+		return caller, resp
+	}
+	return s.governs(ctx)
+}
+
+// mayWriteConversation is conversationWriter for a principal in hand, as a
+// listing judges each row it shows.
+func mayWriteConversation(p domain.Principal, scope domain.Scope) bool {
+	kind, stored := conversationAuthority(scope)
+	if !mayConfigure(p, kind, stored) {
+		return false
+	}
+	return !scope.IsInstallation() || p.Can(domain.PermCompanyWrite, domain.Scope{Company: domain.Installation})
+}
+
+/*
 bindingAllowed judges a binding where its connection stands, under the
 connection's lock (NT-019, phase 4 writers). On the installation's connection
 binding stays the platform's, as before. On a company's or an area's, the

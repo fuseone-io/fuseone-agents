@@ -116,3 +116,17 @@ func connectionAllowed(
 	}
 	return allow(kind, stored)
 }
+
+// CheckConversationScope refuses a scope no conversation can be written for: no
+// company, or the installation with an area. The save asks it, and so does
+// anything that answers about a conversation before one is saved, so neither
+// reads the directory for a scope the save would refuse.
+func CheckConversationScope(scope domain.Scope) error {
+	if scope.Company == "" {
+		return ErrNoCompany
+	}
+	if scope.Company == domain.Installation && !scope.IsInstallation() {
+		return ErrInstallationArea
+	}
+	return nil
+}

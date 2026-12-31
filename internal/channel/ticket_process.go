@@ -75,7 +75,8 @@ func (c *Consumer) handleTicket(ctx context.Context, claimed Claimed) (bool, err
 		}
 		return true, nil
 	case result.Refusal.Why != "":
-		return false, c.decline(ctx, claimed, result.Refusal)
+		_, err := c.decline(ctx, claimed, result.Refusal)
+		return false, err
 	case result.HandledReason != "":
 		return false, c.inbox.Handled(ctx, claimed, result.HandledReason, c.clock())
 	default:

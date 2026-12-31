@@ -128,14 +128,20 @@ func aConversation(t *testing.T) *conversing {
 		still reports one, the inbox still says opened, and every assertion
 		here still passes — while what was exercised is replay, not opening.
 		A test that proves a different thing on its second run proves neither.
+		The keys' outcomes go with them for the same reason: a refusal left
+		behind closes its key, and the next run's refusal becomes a silent
+		duplicate (NT-026). So do the ticket test's connector instances, which
+		the next run would otherwise write over.
 	*/
 	if _, err := pool.Exec(ctx, `truncate governed_external_attempts,
 		governed_ticket_events, governed_ticket_revisions, governed_tickets;
 		delete from channel_inbox;
 		delete from settings where kind = 'channel_identity';
 		delete from settings where kind like 'channel%';
+		delete from settings where kind = 'connector_instance' and name in ('apim', 'secrets');
 		truncate agent_activations, agent_specs, agent_seal_sources, agent_seals, agent_version_digests; truncate agent_state;
-		truncate run_steps, runs, run_content`); err != nil {
+		truncate run_steps, runs, run_content, run_openings, idem_outcomes;
+		delete from principals where principal_id = 'usr_ana'`); err != nil {
 		t.Fatalf("clean: %v", err)
 	}
 
@@ -168,6 +174,14 @@ func aConversation(t *testing.T) *conversing {
 		Scope: domain.Scope{Company: "acme", Area: "cx"},
 	}, "usr_ana"); err != nil {
 		t.Fatalf("map the conversation: %v", err)
+	}
+	// The person the account is bound to, an Author of the area: starting an agent from a
+	// mention needs `run:trigger` in its scope, as the console does (NT-026).
+	if _, err := pool.Exec(ctx, `
+		insert into principals (principal_id, kind, display) values ('usr_ana', 'user', 'Ana');
+		insert into role_grants (principal_id, company_id, area_id, role)
+		values ('usr_ana', 'acme', 'cx', 'author')`); err != nil {
+		t.Fatalf("seed the person: %v", err)
 	}
 	if err := c.channels.BindIdentity(ctx, admin.ChannelIdentity{
 		Channel: "acme", Account: "U505", Principal: "usr_ana",
@@ -224,6 +238,8 @@ func aConversation(t *testing.T) *conversing {
 		).
 		WithOutcomes(channel.NewPostgres(pool), c.content).
 		Binding(c.channels.PrincipalFor).
+		WithDirectory(auth.NewPostgres(pool)).
+		WithKeys(ledger.NewPostgres(pool)).
 		WithTickets(channel.NewTicketHandler(
 			c.tickets, c.content, channel.FromTrigger(opener),
 			admin.NewChannelFacts(pool, store), admin.NewTicketAddresses(store),
@@ -418,6 +434,29 @@ func TestAsk_aFinishedRunAnswersInTheThreadThatAsked(t *testing.T) {
 	again, err := c.consumer.AnswerFinished(context.Background(), time.Minute, 10)
 	if err != nil || again != 0 {
 		t.Fatalf("delivered %d more (%v); the answer was already said", again, err)
+	}
+}
+
+// A bound person whose grant was withdrawn is refused from Slack as the console refuses
+// them: the directory is read at the ask, not when the account was bound (NT-026).
+func TestAsk_aBoundPersonWithoutRunTrigger_isRefusedByName(t *testing.T) {
+	c := aConversation(t)
+	if _, err := c.pool.Exec(context.Background(), `
+		update role_grants set role = 'approver' where principal_id = 'usr_ana'`); err != nil {
+		t.Fatalf("withdraw the grant: %v", err)
+	}
+	c.mention(t, "Ev9", "<@U0BOT> helper look at the queue")
+
+	if _, err := c.consumer.Sweep(context.Background(), time.Minute, 10); err != nil {
+		t.Fatalf("sweep: %v", err)
+	}
+	var status, reason string
+	if err := c.pool.QueryRow(context.Background(),
+		`select status, reason from channel_inbox where event_id = 'Ev9'`).Scan(&status, &reason); err != nil {
+		t.Fatalf("read the inbox: %v", err)
+	}
+	if status != "refused" || reason != "no_run_trigger" {
+		t.Fatalf("settled %s as %q, want refused as no_run_trigger", status, reason)
 	}
 }
 

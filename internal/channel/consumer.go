@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sort"
-	"strings"
 	"time"
 
 	"github.com/fuseone/agents/internal/domain"
@@ -49,6 +47,8 @@ type Consumer struct {
 	bindings     func(ctx context.Context, channel, account string) (domain.UserID, bool, error)
 	tickets      *TicketHandler
 	ceiling      Ceiling
+	keys         Keys
+	directory    Directory
 	clock        func() time.Time
 	owner        string
 	log          *slog.Logger
@@ -93,61 +93,6 @@ func NewConsumer(inbox *Inbox, owner string, log *slog.Logger) *Consumer {
 		ceiling: DefaultCeiling, clock: time.Now, log: log,
 	}
 }
-
-// With wires what the consumer reads and what it can do.
-func (c *Consumer) With(
-	mapping Mapping, published Published, willing Willing,
-	subjects Subjects, opener Opens, answers Answers,
-) *Consumer {
-	c.mapping, c.published, c.willing = mapping, published, willing
-	c.subjects, c.opener, c.answers = subjects, opener, answers
-	return c
-}
-
-// WithOutcomes wires the store that can read the final answer of a run that
-// began in a channel. Separate from With because opening and refusing asks can
-// work without it; only the success path needs to read content back.
-func (c *Consumer) WithOutcomes(outcomes Outcomes, content engine.ContentStore) *Consumer {
-	c.outcomes, c.content = outcomes, content
-	return c
-}
-
-// WithThreadContext wires optional retrieval of evidence from a channel
-// thread. Optional because most conversations do not ask for it; explicit
-// because reading surrounding Slack text is a different decision from allowing
-// a mention to start a run.
-func (c *Consumer) WithThreadContext(policy ThreadContextPolicy, reader ThreadReader) *Consumer {
-	c.threadPolicy, c.threads = policy, reader
-	return c
-}
-
-// WithAttachments wires optional reading of the files that come with an ask.
-// Optional and explicit for the same reason as the thread context: reading a
-// person's files is a decision of its own, made per conversation.
-func (c *Consumer) WithAttachments(policy AttachmentPolicy, reader AttachmentReader) *Consumer {
-	c.attachPolicy, c.attachments = policy, reader
-	return c
-}
-
-// Binding wires who a channel account speaks for.
-//
-// A run acts on somebody's behalf, and an ask from an account nobody bound
-// speaks for nobody: refused, and refused by name, because "something went
-// wrong" would send an operator to debug a platform working exactly as
-// intended.
-func (c *Consumer) Binding(
-	f func(ctx context.Context, channel, account string) (domain.UserID, bool, error),
-) *Consumer {
-	c.bindings = f
-	return c
-}
-
-// ErrNotWired means a consumer is missing something it cannot work without.
-//
-// Reported rather than left to panic in a worker sweep. A nil dereference in a
-// background loop is a crash with a stack trace pointing at the line that
-// found the gap, not at the wiring that left it.
-var ErrNotWired = errors.New("channel: the consumer is missing a dependency")
 
 // Sweep opens what has arrived, and answers what it cannot.
 func (c *Consumer) Sweep(ctx context.Context, lease time.Duration, limit int) (int, error) {
@@ -201,7 +146,9 @@ func (c *Consumer) handle(ctx context.Context, claimed Claimed) (opened bool, er
 		// when what happened is that a database was away.
 		return false, err
 	case refusal.Why != "":
-		return false, c.decline(ctx, claimed, refusal)
+		// Not always nothing: a run another worker opened under this ask's key makes it
+		// that run's, and an opening is counted as one wherever it was recorded.
+		return c.decline(ctx, claimed, refusal)
 	}
 	if err := c.inbox.Opened(ctx, claimed, string(run), c.clock()); err != nil {
 		// The run exists and the inbox does not know. Reported rather than
@@ -211,23 +158,6 @@ func (c *Consumer) handle(ctx context.Context, claimed Claimed) (opened bool, er
 		return false, err
 	}
 	return true, nil
-}
-
-/*
-decline records why an ask became nothing. Saying it is separate work.
-
-Both orderings of "record" and "reply" are wrong, which is what took three
-attempts to see. Record first and a driver failure closes the ask with nobody
-told. Reply first and the message goes out before ownership is proven, so a
-worker whose lease lapsed posts a refusal the worker that replaced it posts
-again — the duplicated attention the claim exists to prevent, one step earlier.
-
-So this does the half that proves ownership, and leaves a debt. The debt is
-claimed and delivered on its own, which is the only arrangement where neither
-rule has to give.
-*/
-func (c *Consumer) decline(ctx context.Context, a Claimed, r Refusal) error {
-	return c.inbox.Refused(ctx, a, r, c.clock())
 }
 
 /*
@@ -355,49 +285,4 @@ func AskKey(a Arrival) string {
 		fmt.Fprintf(sum, "%d:%s", len(part), part)
 	}
 	return "channel:" + hex.EncodeToString(sum.Sum(nil)[:16])
-}
-
-// wired names what is missing, all of it, rather than failing on the first gap.
-//
-// An operator fixing configuration one error at a time is an operator
-// restarting a worker five times to learn five things.
-func (c *Consumer) wired() error {
-	missing := []string{}
-	for name, present := range map[string]bool{
-		"an inbox":            c.inbox != nil,
-		"a conversation map":  c.mapping != nil,
-		"a published listing": c.published != nil,
-		"a willingness check": c.willing != nil,
-		"a subject resolver":  c.subjects != nil,
-		"an opener":           c.opener != nil,
-		"a way to answer":     c.answers != nil,
-		"an account binding":  c.bindings != nil,
-	} {
-		if !present {
-			missing = append(missing, name)
-		}
-	}
-	if len(missing) == 0 {
-		return nil
-	}
-	sort.Strings(missing)
-	return fmt.Errorf("%w: %s", ErrNotWired, strings.Join(missing, ", "))
-}
-
-func (c *Consumer) wiredForFinishedAnswers() error {
-	if err := c.wired(); err != nil {
-		return err
-	}
-	missing := []string{}
-	if c.outcomes == nil {
-		missing = append(missing, "a finished-run reader")
-	}
-	if c.content == nil {
-		missing = append(missing, "a content store")
-	}
-	if len(missing) == 0 {
-		return nil
-	}
-	sort.Strings(missing)
-	return fmt.Errorf("%w: %s", ErrNotWired, strings.Join(missing, ", "))
 }

@@ -55,6 +55,9 @@ var mention = regexp.MustCompile(`<@[A-Z0-9]+>`)
 type Startable struct {
 	ID   domain.AgentID
 	Name string
+	// Scope is where the agent lives, which is where starting it is judged
+	// (NT-026): a company's conversation reaches several areas' agents.
+	Scope domain.Scope
 }
 
 // Ask is a message read as a request: who it is for, and what was said.

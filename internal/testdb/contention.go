@@ -45,6 +45,18 @@ type Contention struct {
 // must already be migrated.
 func NewContention(t testing.TB, writers int) *Contention {
 	t.Helper()
+	return newContention(t, writers, "")
+}
+
+// NewContentionAt is NewContention with the writers' transactions at isolation by default,
+// as a database whose default was changed would give them: "repeatable read", say.
+func NewContentionAt(t testing.TB, writers int, isolation string) *Contention {
+	t.Helper()
+	return newContention(t, writers, isolation)
+}
+
+func newContention(t testing.TB, writers int, isolation string) *Contention {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), contentionWait)
 	defer cancel()
 	dsn := Required(t)
@@ -61,6 +73,9 @@ func NewContention(t testing.TB, writers int) *Contention {
 	}
 	config.MaxConns = int32(writers)
 	config.ConnConfig.RuntimeParams["application_name"] = application
+	if isolation != "" {
+		config.ConnConfig.RuntimeParams["default_transaction_isolation"] = isolation
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		t.Fatalf("connect the writers: %v", err)

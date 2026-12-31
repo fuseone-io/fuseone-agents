@@ -6,27 +6,12 @@ package ledger
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/fuseone/agents/internal/domain"
-)
-
-var (
-	// ErrSeqConflict means another writer already claimed that sequence
-	// number. It is the in-memory equivalent of the primary key violation on
-	// run_steps, and it is how single-writer is enforced (PRD NF-15).
-	ErrSeqConflict = errors.New("ledger: sequence already claimed by another writer")
-	// ErrIdemConflict means the same idempotency key was already recorded.
-	// It wraps the domain sentinel so a consumer above the stores can match
-	// it without importing this package.
-	ErrIdemConflict = fmt.Errorf("ledger: idempotency key already used: %w", domain.ErrIdemConflict)
-
-	ErrNotFound = domain.ErrRunNotFound
 )
 
 // Memory is an in-memory ledger used by tests and by single-node development.
@@ -38,6 +23,8 @@ type Memory struct {
 	mu    sync.RWMutex
 	runs  map[domain.RunID][]domain.Step
 	idems map[string]struct{}
+	// closed are the keys a refusal closed (NT-026), which no opening may take.
+	closed map[string]struct{}
 
 	// Worker coordination, mirroring the columns migration 0003 adds.
 	leases        map[domain.RunID]leaseState
@@ -65,6 +52,7 @@ func NewMemory() *Memory {
 	return &Memory{
 		runs:          make(map[domain.RunID][]domain.Step),
 		idems:         make(map[string]struct{}),
+		closed:        make(map[string]struct{}),
 		leases:        make(map[domain.RunID]leaseState),
 		owners:        make(map[domain.RunID]string),
 		lastError:     make(map[domain.RunID]string),
@@ -186,6 +174,11 @@ func (m *Memory) sealLocked(epoch *int64, expect *domain.StepRef, s domain.Step)
 	// head — which is the answer worth giving, because it says the run moved
 	// on rather than that this exact write happened before.
 	if err := headIs(expect, prev); err != nil {
+		return domain.Step{}, err
+	}
+	// A closed key before a used one, as Postgres meets them: the trigger that
+	// refuses a closed key fires before the step's row is checked for its key.
+	if err := m.openableLocked(s); err != nil {
 		return domain.Step{}, err
 	}
 	if s.IdemKey != "" {

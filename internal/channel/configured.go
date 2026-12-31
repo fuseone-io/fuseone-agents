@@ -404,8 +404,10 @@ type conversationValue struct {
 	// FormattedAnswers is presentation, outbound like the two above.
 	FormattedAnswers bool             `json:"formattedAnswers,omitempty"`
 	AllowedMentions  []AllowedMention `json:"allowedMentions,omitempty"`
-	Wants            []Event          `json:"wants,omitempty"`
-	Ticket           *TicketRule      `json:"ticket,omitempty"`
+	// Askers restrict who may start a run here from a mention (NT-026).
+	Askers []domain.UserID `json:"askers,omitempty"`
+	Wants  []Event         `json:"wants,omitempty"`
+	Ticket *TicketRule     `json:"ticket,omitempty"`
 }
 
 // Configured reads channels and conversations from the administration area.

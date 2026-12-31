@@ -3552,6 +3552,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/conversation-askers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may be named to ask in a conversation
+         * @description The people who may be put on a conversation's list of who may ask:
+         *     if the conversation names its agent, those who may start that agent;
+         *     if not, those who may start an agent in its scope, a scope above it
+         *     or an area inside it. The same rule a save checks the people it adds
+         *     against, so the picker offers who the save accepts.
+         *
+         *     Id and display name and nothing else: picking somebody needs their
+         *     name, not the directory. Authorised as a save there is: the right to
+         *     configure a conversation in the scope asked about, and for the
+         *     installation the authority over every company too. A scope no
+         *     conversation can be saved for is refused before anybody is read.
+         */
+        get: operations["listEligibleAskers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/channels/{name}/conversations/{conversation}": {
         parameters: {
             query?: never;
@@ -6624,6 +6654,19 @@ export interface components {
              *     when it may mention nobody.
              */
             allowedMentions?: components["schemas"]["AllowedMention"][];
+            /**
+             * @description The platform users who may start a run here by mentioning the bot,
+             *     given only to whoever may configure this conversation. Absent when
+             *     the list is open or when the reader may not see it: read
+             *     restrictedAskers to tell the two apart.
+             */
+            askers?: string[];
+            /**
+             * @description True when only the people on a list may start a run here by
+             *     mentioning the bot, whether or not the reader is shown the list.
+             *     Absent when anybody linked who may start its agent may ask.
+             */
+            restrictedAskers?: boolean;
             ticket?: components["schemas"]["TicketRule"];
             sources?: string[];
             agent?: string;
@@ -13640,6 +13683,38 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listEligibleAskers: {
+        parameters: {
+            query: {
+                company: string;
+                area?: components["parameters"]["Area"];
+                /** @description The agent the conversation starts, when it names one. */
+                agent?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who may be named there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            display: string;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     putConversation: {
         parameters: {
             query?: never;
@@ -13734,6 +13809,19 @@ export interface operations {
                      *     watched messages, or is told about finished runs.
                      */
                     allowedMentions?: components["schemas"]["AllowedMention"][];
+                    /**
+                     * @description The platform users who may start a run here by mentioning
+                     *     the bot. It restricts and never grants: a person on it
+                     *     still needs a linked account and permission to start the
+                     *     agent. Left out, the stored list is kept; an empty list
+                     *     opens the conversation to anybody linked who may start its
+                     *     agent. A person added must be able to start this
+                     *     conversation's agent, or, with no agent named, one it can
+                     *     reach; an entry already stored is kept as it is. A list
+                     *     whose every entry is blank is refused. Watched messages and
+                     *     tickets do not read it.
+                     */
+                    askers?: string[];
                     ticket?: components["schemas"]["TicketRule"];
                     /** @description Which events reach it. Empty means the defaults, which are parked, failed and drifted — a conversation that hears every run finish is one people mute, and an agent that quietly stopped working is the one notice nobody thinks to ask for. Sending the field is choosing: the console always does, so a conversation configured there hears what was ticked and nothing else. notice is a room that receives what agents choose to tell it with $fuseone.notify (NT-022); it is never a default, and a room that wants only notice hears about no run. */
                     wants?: ("parked" | "failed" | "finished" | "drifted" | "notice")[];

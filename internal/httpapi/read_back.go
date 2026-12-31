@@ -149,7 +149,8 @@ func (s *Server) GetChannel(ctx context.Context, req openapi.GetChannelRequestOb
 	if err != nil {
 		return nil, fmt.Errorf("get channel: %w", err)
 	}
-	out := channelFrom(found, bound, nil)
+	reader, _ := auth.PrincipalFrom(ctx)
+	out := channelFrom(reader, found, bound, nil)
 	kind, where := channelAt(found)
 	withChannelScope(&out, kind, where)
 	out.Editable = ptr(true)

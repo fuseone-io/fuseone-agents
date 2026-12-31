@@ -235,7 +235,8 @@ the row from the fields it knows (`conversationRows` in
   mention arrives, and drops the field when it saves the conversation. So once
   somebody fills a list, the installation must not roll back below the release
   that introduced it. That release is a floor, stated in the CHANGELOG's
-  Upgrade notes. Before that, rolling back loses nothing.
+  Upgrade notes. Before that, rolling back loses no conversation
+  configuration.
 
 The permission check has no stored state. A rollback removes it and Slack
 starts taking requests from bound people without `run:trigger` again, which is
@@ -245,8 +246,10 @@ today's behaviour.
 older binaries to them: an old worker cannot open a key a new worker closed. An
 old worker refuses without closing, so while replicas of both versions run it
 can still refuse an ask a new worker opened, which is today's behaviour in that
-window. After a rollback the trigger stays and keeps refusing closed keys; no
-binary writes new ones. Neither needs a floor.
+window. After a rollback the trigger stays and keeps a closed key from opening
+a run, and no binary writes new ones. An old worker reads that refusal as a
+sequence conflict, so a redelivery of a closed ask stays pending and is retried
+rather than settled. Neither needs a floor.
 
 ## Rollout
 

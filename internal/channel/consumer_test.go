@@ -13,6 +13,8 @@ import (
 
 	"github.com/fuseone/agents/internal/channel"
 	"github.com/fuseone/agents/internal/domain"
+	"github.com/fuseone/agents/internal/ledger"
+	"github.com/fuseone/agents/internal/testdb"
 )
 
 /*
@@ -225,7 +227,7 @@ func TestSweep_aMentionNamingAnotherAgent_isRefusedInABoundConversation(t *testi
 	c, parts := consumerWith(t, "<@U07BOT> reconciliation fecha o mês", func(p *consumerParts) {
 		p.scopes.agent = "triagem"
 		p.published = append(p.published,
-			domain.AgentSummary{ID: "reconciliation", VersionID: "v1", Name: "Reconciliation"})
+			domain.AgentSummary{ID: "reconciliation", VersionID: "v1", Name: "Reconciliation", Scope: ops})
 	})
 
 	if _, err := c.Sweep(t.Context(), time.Minute, 10); err != nil {
@@ -273,7 +275,7 @@ func TestSweep_aMentionNamingTheBoundAgent_startsItWithoutTheName(t *testing.T) 
 func TestSweep_anUnboundConversation_stillStartsAnyAgentTheScopePublishes(t *testing.T) {
 	c, parts := consumerWith(t, "<@U07BOT> reconciliation fecha o mês", func(p *consumerParts) {
 		p.published = append(p.published,
-			domain.AgentSummary{ID: "reconciliation", VersionID: "v1", Name: "Reconciliation"})
+			domain.AgentSummary{ID: "reconciliation", VersionID: "v1", Name: "Reconciliation", Scope: ops})
 	})
 
 	opened, err := c.Sweep(t.Context(), time.Minute, 10)
@@ -750,6 +752,11 @@ type consumerParts struct {
 	bound        bool
 	bindErr      error
 	willing      bool
+	// asker is who the bound account is now, with what they hold (NT-026).
+	asker    domain.Principal
+	askerErr error
+	// logs is where the consumer writes; nowhere unless a test reads it.
+	logs io.Writer
 }
 
 func consumerFor(t *testing.T, said string) (*channel.Consumer, *consumerParts) {
@@ -775,10 +782,11 @@ func consumerWith(
 		opener:       &openerSpy{},
 		answers:      &answerSpy{},
 		published: []domain.AgentSummary{
-			{ID: "triagem", VersionID: "v1", Name: "Triagem de chamados"},
+			{ID: "triagem", VersionID: "v1", Name: "Triagem de chamados", Scope: ops},
 		},
 		bound:   true,
 		willing: true,
+		asker:   askerHolding(domain.RoleAuthor, ops),
 		arrival: channel.Arrival{
 			// A delivery id and a message id that are not the same string,
 			// because in a real channel they never are. They were, in the
@@ -794,14 +802,19 @@ func consumerWith(
 		tweak(p)
 	}
 	reseed(t, p)
+	if p.logs == nil {
+		p.logs = io.Discard
+	}
 
-	c := channel.NewConsumer(p.inbox, "worker-1", slog.New(slog.NewTextHandler(io.Discard, nil))).
+	c := channel.NewConsumer(p.inbox, "worker-1", slog.New(slog.NewTextHandler(p.logs, nil))).
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
-		})
+		}).
+		WithDirectory(p).
+		WithKeys(ledger.NewPostgres(testdb.Pool(t)))
 	return c, p
 }
 
@@ -816,7 +829,9 @@ func consumerLike(t *testing.T, p *consumerParts, owner string) *channel.Consume
 		WithAttachments(p.attachPolicy, p.attachments).
 		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
-		})
+		}).
+		WithDirectory(p).
+		WithKeys(ledger.NewPostgres(testdb.Pool(t)))
 }
 
 func reseed(t *testing.T, p *consumerParts) {
@@ -831,6 +846,23 @@ func (p *consumerParts) List(context.Context, domain.Scope, bool) ([]domain.Agen
 	return p.published, p.publishedErr
 }
 
+func (p *consumerParts) PrincipalByID(_ context.Context, id domain.UserID) (domain.Principal, error) {
+	who := p.asker
+	who.ID = id
+	return who, p.askerErr
+}
+
+// ops is the area every fixture lives in unless a test says otherwise.
+var ops = domain.Scope{Company: "acme", Area: "ops"}
+
+// askerHolding is a person with one role in one scope.
+func askerHolding(role domain.Role, scope domain.Scope) domain.Principal {
+	return domain.Principal{
+		Kind:   domain.PrincipalUser,
+		Grants: []domain.Grant{{Role: role, Scope: scope}},
+	}
+}
+
 func (p *consumerParts) StartableFromConversation(
 	context.Context, domain.AgentID, domain.VersionID,
 ) (bool, error) {
@@ -838,16 +870,18 @@ func (p *consumerParts) StartableFromConversation(
 }
 
 type conversationStub struct {
-	scope domain.Scope
-	agent domain.AgentID
-	mode  string
-	err   error
+	scope  domain.Scope
+	agent  domain.AgentID
+	mode   string
+	askers []domain.UserID
+	err    error
 }
 
 func (s *conversationStub) Resolve(context.Context, channel.Via, string) (channel.Mapped, error) {
 	return channel.Mapped{
 		Scope: s.scope, Agent: s.agent,
-		Mode: channel.ConversationMode(s.mode),
+		Mode:   channel.ConversationMode(s.mode),
+		Askers: s.askers,
 	}, s.err
 }
 

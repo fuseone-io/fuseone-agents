@@ -30,6 +30,53 @@ field" is a commit message.
 
 ## [Unreleased]
 
+Starting a run by mentioning the bot needs the right to start the agent, and a conversation can
+take requests only from the people its administrators name (NT-026, core and API; the console
+comes next). Migration 0135. Once a conversation has a list of who may ask, this release is the
+rollback floor.
+
+### Upgrade notes
+
+- **A mention needs `run:trigger` where the agent lives.** A linked person who holds only
+  Approver or Auditor there is refused with `no_run_trigger` and told to ask an administrator of
+  the agent's area. Before upgrading, find who starts runs from Slack without Author, Curator or
+  Admin in the agent's area, and decide whether to grant one. No role carries `run:trigger`
+  alone: Author, the narrowest, also publishes agents and cancels runs in that area.
+- **Upgrade every replica before anybody fills a list.** A replica still on the previous release
+  ignores the list for the mentions it handles.
+- **Do not roll back below this release once a conversation has a list of who may ask.** The
+  previous release ignores the list when a mention arrives and drops it the next time it saves
+  the conversation, which opens the conversation to everybody linked. Before a list is filled,
+  rolling back loses no conversation configuration. It removes the permission check, so linked
+  people without `run:trigger` can start runs again. Migration 0135 remains in place and
+  prevents a previously closed ask from opening a run. An older worker may leave such a
+  redelivery pending and retry it.
+
+### Added
+
+- A conversation can take requests only from a list of people (`askers` on the conversation,
+  administration API). It restricts and never grants: a person on it still needs a linked account
+  and `run:trigger`. Anybody else linked who holds `run:trigger` is refused with `not_an_asker`,
+  and the reply names neither the list nor the people on it; without it, the refusal is
+  `no_run_trigger`. Left out of a save, the list is kept; an empty list clears it; a list of
+  only blank entries is refused. A person added must be able to start the conversation's agent
+  or, with none named, an agent the conversation reaches.
+- `GET /admin/conversation-askers` lists who may be named in a conversation, by id and display
+  name, to whoever may save a conversation there.
+- A conversation in the channel listing says `restrictedAskers` when it has a list. The people
+  on it are shown only to whoever may change the conversation, so an area does not see the list
+  of a company room it inherits.
+
+### Changed
+
+- Each ask has one outcome. A refused ask stays refused when Slack delivers it again or another
+  worker picks it up. A redelivery while the original is still kept keeps its original reason;
+  one after retention, or a second worker racing the first, is settled as `duplicate`, with no
+  reply.
+- When an agent will not start, the person reads a fixed sentence asking them to contact an
+  administrator of its area, and the worker's log records a fixed reason code, not the stop's
+  text.
+
 ## [0.170.0] — 2026-12-20
 
 Security updates of the tooling that builds and tests the console; the console it builds is

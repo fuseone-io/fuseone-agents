@@ -79,6 +79,9 @@ func (o *Opener) Open(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 	published := opening.summary
+	if err := judgedWhereItOpens(req, published); err != nil {
+		return Result{}, err
+	}
 	if violation, blocked := req.Labels.ScopeBoundaryViolation(published.Scope); blocked {
 		return Result{}, fmt.Errorf("trigger: %w", violation)
 	}
@@ -242,4 +245,15 @@ func newRunID(agent domain.AgentID, at time.Time, key string) domain.RunID {
 	sum := sha256.Sum256([]byte(key))
 	return domain.RunID(fmt.Sprintf(
 		"run_%s_%d_%s", agent, at.UnixMilli(), hex.EncodeToString(sum[:4])))
+}
+
+// judgedWhereItOpens refuses a version pinned outside the scope the caller judged the
+// request in. After the key, so a retry still names the run it opened; on the version
+// pinned, so what is checked is what run_started records.
+func judgedWhereItOpens(req Request, published domain.AgentSummary) error {
+	if req.JudgedIn == nil || published.Scope == *req.JudgedIn {
+		return nil
+	}
+	return fmt.Errorf("%w: %s is in %s, judged in %s",
+		ErrOutsideJudgedScope, published.ID, published.Scope, *req.JudgedIn)
 }

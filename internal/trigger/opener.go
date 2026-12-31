@@ -85,6 +85,10 @@ var (
 	// ErrDraft means the agent has not been let out of Draft. It can be
 	// simulated, which is how it earns its way out (PRD FU-10).
 	ErrDraft = errors.New("trigger: the agent is still a draft")
+	// ErrOutsideJudgedScope means the version that would open lives in a
+	// scope other than the one the caller judged the request in: the agent
+	// moved after the caller looked.
+	ErrOutsideJudgedScope = errors.New("trigger: the agent's current version is not where the request was judged")
 )
 
 // Opener turns an intention into a run.
