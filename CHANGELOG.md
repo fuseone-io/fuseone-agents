@@ -38,6 +38,8 @@ field" is a commit message.
   conversations and never both; and a link in a conversation needs the conversation and goes with
   it. Three tables keep this (`channel_account_holders`, `channel_conversation_names`,
   `channel_conversation_binding_names`), filled from the links and conversations already stored.
+  The migration locks `settings` against writes while it fills them, so a writer of the previous
+  version waits for it, or it for them, for as long as the fill takes.
 - **Who may ask here is gone.** A console from 0.172.0 that sends a list of who may ask in a
   conversation is refused with a 400 saying so, and nothing is saved; an empty list is accepted.
   A list stored by 0.171.0 or 0.172.0 is no longer applied: before upgrading, check that no
@@ -64,6 +66,11 @@ field" is a commit message.
   read the directory, which is answered at the installation only. It now offers the people who may
   be linked on that connection, and says so when they cannot be read.
 - Two people of one name are told apart by their id in that picker.
+- A link names somebody the picker would offer: an enabled person. On the installation's connection
+  an id that named nobody, or a disabled person or a service account, was linked and answered with
+  success; it is refused now. A person with no role there may still be linked.
+- The console no longer sends a link for a person chosen before the picker failed to read again
+  and hid.
 - Linking on a company's or an area's connection no longer asks the pool for a second connection
   while its transaction holds one; with the pool spent, it could wait out its deadline.
 
