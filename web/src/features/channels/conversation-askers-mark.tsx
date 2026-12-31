@@ -14,7 +14,7 @@ export function ConversationAskersMark({ conversation }: { conversation: Convers
   const { t } = useTranslation();
   if (!conversation.restrictedAskers) return null;
   return (
-    <Badge variant="outline" className="ml-2 text-2xs">
+    <Badge variant="outline" className="mt-1 text-2xs">
       {conversation.askers
         ? t("channels.askersRestrictedCount", { count: conversation.askers.length })
         : t("channels.askersRestricted")}

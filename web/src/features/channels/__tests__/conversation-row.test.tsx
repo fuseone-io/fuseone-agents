@@ -152,6 +152,8 @@ describe("a conversation only some people may ask in", () => {
     renderRow({ restrictedAskers: true, askers: ["usr_ana", "usr_bob"] });
 
     expect(screen.getByText("Restrito · 2 pessoas")).toBeInTheDocument();
+    // On its own line: inside the truncated mode a narrow table clipped it.
+    expect(screen.getByText("Restrito · 2 pessoas").closest(".truncate")).toBeNull();
   });
 
   it("shows the mark alone to anybody else", () => {

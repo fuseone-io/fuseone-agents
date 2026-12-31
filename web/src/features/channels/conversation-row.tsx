@@ -71,8 +71,10 @@ export function ConversationRow({
       <TableCell>
         <EventBadges wants={conversation.wants ?? [...EVENTS_BY_DEFAULT]} />
       </TableCell>
-      <TableCell className="truncate text-xs">
-        {mode}
+      <TableCell className="text-xs">
+        {/* The mark on its own line: after the mode, inside the truncated
+            text, a narrow table clipped it away. */}
+        <p className="truncate">{mode}</p>
         <ConversationAskersMark conversation={conversation} />
       </TableCell>
       <TableCell className="truncate text-xs text-muted-foreground">
