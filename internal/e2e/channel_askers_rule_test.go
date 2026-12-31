@@ -13,17 +13,18 @@ import (
 )
 
 /*
-A company's conversation with no agent of its own (NT-026). Ana is an Author in CX only. She
-is eligible to be named, because she may start an agent the conversation reaches; once named
-she starts CX's agent and is refused Finance's with no_run_trigger. Somebody the directory
-does not know is not eligible. The rule, the directory and the catalogue are the real ones.
+A company's conversation with no agent of its own (NT-026, Revision 1). Ana is an Author in CX
+only. She is eligible to be named, because she is one of the company's people; once named she
+starts CX's agent and Finance's alike, since asking needs no role where the agent lives.
+Somebody the directory does not know is not eligible. The rule, the directory and the
+catalogue are the real ones.
 */
-func TestAsk_aCompanyConversation_namesAnAreaAuthorWhoStartsOnlyTheirArea(t *testing.T) {
+func TestAsk_aCompanyConversation_namesAnAreaAuthorWhoStartsEveryAreasAgent(t *testing.T) {
 	ctx := t.Context()
 	c := aConversation(t)
 	mapToTheCompany(t, c)
 	publishBillingInFinance(t, c)
-	c.channels.WithAskers(admin.NewAskerRule(auth.NewPostgres(c.pool), c.registry))
+	c.channels.WithAskers(admin.NewAskerRule(auth.NewPostgres(c.pool)))
 
 	room := func(askers ...domain.UserID) admin.Conversation {
 		return admin.Conversation{
@@ -39,7 +40,7 @@ func TestAsk_aCompanyConversation_namesAnAreaAuthorWhoStartsOnlyTheirArea(t *tes
 
 	for event, want := range map[string]string{
 		"EvHelper":  "",
-		"EvBilling": "no_run_trigger",
+		"EvBilling": "",
 	} {
 		agent := strings.ToLower(strings.TrimPrefix(event, "Ev"))
 		c.mention(t, event, "<@U0BOT> "+agent+" look at the queue")

@@ -10,7 +10,6 @@ import (
 	"github.com/fuseone/agents/internal/auth"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/settings"
-	"github.com/fuseone/agents/internal/spec"
 	"github.com/fuseone/agents/internal/testdb"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,7 +38,7 @@ func TestPutConversation_savesQueuedOnTheLock_judgeTheirAskersWithoutAnotherConn
 			t.Cleanup(p.Close)
 			store := settings.NewStore(p, testVault(t))
 			slackConnection(t, store, "acme-slack")
-			ch := admin.NewChannels(p, store, onlySlack{}).WithAskers(admin.NewAskerRule(auth.NewPostgres(p), spec.NewRegistry(p)))
+			ch := admin.NewChannels(p, store, onlySlack{}).WithAskers(admin.NewAskerRule(auth.NewPostgres(p)))
 			if _, err := p.Exec(t.Context(), `
                 insert into principals (principal_id,kind,display) values ('usr_queued','user','Reviewer');
                 insert into role_grants (principal_id,company_id,area_id,role) values ('usr_queued','acme','ops','author')

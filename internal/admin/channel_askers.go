@@ -20,9 +20,9 @@ out, must not reopen a conversation somebody closed. Entries are never dropped h
 one for somebody disabled admits nobody at the ask, and stays until somebody removes it.
 */
 
-// ErrIneligibleAsker means a person added to the list could not start the agents the
-// conversation starts.
-var ErrIneligibleAsker = errors.New("admin: a person added to who may ask here may not start its agents")
+// ErrIneligibleAsker means a person added to the list is not one of the conversation's
+// people: no enabled person holding a role in its scope, above it or in an area inside it.
+var ErrIneligibleAsker = errors.New("admin: a person added to who may ask here holds no role where the conversation is")
 
 // ErrBlankAskers means a list held entries and every one was blank. Only a list saved empty
 // is empty; this one is a mistake, and reading it as empty would reopen the conversation.
