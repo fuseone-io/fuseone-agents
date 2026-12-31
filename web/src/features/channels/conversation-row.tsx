@@ -16,6 +16,7 @@ import {
   EVENTS_BY_DEFAULT,
   knownEvent,
 } from "@/features/channels/conversation-form-model";
+import { ConversationAskersMark } from "@/features/channels/conversation-askers-mark";
 import { conversationModeText } from "@/features/channels/conversation-mode-text";
 import { configuresConversation } from "@/features/channels/conversation-scope-options";
 import { useMe } from "@/features/session/api";
@@ -70,7 +71,10 @@ export function ConversationRow({
       <TableCell>
         <EventBadges wants={conversation.wants ?? [...EVENTS_BY_DEFAULT]} />
       </TableCell>
-      <TableCell className="truncate text-xs">{mode}</TableCell>
+      <TableCell className="truncate text-xs">
+        {mode}
+        <ConversationAskersMark conversation={conversation} />
+      </TableCell>
       <TableCell className="truncate text-xs text-muted-foreground">
         {conversation.enabled ? t("channels.notTracked") : t("common.disabled")}
       </TableCell>
