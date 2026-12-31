@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { askerName } from "@/features/channels/asker-names";
 import { problemMessage } from "@/lib/api/problem-message";
 
 type Person = { id: string; display: string };
@@ -16,15 +17,18 @@ type Person = { id: string; display: string };
 export function ConversationAskersList({
   people,
   askers,
+  unread,
   onRemove,
 }: {
   people: { data?: { items: Person[] }; isError: boolean; isFetching: boolean; error: unknown; refetch: () => unknown };
   askers: string[];
+  unread: boolean;
   onRemove: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  if (unread) return <p className="text-xs text-warning">{t("channels.askersUnread")}</p>;
   if (people.isError) return <ListUnread error={people.error} fetching={people.isFetching} retry={people.refetch} />;
-  if (!people.data) return <Skeleton className="h-5 w-48" />;
+  if (!people.data || people.isFetching) return <Skeleton className="h-5 w-48" />;
   if (askers.length === 0) {
     return <p className="text-xs text-muted-foreground">{t("channels.askersAnybody")}</p>;
   }
@@ -35,7 +39,7 @@ export function ConversationAskersList({
         const person = offered.find((one) => one.id === id);
         // The identifier where the picker cannot name somebody: showing nothing
         // would make the list look shorter than it is.
-        const name = person?.display || id;
+        const name = askerName(offered, id);
         return (
           <Badge key={id} variant="outline" className="gap-1">
             {name}

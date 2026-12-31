@@ -85,10 +85,19 @@ export function changedAskers(stored: readonly string[], now: readonly string[])
   return before.size !== after.size || [...after].some((id) => !before.has(id));
 }
 
+/*
+unreadAskers answers whether a conversation restricts who may ask without this
+editor having been given the list. That list is not an empty one: changing it
+from here would send only what was added and drop whoever was never shown.
+*/
+export function unreadAskers(stored: Pick<Conversation, "askers" | "restrictedAskers"> | undefined) {
+  return Boolean(stored?.restrictedAskers) && stored?.askers === undefined;
+}
+
 export function conversationInput(
   channel: string,
   values: ConversationValues,
-  storedAskers: readonly string[] = [],
+  stored?: Pick<Conversation, "askers" | "restrictedAskers">,
 ): ConversationInput {
   const [company = "", area = ""] = values.scope.split("/");
   const reportsOnly = values.scope === INSTALLATION_SCOPE;
@@ -116,7 +125,9 @@ export function conversationInput(
     // Never while the field is hidden: a room that starts nothing from a
     // mention, the installation among them, keeps its stored list as it is.
     askers:
-      startsFromMentions(mode) && changedAskers(storedAskers, values.askers)
+      startsFromMentions(mode) &&
+      !unreadAskers(stored) &&
+      changedAskers(stored?.askers ?? [], values.askers)
         ? values.askers
         : undefined,
     threadContext: startsFromMentions(mode) ? values.threadContext : false,

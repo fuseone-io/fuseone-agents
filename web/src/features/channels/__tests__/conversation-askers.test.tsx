@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationForm } from "@/features/channels/conversation-form";
+import { conversationDefaults, conversationInput } from "@/features/channels/conversation-form-state";
 import { setLocale } from "@/i18n";
 
 /*
@@ -245,5 +246,16 @@ describe("who may ask in a conversation", () => {
     renderForm();
 
     expect(await screen.findByRole("button", { name: /Tentar de novo/ })).toBeEnabled();
+  });
+
+  /*
+   * A list the editor opened without is never sent, whatever the values say:
+   * it would carry only what was added and drop whoever was never shown.
+   */
+  it("never sends a list the editor was not given", () => {
+    const stored = { id: "C-alerts", scope: { company: "acme", area: "devops" }, mode: "mentions" as const, enabled: true, restrictedAskers: true };
+    const values = { ...conversationDefaults(stored), askers: ["usr_bob"] };
+
+    expect(conversationInput("acme-slack", values, stored).askers).toBeUndefined();
   });
 });

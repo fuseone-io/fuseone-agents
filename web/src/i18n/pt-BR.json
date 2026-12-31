@@ -1079,6 +1079,8 @@
     "ticketPatternsPlaceholder": "\\bapi[ -]?key\\b\n\\bchave de api\\b",
     "unknownTicketRule": "Esta conversa usa uma regra de ticket que este console não conhece, provavelmente criada por uma versão mais nova. Ela continua valendo como está; atualize o console para editá-la.",
     "askers": "Quem pode pedir aqui",
+    "conversationTaken": "Esta conversa já está configurada nesta conexão. Edite-a pela lista.",
+    "askersUnread": "Esta conversa restringe quem pode pedir, e o editor abriu sem a lista. Feche e abra o editor de novo para mudar quem pode pedir aqui.",
     "askersAdd": "Adicionar uma pessoa",
     "askersAnybody": "Qualquer pessoa vinculada pode pedir aqui",
     "askersExplains": "Só as pessoas da lista podem iniciar um agente aqui mencionando o bot. A lista restringe e nunca concede: quem está nela ainda precisa de uma conta vinculada e ativa. Mensagens observadas e tickets não a leem. Vazia, qualquer pessoa vinculada pode pedir.",

@@ -113,9 +113,16 @@ export function ChannelsTab({ canAdd = true }: { canAdd?: boolean }) {
           }`}
           channel={conversationDialog.channel}
           conversation={conversationDialog.conversation}
+          taken={conversationIds(data?.items, conversationDialog.channel)}
           onClose={() => setConversationDialog(null)}
         />
       )}
     </>
   );
+}
+
+// The conversations a connection already has, as this read shows them: adding
+// one of them again would replace it rather than add one.
+function conversationIds(items: Channel[] | undefined, channel: string) {
+  return items?.find((one) => one.name === channel)?.conversations?.map((one) => one.id) ?? [];
 }

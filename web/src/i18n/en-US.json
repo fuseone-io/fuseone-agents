@@ -1079,6 +1079,8 @@
     "ticketPatternsPlaceholder": "\\bapi[ -]?key\\b\n\\bapi credential\\b",
     "unknownTicketRule": "This conversation uses a ticket rule this console does not know, probably written by a newer version. It remains in effect; update the console to edit it.",
     "askers": "Who may ask here",
+    "conversationTaken": "This conversation is already configured on this connection. Edit it from the list.",
+    "askersUnread": "This conversation restricts who may ask, and the editor opened without the list. Close and open the editor again to change who may ask here.",
     "askersAdd": "Add a person",
     "askersAnybody": "Anybody linked may ask here",
     "askersExplains": "Only the people listed can start an agent here by mentioning the bot. The list restricts and never grants: somebody on it still needs a linked, enabled account. Watched messages and tickets do not read it. Empty, anybody linked may ask.",
