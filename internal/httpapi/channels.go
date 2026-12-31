@@ -810,13 +810,16 @@ func (s *Server) BindChannelIdentity(
 	}
 	caller := callerOf(ctx)
 	var refused *openapi.ForbiddenApplicationProblemPlusJSONResponse
-
-	err := s.channels.BindIdentityIf(ctx, admin.ChannelIdentity{
+	allow, err := s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused)
+	if err != nil {
+		return nil, err
+	}
+	err = s.channels.BindIdentityIf(ctx, admin.ChannelIdentity{
 		Channel:   req.Name,
 		Account:   req.Account,
 		Principal: domain.UserID(req.Body.Principal),
 		Display:   s.displayOf(ctx, req.Body.Principal),
-	}, caller, s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused))
+	}, caller, allow)
 	if refused != nil {
 		return openapi.BindChannelIdentity403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
 	}

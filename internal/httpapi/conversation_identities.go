@@ -29,11 +29,15 @@ func (s *Server) BindConversationIdentity(
 		return nil, errNoAdministration
 	}
 	var refused *openapi.ForbiddenApplicationProblemPlusJSONResponse
-	err := s.channels.BindInConversation(ctx, admin.ConversationIdentity{
+	allow, err := s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused)
+	if err != nil {
+		return nil, err
+	}
+	err = s.channels.BindInConversation(ctx, admin.ConversationIdentity{
 		Channel: req.Name, Conversation: req.Conversation, Account: req.Account,
 		Principal: domain.UserID(req.Body.Principal),
 		Display:   s.displayOf(ctx, req.Body.Principal),
-	}, callerOf(ctx), s.bindingAllowed(ctx, domain.UserID(req.Body.Principal), &refused))
+	}, callerOf(ctx), allow)
 	if refused != nil {
 		return openapi.BindConversationIdentity403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
 	}
