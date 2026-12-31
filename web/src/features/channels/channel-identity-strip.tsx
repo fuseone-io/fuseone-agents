@@ -5,7 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BindablePersonSelect } from "@/features/channels/bindable-person-select";
-import { useBindIdentity, useUnbindIdentity } from "@/features/channels/api";
+import {
+  useBindIdentity,
+  useOfferedPerson,
+  useUnbindIdentity,
+} from "@/features/channels/api";
 import {
   IdentityChips,
   SeenAccounts,
@@ -29,6 +33,7 @@ export function ChannelIdentityStrip({
   const { t } = useTranslation();
   const [account, setAccount] = useState("");
   const [principal, setPrincipal] = useState("");
+  const offered = useOfferedPerson(channel, principal);
   const bind = useBindIdentity();
   const unbind = useUnbindIdentity();
 
@@ -97,7 +102,7 @@ export function ChannelIdentityStrip({
         <Button
           variant="outline"
           size="sm"
-          disabled={!account.trim() || !principal || bind.isPending}
+          disabled={!account.trim() || !offered || bind.isPending}
           onClick={() => void add()}
         >
           <Plus className="size-3.5" aria-hidden />

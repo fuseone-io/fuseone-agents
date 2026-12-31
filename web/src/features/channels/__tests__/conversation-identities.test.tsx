@@ -245,4 +245,38 @@ describe("linking an account inside one conversation", () => {
       await screen.findByText("Não foi possível ler quem pode ser vinculado."),
     ).toBeInTheDocument();
   });
+
+  /*
+   * The picker hides when its list fails to read again, and the person
+   * chosen before is no longer on screen: a link sent then would name
+   * somebody nobody sees.
+   */
+  it("does not link a person the failed picker no longer shows", async () => {
+    const requests: Request_[] = [];
+    stubApi(requests, [
+      { account: "U-OLD", principal: "usr_admin", display: "Security Admin", conversation: "C-sec" },
+    ]);
+    const user = userEvent.setup();
+    renderForm(conversation);
+    const here = await screen.findByRole("region", { name: "Contas vinculadas nesta conversa" });
+    await user.click(within(here).getByRole("combobox", { name: "Pessoa" }));
+    await user.click(await screen.findByRole("option", { name: "Lara" }));
+
+    failPeople();
+    await user.click(within(here).getByRole("button", { name: "Remover" }));
+    await screen.findByText("Não foi possível ler quem pode ser vinculado.");
+    await user.type(within(here).getByLabelText("Conta no canal"), "U-NEW");
+
+    expect(within(here).getByRole("button", { name: "Vincular" })).toBeDisabled();
+  });
 });
+
+// From here on the people cannot be read; everything else answers as before.
+function failPeople() {
+  const fetcher = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: Request) =>
+    input.url.includes("/bindable-people")
+      ? new Response("{}", { status: 503 })
+      : fetcher(input),
+  );
+}

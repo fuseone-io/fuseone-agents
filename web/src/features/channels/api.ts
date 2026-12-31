@@ -327,3 +327,17 @@ export function useBindablePeople(channel: string) {
       ),
   });
 }
+
+/**
+ * Whether the person chosen is one the picker shows now. A list that failed
+ * to read again keeps its last answer, and the picker hides: a choice made
+ * before is then nobody on screen, and no link names them.
+ */
+export function useOfferedPerson(channel: string, principal: string) {
+  const { data, error } = useBindablePeople(channel);
+  return (
+    !error &&
+    principal !== "" &&
+    (data?.items ?? []).some((one) => one.id === principal)
+  );
+}

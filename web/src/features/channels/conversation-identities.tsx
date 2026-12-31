@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { BindablePersonSelect } from "@/features/channels/bindable-person-select";
 import {
   useBindConversationIdentity,
+  useOfferedPerson,
   useChannels,
   useUnbindConversationIdentity,
 } from "@/features/channels/api";
@@ -31,6 +32,7 @@ export function ConversationIdentities({
   const headingId = useId();
   const [account, setAccount] = useState("");
   const [principal, setPrincipal] = useState("");
+  const offered = useOfferedPerson(channel, principal);
   const listed = useChannels().data?.items?.find((one) => one.name === channel);
   const identities =
     listed?.conversations?.find((one) => one.id === conversation)?.identities ??
@@ -101,7 +103,7 @@ export function ConversationIdentities({
           type="button"
           variant="outline"
           size="sm"
-          disabled={!account.trim() || !principal || bind.isPending}
+          disabled={!account.trim() || !offered || bind.isPending}
           onClick={() => void link()}
         >
           <Plus className="size-3.5" aria-hidden />
