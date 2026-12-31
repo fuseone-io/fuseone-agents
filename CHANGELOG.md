@@ -59,6 +59,10 @@ field" is a commit message.
   `identities` on each conversation in the channel list.
 - `GET /admin/channels/{name}/bindable-people`: the people a link on that connection may name,
   answered to whoever may link there.
+- A connection the channel list does not show the caller, a sibling area's, is answered by these
+  three routes as one that does not exist: the same 404, word for word. Removing a link from a
+  connection that no longer exists is done (204) for whoever has authority over the installation,
+  and the same 404 for anybody else.
 
 ### Fixed
 

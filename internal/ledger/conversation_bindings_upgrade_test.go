@@ -19,8 +19,9 @@ created would be one no binding could reference. So the fill waits for every wri
 settings and reads after them.
 */
 func TestMigrate_upgradeTo0136_withAnOlderWriterInFlight_leavesTheTablesTrue(t *testing.T) {
-	// The database's default too: under REPEATABLE READ the migration's first statement,
-	// the lock it waits on, would take the snapshot the fill reads.
+	// At either default: under REPEATABLE READ a transaction reads one snapshot, taken by
+	// its first statement that needs one. LOCK takes none, so the fill's is taken after the
+	// writers it waited for, and this is where a change to that order would show.
 	for name, isolation := range map[string]string{"read_committed": "read committed", "repeatable_read": "repeatable read"} {
 		t.Run(name, func(t *testing.T) {
 			upgradeWithAWriterInFlight(t, "ledger/upgrade_0136_"+name, isolation)
