@@ -16,6 +16,16 @@
 --
 --   a binding in a conversation has its conversation, and goes when the conversation goes.
 
+-- The tables below are filled from what is stored, then kept by triggers. A writer of the
+-- previous binary that commits between the two would change settings with nothing
+-- recording it, so the fill waits for every writer of settings, and the lock is held until
+-- the triggers are in place. The lock is what makes the fill read after them: LOCK takes
+-- no snapshot, so whatever the isolation the first snapshot is taken once it is granted.
+-- READ COMMITTED is asked for as well, so each statement reads what committed before it
+-- whatever the database's default; that is a second belt, not the one the test can see.
+set transaction isolation level read committed;
+lock table settings in share row exclusive mode;
+
 -- The key is the conversation's own key, then a slash, then the account. An account never
 -- holds a slash, so the last one ends the conversation's half.
 create or replace function conversation_identity_conversation(key text) returns text
@@ -25,11 +35,16 @@ language sql immutable as $$
 $$;
 
 -- The account a binding of either kind holds, named as the connection's binding names it:
--- connection, slash, account. A conversation's key starts with the connection's length.
+-- connection, slash, account. A conversation's key starts with the connection's length in
+-- bytes of UTF-8, as Go counts it, so the name is cut from the bytes: counted in
+-- characters, a name with an accent would be cut short and the account held under a name
+-- no binding on the connection has.
 create or replace function channel_binding_account(kind text, key text) returns text
 language sql immutable as $$
     select case when kind = 'channel_identity' then key
-                else substr(key, length(split_part(key, ':', 1)) + 2, split_part(key, ':', 1)::int)
+                else convert_from(substring(convert_to(key, 'UTF8')
+                                            from length(split_part(key, ':', 1)) + 2
+                                            for split_part(key, ':', 1)::int), 'UTF8')
                      || '/' || substr(key, length(key) - position('/' in reverse(key)) + 2) end
 $$;
 

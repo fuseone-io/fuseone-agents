@@ -196,3 +196,34 @@ func TestDeleteConversation_recordsWhoWithdrewItsBindings(t *testing.T) {
 		t.Fatalf("recorded by %q, %v; want the person who removed the room", by, err)
 	}
 }
+
+// A connection's key counts its name in bytes, as Go does. A name with an accent counted
+// in characters by the schema would hold the room's link under another account's name, and
+// the older writer would find the account free.
+func TestOldWriter_onAConnectionNamedWithAnAccent_isRefusedByTheDatabase(t *testing.T) {
+	pool := freshPool(t)
+	store := settings.NewStore(pool, nil)
+	aConnection(t, store, "produção")
+	channels := admin.NewChannels(pool, store, onlySlack{})
+	if err := channels.PutConversation(context.Background(), "produção", admin.Conversation{
+		ID: "C-sec", Enabled: true, Mode: "mentions", Wants: []string{"parked"},
+		Scope: domain.Scope{Company: "acme", Area: "platform"},
+	}, "usr_admin"); err != nil {
+		t.Fatalf("PutConversation: %v", err)
+	}
+	if err := channels.BindInConversation(context.Background(), admin.ConversationIdentity{
+		Channel: "produção", Conversation: "C-sec", Account: "U1", Principal: "usr_ana",
+	}, "usr_admin", nil); err != nil {
+		t.Fatalf("bind in C-sec: %v", err)
+	}
+
+	err := store.Put(context.Background(), settings.Setting{
+		ScopeKind: settings.ScopeInstallation, Kind: admin.KindChannelIdentity,
+		Name: "produção/U1", Enabled: true, UpdatedBy: "old",
+		Value: []byte(`{"channel":"produção","account":"U1","principal":"usr_bob"}`),
+	})
+
+	if err == nil {
+		t.Fatal("stored, want the database to refuse a second person for the account")
+	}
+}
