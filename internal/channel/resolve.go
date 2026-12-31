@@ -52,7 +52,7 @@ unbound account is refused whether or not a conversation would have chosen an
 agent for them.
 */
 func (c *Consumer) onBehalfOf(ctx context.Context, a Claimed) (domain.UserID, Refusal, error) {
-	asker, bound, err := c.bindings(ctx, a.Channel, a.AskedBy)
+	asker, bound, err := c.bindings(ctx, a.Channel, a.Conversation, a.AskedBy)
 	if err != nil {
 		// A store that was away is not an account nobody bound. Folded
 		// together, the refusal below would tell somebody their account is not

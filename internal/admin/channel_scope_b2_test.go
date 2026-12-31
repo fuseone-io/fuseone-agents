@@ -58,7 +58,7 @@ func TestBindIdentityIf_isJudgedWhereTheConnectionIsStored(t *testing.T) {
 	if err := channels.BindIdentityIf(ctx, id, "usr_x", refuse); !errors.Is(err, errNotYours) || judged != acmeCX {
 		t.Fatalf("BindIdentityIf = %v judged at %+v, want refused at acme/cx", err, judged)
 	}
-	if _, bound, _ := channels.PrincipalFor(ctx, "cx-slack", "U1"); bound {
+	if _, bound, _ := channels.PrincipalFor(ctx, "cx-slack", "C-any", "U1"); bound {
 		t.Fatal("a refused binding was stored")
 	}
 	if err := channels.BindIdentityIf(ctx, id, "usr_cx", nil); err != nil {
@@ -67,7 +67,7 @@ func TestBindIdentityIf_isJudgedWhereTheConnectionIsStored(t *testing.T) {
 	if err := channels.UnbindIdentityIf(ctx, "cx-slack", "U1", "usr_x", refuse); !errors.Is(err, errNotYours) || judged != acmeCX {
 		t.Fatalf("UnbindIdentityIf = %v judged at %+v, want refused at acme/cx", err, judged)
 	}
-	if _, bound, _ := channels.PrincipalFor(ctx, "cx-slack", "U1"); !bound {
+	if _, bound, _ := channels.PrincipalFor(ctx, "cx-slack", "C-any", "U1"); !bound {
 		t.Fatal("a refused unbinding removed the binding")
 	}
 }

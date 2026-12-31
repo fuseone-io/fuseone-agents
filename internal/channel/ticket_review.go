@@ -30,7 +30,7 @@ func (h *TicketHandler) correct(
 		// just wrote is a loop with a budget.
 		return handled("ticket_source_ignored"), nil
 	}
-	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Source.User)
+	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Conversation, arrival.Source.User)
 	if err != nil {
 		return TicketResult{}, fmt.Errorf("channel: resolve ticket reviewer: %w", err)
 	}

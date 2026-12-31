@@ -16,7 +16,7 @@ type TicketContent interface {
 }
 
 type TicketBindings interface {
-	PrincipalFor(context.Context, string, string) (domain.UserID, bool, error)
+	PrincipalFor(ctx context.Context, channel, conversation, account string) (domain.UserID, bool, error)
 }
 
 type TicketRuns interface {
@@ -124,7 +124,7 @@ func (h *TicketHandler) openRoot(ctx context.Context, arrival Claimed) (TicketRe
 	if arrival.Ticket.Marked {
 		return h.openMarked(ctx, arrival)
 	}
-	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Source.User)
+	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Conversation, arrival.Source.User)
 	if err != nil {
 		return TicketResult{}, fmt.Errorf("channel: resolve ticket requester: %w", err)
 	}
@@ -216,7 +216,7 @@ func (h *TicketHandler) handleReply(ctx context.Context, arrival Claimed) (Ticke
 	if !arrival.Source.Person() {
 		return handled("ticket_source_ignored"), nil
 	}
-	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Source.User)
+	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Conversation, arrival.Source.User)
 	if err != nil {
 		return TicketResult{}, fmt.Errorf("channel: resolve ticket reply author: %w", err)
 	}

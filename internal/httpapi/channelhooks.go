@@ -41,7 +41,7 @@ part of ours.
 // Bindings answers who a channel account speaks for, declared here by the
 // consumer.
 type Bindings interface {
-	PrincipalFor(ctx context.Context, channel, account string) (domain.UserID, bool, error)
+	PrincipalFor(ctx context.Context, channel, conversation, account string) (domain.UserID, bool, error)
 	Secrets(ctx context.Context, channel string) (channel.Held, bool)
 }
 
@@ -166,7 +166,7 @@ func (h *ChannelHooks) DecideClick(
 	ctx context.Context, via channel.Via, action slack.Interaction,
 ) slack.Answer {
 	name := via.Name
-	principalID, bound, err := h.bindings.PrincipalFor(ctx, name, action.User)
+	principalID, bound, err := h.bindings.PrincipalFor(ctx, name, action.ConversationID, action.User)
 	if err != nil {
 		// Neither "unbound" nor "the directory lost them": both are specific
 		// claims a failed lookup did not prove, and this message replaces the

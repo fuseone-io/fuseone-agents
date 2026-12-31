@@ -266,7 +266,7 @@ func TestBindAndUnbind_atOnce_leaveTheTrailAgreeingWithTheState(t *testing.T) {
 		}
 	}
 
-	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U-RACED")
+	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U-RACED")
 	if err != nil {
 		t.Fatalf("PrincipalFor: %v", err)
 	}

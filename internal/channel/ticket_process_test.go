@@ -356,7 +356,7 @@ type ticketPeople struct {
 }
 
 func (p *ticketPeople) PrincipalFor(
-	_ context.Context, _ string, account string,
+	_ context.Context, _, _ string, account string,
 ) (domain.UserID, bool, error) {
 	who, ok := p.byAccount[account]
 	return who, ok, nil

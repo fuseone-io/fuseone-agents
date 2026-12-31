@@ -810,7 +810,7 @@ func consumerWith(
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).
-		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
+		Binding(func(_ context.Context, _, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		}).
 		WithDirectory(p).
@@ -827,7 +827,7 @@ func consumerLike(t *testing.T, p *consumerParts, owner string) *channel.Consume
 		With(p.scopes, p, p, p.subjects, p.opener, p.answers).
 		WithThreadContext(p.threadPolicy, p.threads).
 		WithAttachments(p.attachPolicy, p.attachments).
-		Binding(func(_ context.Context, _, _ string) (domain.UserID, bool, error) {
+		Binding(func(_ context.Context, _, _, _ string) (domain.UserID, bool, error) {
 			return "usr_ana", p.bound, p.bindErr
 		}).
 		WithDirectory(p).

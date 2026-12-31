@@ -208,13 +208,19 @@ type bindingSpy struct {
 	servesAt domain.Scope
 	// err is a store that was away, which is not an account nobody bound.
 	err error
+	// onlyIn is the one conversation the accounts are bound in, as a binding
+	// made inside a conversation is; empty is a binding on the connection.
+	onlyIn string
 }
 
 func (b *bindingSpy) PrincipalFor(
-	_ context.Context, _, account string,
+	_ context.Context, _, conversation, account string,
 ) (domain.UserID, bool, error) {
 	if b.err != nil {
 		return "", false, b.err
+	}
+	if b.onlyIn != "" && conversation != b.onlyIn {
+		return "", false, nil
 	}
 	id, ok := b.bound[account]
 	return id, ok, nil

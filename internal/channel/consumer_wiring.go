@@ -56,7 +56,7 @@ func (c *Consumer) WithAttachments(policy AttachmentPolicy, reader AttachmentRea
 // wrong" would send an operator to debug a platform working exactly as
 // intended.
 func (c *Consumer) Binding(
-	f func(ctx context.Context, channel, account string) (domain.UserID, bool, error),
+	f func(ctx context.Context, channel, conversation, account string) (domain.UserID, bool, error),
 ) *Consumer {
 	c.bindings = f
 	return c

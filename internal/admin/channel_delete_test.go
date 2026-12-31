@@ -43,7 +43,7 @@ func TestDeleteChannel_aConnectionRecreatedUnderItsName_inheritsNobody(t *testin
 	}
 	aConnection(t, store, "acme-slack")
 
-	principal, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U1")
+	principal, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U1")
 	if err != nil {
 		t.Fatalf("PrincipalFor: %v", err)
 	}
@@ -326,7 +326,7 @@ func TestEditingAConnectionWithBindings_isAllowed(t *testing.T) {
 
 	aConnection(t, store, "acme-slack")
 
-	if _, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U1"); err != nil || !bound {
+	if _, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U1"); err != nil || !bound {
 		t.Fatalf("the binding after editing: bound=%v, %v", bound, err)
 	}
 }
@@ -415,7 +415,7 @@ func TestConnectionNames_holdingASlash_keepTheirOwnBindings(t *testing.T) {
 	if err := channels.DeleteChannel(ctx, "acme", "usr_admin", true); err != nil {
 		t.Fatalf("DeleteChannel acme: %v", err)
 	}
-	if _, bound, err := channels.PrincipalFor(ctx, "acme/slack", "U1"); err != nil || !bound {
+	if _, bound, err := channels.PrincipalFor(ctx, "acme/slack", "C-any", "U1"); err != nil || !bound {
 		t.Fatalf("deleting acme took acme/slack's binding: bound=%v, %v", bound, err)
 	}
 	if err := channels.DeleteChannel(ctx, "acme/slack", "usr_admin", true); err != nil {

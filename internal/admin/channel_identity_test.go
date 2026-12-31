@@ -22,7 +22,7 @@ account acts as no one at all.
 func TestPrincipalFor_anAccountNobodyBound_isNobodyAndNotAnError(t *testing.T) {
 	channels, _ := boundChannels(t)
 
-	who, bound, err := channels.PrincipalFor(context.Background(), "acme-slack", "U-stranger")
+	who, bound, err := channels.PrincipalFor(context.Background(), "acme-slack", "C-any", "U-stranger")
 	if err != nil {
 		t.Fatalf("PrincipalFor: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestPrincipalFor_aBoundAccount_answersWho(t *testing.T) {
 		t.Fatalf("BindIdentity: %v", err)
 	}
 
-	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U024")
+	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U024")
 	if err != nil || !bound || who != "usr_ana" {
 		t.Errorf("got %q (%v, %v), want usr_ana", who, bound, err)
 	}
@@ -98,7 +98,7 @@ func TestPrincipalFor_aStoredBindingNobodyCanRead_isAnError(t *testing.T) {
 		t.Fatalf("write the broken row: %v", err)
 	}
 
-	if _, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U404"); err == nil {
+	if _, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U404"); err == nil {
 		t.Errorf("bound = %v with no error, want the corrupt row reported", bound)
 	}
 }
@@ -291,7 +291,7 @@ func TestIdentities_aWorkingBindingWhoseValueDisagrees_isNamedByItsKey(t *testin
 	}
 
 	// And it is the same pair the runtime answers to.
-	who, bound, err := channels.PrincipalFor(ctx, found.Channel, found.Account)
+	who, bound, err := channels.PrincipalFor(ctx, found.Channel, "C-any", found.Account)
 	if err != nil || !bound || who != "usr_disagree" {
 		t.Errorf("the shown binding is not the one that works: %q (%v, %v)", who, bound, err)
 	}
@@ -425,7 +425,7 @@ func TestUnbindIdentity_withAMisplacedCopy_leavesNobodyBound(t *testing.T) {
 	}
 
 	// The question the operator was answering.
-	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "U-BOTH")
+	who, bound, err := channels.PrincipalFor(ctx, "acme-slack", "C-any", "U-BOTH")
 	if err != nil {
 		t.Fatalf("PrincipalFor: %v", err)
 	}

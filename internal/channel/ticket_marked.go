@@ -56,7 +56,7 @@ func (h *TicketHandler) openMarked(ctx context.Context, arrival Claimed) (Ticket
 			Reason: "ticket_requester_unnamed",
 		}}, nil
 	}
-	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, account)
+	who, linked, err := h.bindings.PrincipalFor(ctx, arrival.Channel, arrival.Conversation, account)
 	if err != nil {
 		return TicketResult{}, fmt.Errorf("channel: resolve marked ticket requester: %w", err)
 	}
