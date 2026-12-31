@@ -26,6 +26,8 @@ const conversation = {
 
 // What the list read says now: the form's own copy of the conversation is the
 // one it was opened with, and a link made from inside it must show at once.
+let editable = true;
+
 function channelsRead(identities: unknown[]) {
   return {
     items: [
@@ -34,7 +36,7 @@ function channelsRead(identities: unknown[]) {
         kind: "slack",
         enabled: true,
         hasCredential: true,
-        editable: true,
+        editable,
         identities: [
           { account: "U-WS", principal: "usr_admin", display: "Security Admin" },
         ],
@@ -105,7 +107,10 @@ describe("linking an account inside one conversation", () => {
     Element.prototype.releasePointerCapture ??= () => {};
     Element.prototype.scrollIntoView ??= () => {};
   });
-  beforeEach(() => setLocale("pt-BR"));
+  beforeEach(() => {
+    setLocale("pt-BR");
+    editable = true;
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   /*
@@ -268,6 +273,24 @@ describe("linking an account inside one conversation", () => {
     await user.type(within(here).getByLabelText("Conta no canal"), "U-NEW");
 
     expect(within(here).getByRole("button", { name: "Vincular" })).toBeDisabled();
+  });
+
+  /*
+   * A connection the caller only inherits shows no links and takes none, and
+   * the people who may be linked on it are not theirs to read.
+   */
+  it("asks nobody who may be linked on a connection the caller only inherits", async () => {
+    const requests: Request_[] = [];
+    editable = false;
+    stubApi(requests);
+    renderForm(conversation);
+
+    await waitFor(() =>
+      expect(requests.some((one) => one.url.includes("/admin/channels"))).toBe(true),
+    );
+    await screen.findByRole("button", { name: "Salvar" });
+    expect(requests.filter((one) => one.url.includes("/bindable-people"))).toEqual([]);
+    expect(screen.queryByRole("region", { name: "Contas vinculadas nesta conversa" })).toBeNull();
   });
 });
 
