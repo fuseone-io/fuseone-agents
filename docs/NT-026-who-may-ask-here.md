@@ -383,12 +383,55 @@ Accepted when there are tests, each sabotaged once to prove it fails:
   area, returns only id and display name, and refuses a sibling area;
 - a watched message and a ticket start as before, whatever the list holds.
 
-**Delivery 2, the console.** A people picker for **Who may ask here** in the
-conversation editor, shown only where the mode starts from mentions. Empty, it
-reads "Anybody linked may ask". The strip **Who can decide from here** becomes
-**Linked accounts**, with one sentence: a link lets a person ask from Slack, and
-deciding also needs permission to approve (`approval:act`).
-pt-BR and en-US. The manual section on mentions in `slack-channels.md`.
+**Delivery 2, the console.** It ships in the same release as delivery 1:
+0.171.0 was tagged and is not deployed, so the installation moves straight to
+the release that carries both, and nobody meets a list the console cannot show.
+
+Who acts: an Admin or Curator editing a conversation, a handful of times, rarely.
+Who is affected: the people who mention the bot in that conversation.
+
+- **The field "Who may ask here".** In the conversation editor, shown only where
+  the mode starts from mentions and the scope is not the installation. People are
+  added from a list read from `GET /admin/conversation-askers` for the
+  conversation's scope, as the approvals section adds from
+  `useEligibleApprovers`, and removed one by one. The list is asked for only
+  while the field is shown. Empty, the field reads "Anybody linked may ask
+  here". A stored entry the picker no longer offers, somebody disabled or
+  without a role there now, is shown as no longer able to ask and stays until
+  somebody removes it.
+- **A list is never cleared by accident.** The save sends `askers` only when the
+  form showed the list it is sending: the mode starts from mentions, the scope is
+  not the installation, and the conversation's list was either visible or
+  absent. Otherwise the field is left out, and the server keeps what is stored.
+  An empty list is sent only after the person removed the last entry, or kept a
+  conversation that had none. The form never turns a list it was not shown into
+  `[]`.
+- **Failures are not an empty list.** While the eligible people are loading, or
+  if they could not be read, the control is disabled and says so; it never offers
+  "anybody" in their place. A save refused because somebody added is not
+  eligible shows the server's message, as every other refusal of this form does.
+- **The conversation list says a room is restricted.** A row whose conversation
+  carries `restrictedAskers` shows "Restricted: only the people chosen may ask",
+  with the names for whoever may change it and without them for anybody else.
+- **The strip "Who can decide from here" becomes "Linked accounts"**, with one
+  sentence: a link lets a person ask from Slack; deciding also needs permission to
+  approve (`approval:act`).
+- **pt-BR and en-US in parity**, and the manual section on mentions in
+  `docs/manual/*/slack-channels.md` with its site copies: who may ask, the list,
+  and the three refusals a person can read.
+
+Accepted when there are tests, each sabotaged once:
+
+- the field is shown for mentions and hidden for announce, watch, ticket and the
+  installation;
+- a save sends the chosen list, `[]` after the last entry is removed, and no
+  `askers` at all when the field is hidden or the list was not shown;
+- a stored entry the picker does not offer is shown as no longer able to ask and
+  is sent back unchanged unless removed;
+- a failed or loading listing disables the control and is never drawn as
+  "anybody";
+- a restricted row is marked, with and without names;
+- the strip is titled "Linked accounts" in both languages.
 
 ## Out of scope
 
