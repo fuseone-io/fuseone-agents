@@ -30,37 +30,35 @@ field" is a commit message.
 
 ## [Unreleased]
 
-Starting a run by mentioning the bot needs the right to start the agent, and a conversation can
-take requests only from the people its administrators name (NT-026, core and API; the console
+A conversation can take requests only from the people its administrators name, and a mention
+now needs the Slack account to be linked to an enabled person (NT-026, core and API; the console
 comes next). Migration 0135. Once a conversation has a list of who may ask, this release is the
 rollback floor.
 
 ### Upgrade notes
 
-- **A mention needs `run:trigger` where the agent lives.** A linked person who holds only
-  Approver or Auditor there is refused with `no_run_trigger` and told to ask an administrator of
-  the agent's area. Before upgrading, find who starts runs from Slack without Author, Curator or
-  Admin in the agent's area, and decide whether to grant one. No role carries `run:trigger`
-  alone: Author, the narrowest, also publishes agents and cancels runs in that area.
+- **A mention needs a link to an enabled person.** A Slack account linked to a person who was
+  disabled or removed, to a service account or to an agent is refused with `account_disabled`.
+  The previous release started runs for all three. Nothing else changes about who may ask: a
+  linked person needs no role where the agent lives.
 - **Upgrade every replica before anybody fills a list.** A replica still on the previous release
   ignores the list for the mentions it handles.
 - **Do not roll back below this release once a conversation has a list of who may ask.** The
   previous release ignores the list when a mention arrives and drops it the next time it saves
   the conversation, which opens the conversation to everybody linked. Before a list is filled,
-  rolling back loses no conversation configuration. It removes the permission check, so linked
-  people without `run:trigger` can start runs again. Migration 0135 remains in place and
-  prevents a previously closed ask from opening a run. An older worker may leave such a
-  redelivery pending and retry it.
+  rolling back loses no conversation configuration. It removes the account check, so a Slack
+  account linked to a disabled person, a service account or an agent can start runs again.
+  Migration 0135 remains in place and prevents a previously closed ask from opening a run. An
+  older worker may leave such a redelivery pending and retry it.
 
 ### Added
 
 - A conversation can take requests only from a list of people (`askers` on the conversation,
-  administration API). It restricts and never grants: a person on it still needs a linked account
-  and `run:trigger`. Anybody else linked who holds `run:trigger` is refused with `not_an_asker`,
-  and the reply names neither the list nor the people on it; without it, the refusal is
-  `no_run_trigger`. Left out of a save, the list is kept; an empty list clears it; a list of
-  only blank entries is refused. A person added must be able to start the conversation's agent
-  or, with none named, an agent the conversation reaches.
+  administration API). It restricts and never grants: a person on it still needs a linked
+  account. Anybody else linked is refused with `not_an_asker`, and the reply names neither the
+  list nor the people on it. Left out of a save, the list is kept; an empty list clears it; a
+  list of only blank entries is refused. A person added must hold a role in the conversation's
+  scope, a scope above it or an area inside it.
 - `GET /admin/conversation-askers` lists who may be named in a conversation, by id and display
   name, to whoever may save a conversation there.
 - A conversation in the channel listing says `restrictedAskers` when it has a list. The people
@@ -70,9 +68,9 @@ rollback floor.
 ### Changed
 
 - Each ask has one outcome. A refused ask stays refused when Slack delivers it again or another
-  worker picks it up. A redelivery while the original is still kept keeps its original reason;
-  one after retention, or a second worker racing the first, is settled as `duplicate`, with no
-  reply.
+  worker picks it up. A redelivery while the original is still kept keeps its original reason,
+  and so does a row two workers race for. A pending row that meets a key already closed, as a
+  redelivery after retention does, is settled as `duplicate`, with no reply.
 - When an agent will not start, the person reads a fixed sentence asking them to contact an
   administrator of its area, and the worker's log records a fixed reason code, not the stop's
   text.
