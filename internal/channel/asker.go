@@ -11,49 +11,50 @@ import (
 )
 
 /*
-Who may ask, beyond being somebody (NT-026).
+Who may ask, beyond being bound (NT-026, Revision 1).
 
-A binding says which platform user a channel account is. It never said what that
-user may do, and a mention used to start any agent its conversation could reach
-for anybody bound — including a person the console would refuse, because the
-console asks for `run:trigger` and the channel asked for nothing.
+A binding says which platform user a channel account is, and it is what admits a person to
+ask. It outlives the account, though, and may name something that is not a person, so the
+directory is asked at the moment of the ask whether the binding still names somebody a run
+may act for. What that person holds, and where, is not asked: an agent's area says who
+maintains it, not who uses it. A conversation that wants fewer people names them in its list.
 */
 
-// Directory says who a platform user is now, with what they hold. Read at the
-// moment of the ask, so a grant withdrawn is withdrawn from the channel at once.
+// Directory says who a platform user is now. Read at the moment of the ask, so an account
+// disabled this morning is refused from Slack this morning too.
 type Directory interface {
 	PrincipalByID(ctx context.Context, id domain.UserID) (domain.Principal, error)
 }
 
-// WithDirectory wires where the asker's grants are read.
+// WithDirectory wires where the asker is looked up.
 func (c *Consumer) WithDirectory(d Directory) *Consumer {
 	c.directory = d
 	return c
 }
 
-// noRunTrigger is said to a bound person who may not start the agent they asked for.
-var noRunTrigger = Refusal{
-	Why:    "You do not have permission to start this agent. Ask an administrator of its area.",
-	Reason: "no_run_trigger",
+// accountDisabled is said to a binding that names nobody a run may act for: an account
+// disabled or removed, a service account or an agent.
+var accountDisabled = Refusal{
+	Why:    "This account cannot start agents. Ask an administrator.",
+	Reason: "account_disabled",
 }
 
 /*
-mayStart asks of a mention what the console asks of a click: `run:trigger` in
-the agent's scope.
+mayStart asks whether the binding names an enabled person.
 
-A person the directory no longer answers for, disabled or removed, holds
-nothing, and is told so in the same words. A directory that could not be read is
-this side failing, and the ask waits rather than refusing somebody over it.
+The directory answers for service accounts and agents as well as people, so the kind is
+checked here and not assumed. A directory that could not be read is this side failing, and
+the ask waits rather than refusing somebody over it.
 */
-func (c *Consumer) mayStart(ctx context.Context, asker domain.UserID, scope domain.Scope) (Refusal, error) {
+func (c *Consumer) mayStart(ctx context.Context, asker domain.UserID) (Refusal, error) {
 	who, err := c.directory.PrincipalByID(ctx, asker)
 	switch {
 	case errors.Is(err, auth.ErrBadCredential):
-		return noRunTrigger, nil
+		return accountDisabled, nil
 	case err != nil:
 		return Refusal{}, fmt.Errorf("channel: read who %s is: %w", asker, err)
-	case !who.Can(domain.PermRunTrigger, scope):
-		return noRunTrigger, nil
+	case who.Kind != domain.PrincipalUser:
+		return accountDisabled, nil
 	}
 	return Refusal{}, nil
 }

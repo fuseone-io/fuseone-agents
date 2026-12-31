@@ -437,27 +437,52 @@ func TestAsk_aFinishedRunAnswersInTheThreadThatAsked(t *testing.T) {
 	}
 }
 
-// A bound person whose grant was withdrawn is refused from Slack as the console refuses
-// them: the directory is read at the ask, not when the account was bound (NT-026).
-func TestAsk_aBoundPersonWithoutRunTrigger_isRefusedByName(t *testing.T) {
+// NT-026, Revision 1: a binding admits. A bound person who only decides where the agent lives
+// still starts it from Slack; the agent's area says who maintains it, not who uses it.
+func TestAsk_aBoundPersonWhoIsOnlyAnApprover_startsTheAgent(t *testing.T) {
 	c := aConversation(t)
 	if _, err := c.pool.Exec(context.Background(), `
 		update role_grants set role = 'approver' where principal_id = 'usr_ana'`); err != nil {
-		t.Fatalf("withdraw the grant: %v", err)
+		t.Fatalf("narrow the grant: %v", err)
 	}
-	c.mention(t, "Ev9", "<@U0BOT> helper look at the queue")
+	if got := c.askAndSettle(t, "Ev9"); got != "opened/" {
+		t.Fatalf("settled %s, want opened", got)
+	}
+}
 
+// A binding outlives the account and may name what is not a person. The real directory is
+// asked at the ask: a disabled person, a service account and an agent start nothing.
+func TestAsk_aBindingToNobodyARunMayActFor_isRefusedAsDisabled(t *testing.T) {
+	for event, change := range map[string]string{
+		"EvGone":    `update principals set disabled_at = now() where principal_id = 'usr_ana'`,
+		"EvService": `update principals set kind = 'service' where principal_id = 'usr_ana'`,
+		"EvAgent":   `update principals set kind = 'agent' where principal_id = 'usr_ana'`,
+	} {
+		t.Run(event, func(t *testing.T) {
+			c := aConversation(t)
+			if _, err := c.pool.Exec(context.Background(), change); err != nil {
+				t.Fatalf("change the account: %v", err)
+			}
+			if got := c.askAndSettle(t, event); got != "refused/account_disabled" {
+				t.Fatalf("settled %s, want refused/account_disabled", got)
+			}
+		})
+	}
+}
+
+// askAndSettle mentions the bot for helper, sweeps once, and answers status/reason.
+func (c *conversing) askAndSettle(t *testing.T, event string) string {
+	t.Helper()
+	c.mention(t, event, "<@U0BOT> helper look at the queue")
 	if _, err := c.consumer.Sweep(context.Background(), time.Minute, 10); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	var status, reason string
 	if err := c.pool.QueryRow(context.Background(),
-		`select status, reason from channel_inbox where event_id = 'Ev9'`).Scan(&status, &reason); err != nil {
+		`select status, reason from channel_inbox where event_id = $1`, event).Scan(&status, &reason); err != nil {
 		t.Fatalf("read the inbox: %v", err)
 	}
-	if status != "refused" || reason != "no_run_trigger" {
-		t.Fatalf("settled %s as %q, want refused as no_run_trigger", status, reason)
-	}
+	return status + "/" + reason
 }
 
 /*
