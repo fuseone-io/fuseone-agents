@@ -30,6 +30,35 @@ field" is a commit message.
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Migration 0136** adds the links made in one conversation and two triggers: a link needs its
+  conversation to exist, and removing a conversation removes its links, each recorded as an
+  unbinding. It creates no rows.
+- **Who may ask here is gone.** The list a conversation could carry since 0.171.0 is no longer
+  read or offered. An installation that filled one would, after the upgrade, let anybody linked
+  ask in that room again: before upgrading, check that no conversation carries a list, and link
+  those people in the conversation instead.
+- **A rollback below this version** forgets the links made in a conversation: an older binary
+  does not read them, so those people are refused, never let through, until they are linked on
+  the connection. Links made on the connection are unchanged.
+
+### Added
+
+- **Link a Slack account in one conversation.** The conversation's editor has **Linked accounts in
+  this conversation**. A person linked there may ask in that conversation, and decide approvals
+  there if they may approve, and is refused everywhere else, direct messages included. Links on the
+  connection still reach every conversation. Who may link is whoever may link on the connection;
+  an account speaks for one person, on the connection or in conversations, never both.
+- `PUT` and `DELETE /admin/channels/{name}/conversations/{conversation}/identities/{account}`, and
+  `identities` on each conversation in the channel list.
+
+### Removed
+
+- **Who may ask here**, in the console and the API: `askers` and `restrictedAskers` on a
+  conversation and `GET /admin/conversation-askers`. The refusal "This conversation takes requests
+  only from the people its administrators chose" is no longer sent.
+
 ## [0.172.0] — 2026-12-31
 
 The console half of who may ask in a conversation (NT-026, delivery 2). No migration and no new

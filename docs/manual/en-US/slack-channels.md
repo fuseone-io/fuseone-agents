@@ -92,33 +92,38 @@ The chosen agent **selects; it does not authorise**. The run still acts on
 behalf of the person whose Slack account is linked to a platform user, and an
 unlinked account is still refused.
 
-### Who may ask here
+### Linking an account in one conversation
 
 Any person whose Slack account is linked to an enabled platform user may ask in
 a conversation that starts from mentions. The link is the permission: asking
 needs no role where the agent lives.
 
-A conversation can narrow that with **Who may ask here**, shown in its editor
-for "mentions only" and "both". People are added from those who hold a role in
-the conversation's scope, a scope above it or an area inside it, and removed one
-by one. The list restricts and never grants: somebody on it still needs a linked,
-enabled account. Empty, anybody linked may ask. Watched messages and tickets do
-not read it, and it says nothing about who may decide an approval.
+A link made under **Linked accounts** on the connection's card reaches every
+conversation of that connection. To let somebody ask in one conversation only,
+open that conversation and use **Linked accounts in this conversation**: type
+the Slack account, choose the person and press **Link**. That person may ask
+there, and decide approvals there if they may approve, and nowhere else: in
+another conversation, or in a direct message, they are refused as unlinked.
 
-An entry the picker no longer offers is marked "Not offered by the picker" and
-kept until somebody removes it. That person may have been disabled, and is
-refused, or may have lost their role here and can still ask. Saving the
-conversation sends the list only when you changed it, so an unrelated edit
-never undoes a change another administrator made meanwhile. The conversation
-list marks a room with a list as "Restricted".
+- The section appears once the conversation is saved, and not for a room for
+  the whole installation.
+- Who may link in a conversation is whoever may link on the connection. On a
+  connection of the whole installation, that is a platform administrator.
+- A Slack account speaks for one person. An account already linked on the
+  connection cannot be linked in a conversation as well, and an account linked
+  in one conversation cannot be linked to somebody else in another.
+- Removing the conversation removes the links made in it.
+- A version before 0.173.0 does not read these links: after a rollback, the
+  people linked only in a conversation are refused until they are linked again
+  on the connection.
 
-Three refusals tell a person why their mention started nothing:
+Two refusals tell a person why their mention started nothing:
 
 | What the bot says | Why |
 |---|---|
-| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | The Slack account is not linked. Link it under **Linked accounts** on the workspace |
+| "Your channel account is not linked to a platform user, so nothing can run on your behalf." | The Slack account is not linked on the connection, nor in this conversation |
 | "This account cannot start agents. Ask an administrator." | The linked user is disabled or removed, or is a service account or an agent |
-| "This conversation takes requests only from the people its administrators chose." | The conversation has a list and the person is not on it |
+
 
 Mentions start agents only in "mentions only" and "both". In a conversation set
 to "watched messages", mentioning the bot is refused with the reason — the mode
