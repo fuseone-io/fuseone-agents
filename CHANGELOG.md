@@ -30,6 +30,18 @@ field" is a commit message.
 
 ## [Unreleased]
 
+## [0.172.0] — 2026-12-31
+
+The console half of who may ask in a conversation (NT-026, delivery 2). No migration and no new
+rollback floor.
+
+### Upgrade notes
+
+- **Coming from 0.170.0, read 0.171.0's notes too.** They cover migration 0135, the account check
+  on every mention, and the rollback floor once a conversation has a list of who may ask. This
+  release stays above that floor. Rolling back to 0.171.0 keeps every list: its console does not
+  show them and never sends them, so saving there leaves them as they are.
+
 ### Added
 
 - The console edits who may ask in a conversation (NT-026, delivery 2). **Who may ask here**, in
@@ -41,6 +53,9 @@ field" is a commit message.
 
 ### Changed
 
+- Adding a conversation that its connection already has is refused in the console, whether it
+  was picked or typed. The server reads the same conversation in the same scope as an update, so
+  the new form would have replaced its configuration.
 - The workspace strip "Who can decide from here" is now "Linked accounts": a link lets a person
   ask from Slack, and deciding also needs permission to approve.
 
