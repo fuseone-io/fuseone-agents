@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -421,6 +422,10 @@ func (c *channelSpy) UnbindIdentityIf(
 func (c *channelSpy) BindInConversation(
 	ctx context.Context, id admin.ConversationIdentity, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
 ) error {
+	// As the store does: a connection it has not got is refused before anybody is asked.
+	if !c.has(id.Channel) {
+		return fmt.Errorf("%w: %s", admin.ErrNoConnection, id.Channel)
+	}
 	if allow != nil {
 		kind, stored, _ := c.ChannelStoredAt(ctx, id.Channel)
 		if err := allow(kind, stored); err != nil {
@@ -437,6 +442,10 @@ func (c *channelSpy) BindInConversation(
 func (c *channelSpy) UnbindInConversation(
 	ctx context.Context, channelName, conversation, _ string, _ domain.UserID, allow func(settings.ScopeKind, domain.Scope) error,
 ) error {
+	// As the store does: a connection it has not got is refused before anybody is asked.
+	if !c.has(channelName) {
+		return fmt.Errorf("%w: %s", admin.ErrNoConnection, channelName)
+	}
 	if allow != nil {
 		kind, stored, _ := c.ChannelStoredAt(ctx, channelName)
 		if err := allow(kind, stored); err != nil {
@@ -1258,4 +1267,13 @@ func TestPutConversation_allowedMentions_areStoredAndListed(t *testing.T) {
 		(*listed)[1].Label != nil {
 		t.Errorf("listed = %+v, want what was stored", listed)
 	}
+}
+
+func (c *channelSpy) has(name string) bool {
+	for _, one := range c.listed {
+		if one.Name == name {
+			return true
+		}
+	}
+	return false
 }

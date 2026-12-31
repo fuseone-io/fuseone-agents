@@ -2,10 +2,8 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/fuseone/agents/internal/admin"
 	"github.com/fuseone/agents/internal/domain"
 	"github.com/fuseone/agents/internal/httpapi/openapi"
 	"github.com/fuseone/agents/internal/settings"
@@ -31,12 +29,12 @@ func (s *Server) ListChannelBindablePeople(
 		return nil, errNoAdministration
 	}
 	var refused *openapi.ForbiddenApplicationProblemPlusJSONResponse
-	found, _, err := s.channels.NamedIf(ctx, req.Name, s.connectionRefused(ctx, &refused))
+	found, _, err := s.channels.NamedIf(ctx, req.Name, unlessHidden(ctx, s.connectionRefused(ctx, &refused)))
+	if answeredAsAbsent(err) {
+		return openapi.ListChannelBindablePeople404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound(req.Name)}, nil
+	}
 	if refused != nil {
 		return openapi.ListChannelBindablePeople403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
-	}
-	if errors.Is(err, admin.ErrChannelUnknown) {
-		return openapi.ListChannelBindablePeople404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound(req.Name)}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read channel %s: %w", req.Name, err)

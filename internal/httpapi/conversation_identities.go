@@ -38,7 +38,10 @@ func (s *Server) BindConversationIdentity(
 		Channel: req.Name, Conversation: req.Conversation, Account: req.Account,
 		Principal: domain.UserID(req.Body.Principal),
 		Display:   s.displayOf(ctx, req.Body.Principal),
-	}, callerOf(ctx), allow)
+	}, callerOf(ctx), unlessHidden(ctx, allow))
+	if answeredAsAbsent(err) {
+		return openapi.BindConversationIdentity404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound(req.Name)}, nil
+	}
 	if refused != nil {
 		return openapi.BindConversationIdentity403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
 	}
@@ -64,8 +67,13 @@ func (s *Server) UnbindConversationIdentity(
 	}
 	var refused *openapi.ForbiddenApplicationProblemPlusJSONResponse
 	err := s.channels.UnbindInConversation(ctx, req.Name, req.Conversation, req.Account,
-		callerOf(ctx), s.connectionRefused(ctx, &refused))
-	if refused != nil {
+		callerOf(ctx), unlessHidden(ctx, s.connectionRefused(ctx, &refused)))
+	switch {
+	case goneForThePlatform(ctx, err):
+		return openapi.UnbindConversationIdentity204Response{}, nil
+	case answeredAsAbsent(err):
+		return openapi.UnbindConversationIdentity404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound(req.Name)}, nil
+	case refused != nil:
 		return openapi.UnbindConversationIdentity403ApplicationProblemPlusJSONResponse{ForbiddenApplicationProblemPlusJSONResponse: *refused}, nil
 	}
 	if err != nil {
